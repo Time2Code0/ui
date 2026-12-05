@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# time2code/ui
 
-## Getting Started
+React components for production apps and the marketing sites that sell them. UI components, charts, marketing components, hooks, particles and blocks, built with [Base UI](https://base-ui.com) and [Tailwind CSS v4](https://tailwindcss.com) and published as a [shadcn registry](https://ui.shadcn.com/docs/registry). Copy what you need. **The code is yours.**
 
-First, run the development server:
+![Components from time2code/ui: inputs, badges, stat cards, buttons, switches and a select](.github/hero.png)
+
+## Documentation
+
+Visit https://ui-time2code.vercel.app/docs to view the documentation.
+
+## Contributing
+
+Bug reports, feature ideas and documentation fixes are welcome. [Open an issue](https://github.com/Time2Code0/ui/issues) or a pull request.
+
+To run the docs site locally, you need Node.js 22.18 or later and pnpm:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+pnpm build:registry
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The site lives in [`site/`](./site), the [`time2code` CLI](./cli/README.md) in [`cli/`](./cli) and the agent skills in [`skills/`](./skills).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## License
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Licensed under the [MIT license](./LICENSE.md).
 
-## Learn More
+Parts of the project come from other work and keep their own terms:
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Many UI components and particles are adapted from [coss ui](https://github.com/cosscom/ui) (MIT).
+- Many charts are adapted from [bklit-ui](https://github.com/bklit/bklit-ui) (MIT).
+- The chart pattern primitives are vendored from `@visx/pattern` ([MIT](./site/src/registry/charts/chart-patterns/patterns/LICENSE-visx-pattern)).
+- The Redaction 35 font by MCKL is licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).
