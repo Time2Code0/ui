@@ -1,23 +1,23 @@
 "use client";
 
-import { type ReactNode, useId, useMemo } from "react";
+import type { Transition } from "motion/react";
+import type { ReactNode } from "react";
+import type { ChartStatFlowFormat } from "../chart-center/chart-stat-flow";
+import type {
+  GaugeLabelAlign,
+  GaugeLabelPlacement,
+} from "./gauge-label-layout";
+import type { ComputedNotch } from "./notch-gauge";
+
+import { useId, useMemo } from "react";
 
 import { cn } from "cn";
-import { motion, type Transition, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
-import {
-  type ChartStatFlowFormat,
-  defaultChartStatFlowFormat,
-} from "../chart-center/chart-stat-flow";
+import { defaultChartStatFlowFormat } from "../chart-center/chart-stat-flow";
 import { ParentSize } from "../chart-utils/parent-size";
+import { GaugeLabelLayout, GaugeLabelShell } from "./gauge-label-layout";
 import {
-  type GaugeLabelAlign,
-  GaugeLabelLayout,
-  type GaugeLabelPlacement,
-  GaugeLabelShell,
-} from "./gauge-label-layout";
-import {
-  type ComputedNotch,
   collectGaugeDefsElements,
   createNotchPath,
   DEFAULT_ACTIVE_FILL_OPACITY,
@@ -63,7 +63,6 @@ export interface GaugeProps {
   enterTransition?: Transition;
   /** NumberFlow format options for the center value */
   formatOptions?: ChartStatFlowFormat;
-  /** Studio-only: static paths while scrubbing geometry controls @internal */
   geometryScrubbing?: boolean;
   /** Fixed height in px; omit for responsive */
   height?: number;
@@ -196,6 +195,7 @@ function GaugeNotchSvg({
           notchCornerRadius,
           cornerDepth
         );
+
         if (geometryScrubbing) {
           return (
             <path
@@ -206,6 +206,7 @@ function GaugeNotchSvg({
             />
           );
         }
+
         return (
           <motion.path
             animate={{ opacity: 1, scale: 1 }}
@@ -232,6 +233,7 @@ function GaugeNotchSvg({
             notchCornerRadius,
             cornerDepth
           );
+
           if (geometryScrubbing) {
             return (
               <path
@@ -242,6 +244,7 @@ function GaugeNotchSvg({
               />
             );
           }
+
           return (
             <motion.path
               animate={{ opacity: 1, scale: 1 }}
@@ -277,7 +280,8 @@ function useGaugeFillState(props: GaugeInnerProps) {
     totalNotches = 40,
   } = props;
 
-  const themeActiveGradientId = `gauge-theme-active-${useId().replace(/:/g, "")}`;
+  const themeActiveGradientId = `gauge-theme-active-${useId().replaceAll(":", "")}`;
+
   const defsChildren = useMemo(
     () => collectGaugeDefsElements(children),
     [children]
@@ -285,6 +289,7 @@ function useGaugeFillState(props: GaugeInnerProps) {
 
   const hasCustomInactive =
     inactiveFill !== undefined && inactiveFill.length > 0;
+
   const hasCustomActive = activeFill !== undefined && activeFill.length > 0;
 
   const activeGrad0 = activeGradient?.[0] ?? DEFAULT_ACTIVE_GRADIENT[0];
@@ -337,9 +342,11 @@ function GaugeArcInner(props: GaugeInnerProps) {
   const prefersReducedMotion = useReducedMotion();
   const fillState = useGaugeFillState(props);
 
-  const notchTransition: Transition = prefersReducedMotion
-    ? { duration: 0 }
-    : (enterTransition ?? DEFAULT_NOTCH_ENTER_TRANSITION);
+  const notchTransition: Transition =
+    prefersReducedMotion === true
+      ? { duration: 0 }
+      : (enterTransition ?? DEFAULT_NOTCH_ENTER_TRANSITION);
+
   const stagger = Math.max(0.25, Math.min(2.5, enterStaggerScale));
 
   const size = Math.min(width, height);
@@ -392,6 +399,7 @@ function GaugeArcInner(props: GaugeInnerProps) {
         }
 
         const denom = totalNotches > 1 ? totalNotches - 1 : 1;
+
         const gradientColor =
           useGradient && !fillState.useThemePaletteGradient
             ? interpolateGaugeHex(
@@ -457,10 +465,24 @@ function GaugeArcInner(props: GaugeInnerProps) {
       useThemePaletteGradient: fillState.useThemePaletteGradient,
     });
 
-  const showCenter = centerValue != null;
+  const showCenter = centerValue !== undefined;
+
+  const sizeStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-height": `${height}px`,
+    "--chart-width": `${width}px`,
+  };
+
+  const paddingTopStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-padding-top": `${size * 0.08}px`,
+  };
 
   return (
-    <div className="relative w-full" style={{ height, width }}>
+    <div
+      className="relative h-(--chart-height) w-(--chart-width) w-full"
+      style={sizeStyle}
+    >
       <GaugeNotchSvg
         cornerDepth={notchLength}
         defsChildren={fillState.defsChildren}
@@ -480,8 +502,8 @@ function GaugeArcInner(props: GaugeInnerProps) {
       />
       {showCenter ? (
         <div
-          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
-          style={{ paddingTop: size * 0.08 }}
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pt-(--chart-padding-top)"
+          style={paddingTopStyle}
         >
           <PieCenterShell
             centerValue={centerValue}
@@ -496,6 +518,40 @@ function GaugeArcInner(props: GaugeInnerProps) {
       ) : null}
     </div>
   );
+}
+
+function resolveLinearNotchLayout({
+  height,
+  notchLengthPercent = 100,
+  notchWidthPercent = 80,
+  spacing,
+  totalNotches,
+  uniformWidth,
+  width,
+}: {
+  height: number;
+  notchLengthPercent?: number;
+  notchWidthPercent?: number;
+  spacing: number;
+  totalNotches: number;
+  uniformWidth: boolean;
+  width: number;
+}) {
+  const depthFactor = Math.min(100, Math.max(5, notchLengthPercent)) / 100;
+  const outerOffset = (height / 2) * depthFactor;
+  const taperRatio = 28 / 42;
+  const innerOffset = uniformWidth ? outerOffset : outerOffset * taperRatio;
+  const availableWidth = width * (1 - spacing / 100);
+
+  return {
+    cornerVerticalDepth: outerOffset * 2,
+    gapWidth: (width * (spacing / 100)) / Math.max(1, totalNotches - 1),
+    innerOffset,
+    notchDepth: uniformWidth ? outerOffset * 2 : outerOffset - innerOffset,
+    outerOffset,
+    slotWidth: totalNotches > 0 ? availableWidth / totalNotches : 0,
+    widthFactor: Math.min(100, Math.max(10, notchWidthPercent)) / 100,
+  };
 }
 
 function GaugeLinearInner(props: GaugeInnerProps) {
@@ -517,8 +573,8 @@ function GaugeLinearInner(props: GaugeInnerProps) {
     labelAlign = "start",
     inactiveFill,
     activeFill,
-    notchLengthPercent = 100,
-    notchWidthPercent = 80,
+    notchLengthPercent,
+    notchWidthPercent,
     enterTransition,
     enterStaggerScale = 1,
     geometryScrubbing = false,
@@ -527,25 +583,33 @@ function GaugeLinearInner(props: GaugeInnerProps) {
   const prefersReducedMotion = useReducedMotion();
   const fillState = useGaugeFillState(props);
 
-  const notchTransition: Transition = prefersReducedMotion
-    ? { duration: 0 }
-    : (enterTransition ?? DEFAULT_NOTCH_ENTER_TRANSITION);
+  const notchTransition: Transition =
+    prefersReducedMotion === true
+      ? { duration: 0 }
+      : (enterTransition ?? DEFAULT_NOTCH_ENTER_TRANSITION);
+
   const stagger = Math.max(0.25, Math.min(2.5, enterStaggerScale));
 
   const centerY = height / 2;
-  const depthFactor = Math.min(100, Math.max(5, notchLengthPercent)) / 100;
-  const outerOffset = (height / 2) * depthFactor;
-  const taperRatio = 28 / 42;
-  const innerOffset = uniformWidth ? outerOffset : outerOffset * taperRatio;
-  const notchDepth = uniformWidth ? outerOffset * 2 : outerOffset - innerOffset;
-  const cornerVerticalDepth = uniformWidth ? notchDepth : outerOffset * 2;
-  const widthFactor = Math.min(100, Math.max(10, notchWidthPercent)) / 100;
-
   const activeNotches = Math.round((value / 100) * totalNotches);
-  const availableWidth = width * (1 - spacing / 100);
-  const slotWidth = totalNotches > 0 ? availableWidth / totalNotches : 0;
-  const gapDen = totalNotches - 1 > 0 ? totalNotches - 1 : 1;
-  const gapWidth = (width * (spacing / 100)) / gapDen;
+
+  const {
+    cornerVerticalDepth,
+    gapWidth,
+    innerOffset,
+    notchDepth,
+    outerOffset,
+    slotWidth,
+    widthFactor,
+  } = resolveLinearNotchLayout({
+    height,
+    notchLengthPercent,
+    notchWidthPercent,
+    spacing,
+    totalNotches,
+    uniformWidth,
+    width,
+  });
 
   const notches = useMemo(
     () =>
@@ -585,6 +649,7 @@ function GaugeLinearInner(props: GaugeInnerProps) {
         }
 
         const denom = totalNotches > 1 ? totalNotches - 1 : 1;
+
         const gradientColor =
           useGradient && !fillState.useThemePaletteGradient
             ? interpolateGaugeHex(
@@ -650,7 +715,7 @@ function GaugeLinearInner(props: GaugeInnerProps) {
     });
 
   const label =
-    centerValue == null ? null : (
+    centerValue === undefined ? null : (
       <GaugeLabelShell
         align={labelAlign}
         centerValue={centerValue}
@@ -661,8 +726,17 @@ function GaugeLinearInner(props: GaugeInnerProps) {
       />
     );
 
+  const sizeStyle2: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-height": `${height}px`,
+    "--chart-width": `${width}px`,
+  };
+
   const track = (
-    <div className="relative w-full" style={{ height, width }}>
+    <div
+      className="relative h-(--chart-height) w-(--chart-width) w-full"
+      style={sizeStyle2}
+    >
       <GaugeNotchSvg
         cornerDepth={cornerVerticalDepth}
         defsChildren={fillState.defsChildren}
@@ -698,6 +772,7 @@ function GaugeInner(props: GaugeInnerProps) {
   if (props.orientation === "linear") {
     return <GaugeLinearInner {...props} />;
   }
+
   return <GaugeArcInner {...props} />;
 }
 
@@ -715,11 +790,19 @@ export function Gauge({
   const resolvedLinearHeight = linearHeight ?? DEFAULT_LINEAR_GAUGE_HEIGHT;
 
   if (isLinear) {
-    if (widthProp != null) {
+    if (widthProp !== undefined) {
+      const sizeStyle3: React.CSSProperties &
+        Record<`--${string}`, string | number> = {
+        "--chart-width": `${widthProp}px`,
+      };
+
       return (
         <div
-          className={cn("relative w-full max-w-full", className)}
-          style={{ width: widthProp }}
+          className={cn(
+            "relative w-(--chart-width) w-full max-w-full",
+            className
+          )}
+          style={sizeStyle3}
         >
           <GaugeInner
             height={heightProp ?? resolvedLinearHeight}
@@ -731,13 +814,17 @@ export function Gauge({
       );
     }
 
+    const sizeStyle4: React.CSSProperties &
+      Record<`--${string}`, string | number> = {
+      "--chart-height": `${resolvedLinearHeight}px`,
+      "--chart-min-width": `${resolvedMinWidth}px`,
+    };
+
     return (
-      <div className={cn("relative w-full min-w-0 max-w-full", className)}>
-        {/* Explicit height: <ParentSize> renders children absolutely,
-            so a content-sized wrapper would collapse to zero height. */}
+      <div className={cn("relative w-full max-w-full min-w-0", className)}>
         <div
-          className="w-full min-w-0"
-          style={{ height: resolvedLinearHeight, minWidth: resolvedMinWidth }}
+          className="h-(--chart-height) w-full min-w-(--chart-min-width) min-w-0"
+          style={sizeStyle4}
         >
           <ParentSize debounceTime={10}>
             {({ width }) =>
@@ -756,7 +843,7 @@ export function Gauge({
     );
   }
 
-  if (widthProp != null && heightProp != null) {
+  if (widthProp !== undefined && heightProp !== undefined) {
     return (
       <div className={cn("relative inline-flex max-w-full", className)}>
         <GaugeInner
@@ -769,12 +856,20 @@ export function Gauge({
     );
   }
 
+  const sizeStyle5: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-min-width": `${resolvedMinWidth}px`,
+  };
+
   return (
     <div
-      className={cn("relative w-full max-w-full", className)}
-      style={{ minWidth: resolvedMinWidth }}
+      className={cn(
+        "relative w-full max-w-full min-w-(--chart-min-width)",
+        className
+      )}
+      style={sizeStyle5}
     >
-      <div className="mx-auto aspect-[21/16] w-full max-w-[560px]">
+      <div className="mx-auto aspect-[21/16] w-full max-w-140">
         <ParentSize debounceTime={10}>
           {({ width, height }) =>
             width > 0 && height > 0 ? (

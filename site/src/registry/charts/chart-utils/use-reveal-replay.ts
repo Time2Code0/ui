@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-function sameKeys(a: readonly unknown[], b: readonly unknown[]): boolean {
+function sameKeys(a: readonly unknown[], b: readonly unknown[]) {
   return a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
 }
 
@@ -25,24 +25,27 @@ export function useRevealReplay({
   delayMs: number;
   hold?: boolean;
   replayKey: readonly unknown[];
-}): { isLoaded: boolean; revealEpoch: number } {
-  const [isLoaded, setIsLoaded] = useState(false);
+}) {
   const [revealEpoch, setRevealEpoch] = useState(1);
+  const [loadedEpoch, setLoadedEpoch] = useState(0);
   const [prevKey, setPrevKey] = useState(replayKey);
+
   if (!sameKeys(prevKey, replayKey)) {
     setPrevKey(replayKey);
     setRevealEpoch((n) => n + 1);
-    setIsLoaded(false);
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: prevKey changes exactly when the replay key does — restart the timer
   useEffect(() => {
-    if (hold) {
-      return;
-    }
-    const timer = setTimeout(() => setIsLoaded(true), delayMs);
-    return () => clearTimeout(timer);
-  }, [delayMs, hold, prevKey]);
+    const timer = hold
+      ? undefined
+      : setTimeout(() => {
+          setLoadedEpoch(revealEpoch);
+        }, delayMs);
 
-  return { isLoaded, revealEpoch };
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [delayMs, hold, revealEpoch]);
+
+  return { isLoaded: loadedEpoch === revealEpoch, revealEpoch };
 }

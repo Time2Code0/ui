@@ -1,5 +1,6 @@
+import type { CurveFactory } from "d3-shape";
+
 import {
-  type CurveFactory,
   curveLinear,
   curveMonotoneX,
   curveNatural,
@@ -7,6 +8,8 @@ import {
   area as d3Area,
   line as d3Line,
 } from "d3-shape";
+
+import { isFunction, isNumber } from "../chart-utils/type-guards";
 
 export type SparklineCurve = "linear" | "monotone" | "natural" | "step";
 
@@ -47,11 +50,13 @@ const curves: Record<SparklineCurve, CurveFactory> = {
 export function resolveSparklinePadding(
   padding: number | Partial<SparklinePadding> | undefined,
   fallback: number
-): SparklinePadding {
-  if (typeof padding === "number" || padding === undefined) {
+) {
+  if (isNumber(padding) || padding === undefined) {
     const p = padding ?? fallback;
+
     return { bottom: p, left: p, right: p, top: p };
   }
+
   return {
     bottom: padding.bottom ?? fallback,
     left: padding.left ?? fallback,
@@ -63,13 +68,12 @@ export function resolveSparklinePadding(
 export function resolveSparklineValues<T>(
   data: readonly T[],
   dataKey: SparklineDataKey<T>
-): number[] {
+) {
   return data.map((datum, index) => {
-    const raw =
-      typeof dataKey === "function"
-        ? dataKey(datum, index)
-        : (datum as Record<PropertyKey, unknown>)[dataKey as PropertyKey];
-    const value = typeof raw === "number" ? raw : Number(raw);
+    const raw = isFunction(dataKey) ? dataKey(datum, index) : datum[dataKey];
+
+    const value = isNumber(raw) ? raw : Number(raw);
+
     return raw === null || raw === undefined ? Number.NaN : value;
   });
 }
@@ -81,34 +85,40 @@ export function resolveSparklineValues<T>(
 export function computeSparklineDomain(
   values: readonly number[],
   options: { yDomain?: [number?, number?]; includeZero?: boolean } = {}
-): [number, number] {
+) {
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
+
   for (const value of values) {
     if (Number.isFinite(value)) {
       if (value < min) {
         min = value;
       }
+
       if (value > max) {
         max = value;
       }
     }
   }
+
   if (min === Number.POSITIVE_INFINITY) {
     min = 0;
     max = 0;
   }
-  if (options.includeZero) {
+
+  if (options.includeZero === true) {
     min = Math.min(min, 0);
     max = Math.max(max, 0);
   }
+
   min = options.yDomain?.[0] ?? min;
   max = options.yDomain?.[1] ?? max;
+
   if (min === max) {
-    // Flat series: centre the line instead of pinning it to an edge.
-    return [min - 1, max + 1];
+    return [min - 1, max + 1] satisfies [number, number];
   }
-  return [min, max];
+
+  return [min, max] satisfies [number, number];
 }
 
 export function computeSparklineLayout(
@@ -120,11 +130,12 @@ export function computeSparklineLayout(
     domain: [number, number];
     kind: "point" | "band";
   }
-): SparklineLayout {
+) {
   const { width, height, padding, domain, kind } = options;
   const innerWidth = Math.max(0, width - padding.left - padding.right);
   const innerHeight = Math.max(0, height - padding.top - padding.bottom);
   const [d0, d1] = domain;
+
   const yOf = (value: number) =>
     padding.top + innerHeight - ((value - d0) / (d1 - d0)) * innerHeight;
 
@@ -142,6 +153,7 @@ export function computeSparklineLayout(
   }));
 
   const baseline = Math.min(Math.max(0, d0), d1);
+
   return { band, baselineY: yOf(baseline), domain, points };
 }
 
@@ -150,13 +162,13 @@ const isDefined = (point: SparklinePoint) => Number.isFinite(point.y);
 export function buildSparklineLinePath(
   points: readonly SparklinePoint[],
   curve: SparklineCurve
-): string {
+) {
   return (
     d3Line<SparklinePoint>()
       .defined(isDefined)
       .x((p) => p.x)
       .y((p) => p.y)
-      .curve(curves[curve])(points as SparklinePoint[]) ?? ""
+      .curve(curves[curve])(points) ?? ""
   );
 }
 
@@ -164,14 +176,14 @@ export function buildSparklineAreaPath(
   points: readonly SparklinePoint[],
   curve: SparklineCurve,
   baselineY: number
-): string {
+) {
   return (
     d3Area<SparklinePoint>()
       .defined(isDefined)
       .x((p) => p.x)
       .y0(baselineY)
       .y1((p) => p.y)
-      .curve(curves[curve])(points as SparklinePoint[]) ?? ""
+      .curve(curves[curve])(points) ?? ""
   );
 }
 
@@ -184,23 +196,28 @@ export function buildSparklineBarSegment(
   y: number,
   baselineY: number,
   radius: number
-): string {
+) {
   const height = Math.abs(baselineY - y);
+
   if (height === 0 || barWidth <= 0) {
     return "";
   }
+
   const x0 = round(cx - barWidth / 2);
   const x1 = round(cx + barWidth / 2);
   const r = Math.min(radius, barWidth / 2, height);
   const up = y < baselineY;
   const tip = round(y);
   const base = round(baselineY);
+
   if (r <= 0) {
     return `M${x0},${base}V${tip}H${x1}V${base}Z`;
   }
+
   const dir = up ? 1 : -1;
   const rr = round(r);
   const sweep = up ? 1 : 0;
+
   return (
     `M${x0},${base}V${round(tip + dir * r)}` +
     `A${rr},${rr} 0 0 ${sweep} ${round(x0 + r)},${tip}` +
@@ -210,7 +227,7 @@ export function buildSparklineBarSegment(
   );
 }
 
-export function sparklineBarWidth(band: number, gap: number): number {
+export function sparklineBarWidth(band: number, gap: number) {
   return Math.max(1, band - gap);
 }
 
@@ -218,9 +235,10 @@ export function sparklineBarWidth(band: number, gap: number): number {
 export function buildSparklineBarsPath(
   layout: SparklineLayout,
   options: { gap: number; radius: number }
-): string {
+) {
   const barWidth = sparklineBarWidth(layout.band, options.gap);
   let d = "";
+
   for (const point of layout.points) {
     if (Number.isFinite(point.y)) {
       d += buildSparklineBarSegment(
@@ -232,6 +250,7 @@ export function buildSparklineBarsPath(
       );
     }
   }
+
   return d;
 }
 
@@ -244,22 +263,28 @@ export function sparklineIndexAtX(
     padding: SparklinePadding;
     kind: "point" | "band";
   }
-): number | null {
+) {
   const { count, width, padding, kind } = options;
+
   if (count === 0) {
     return null;
   }
+
   const innerWidth = width - padding.left - padding.right;
+
   if (innerWidth <= 0) {
     return 0;
   }
+
   const t = (x - padding.left) / innerWidth;
+
   const raw =
     kind === "band" ? Math.floor(t * count) : Math.round(t * (count - 1));
+
   return Math.min(count - 1, Math.max(0, raw));
 }
 
-function formatCompact(value: number): string {
+function formatCompact(value: number) {
   return new Intl.NumberFormat("en", {
     maximumFractionDigits: 1,
     notation: "compact",
@@ -267,19 +292,24 @@ function formatCompact(value: number): string {
 }
 
 /** Screen-reader summary, e.g. "12 points, from 3.1K to 4.2K, up 35%". */
-export function describeSparkline(values: readonly number[]): string {
+export function describeSparkline(values: readonly number[]) {
   const finite = values.filter(Number.isFinite);
-  if (finite.length === 0) {
+
+  const first = finite.at(0);
+  const last = finite.at(-1);
+
+  if (first === undefined || last === undefined) {
     return "No data";
   }
-  const first = finite[0] as number;
-  const last = finite.at(-1) as number;
+
   let summary = `${finite.length} points, from ${formatCompact(first)} to ${formatCompact(last)}`;
+
   if (first !== 0) {
     const change = ((last - first) / Math.abs(first)) * 100;
     const direction = change >= 0 ? "up" : "down";
     summary += `, ${direction} ${Math.abs(Math.round(change))}%`;
   }
+
   return summary;
 }
 
@@ -292,27 +322,33 @@ export function interpolateSparklineLayout(
   from: SparklineLayout,
   to: SparklineLayout,
   t: number
-): SparklineLayout {
+) {
   const m = from.points.length;
   const n = to.points.length;
-  const fromYAt = (i: number): number => {
+
+  const fromYAt = (i: number) => {
     if (m === 0) {
       return Number.NaN;
     }
+
     if (m === n) {
       return from.points[i]?.y ?? Number.NaN;
     }
+
     const position = n > 1 ? (i / (n - 1)) * (m - 1) : 0;
     const lo = Math.floor(position);
     const a = from.points[lo]?.y ?? Number.NaN;
     const b = from.points[Math.min(m - 1, lo + 1)]?.y ?? Number.NaN;
+
     return a + (b - a) * (position - lo);
   };
+
   return {
     ...to,
     baselineY: from.baselineY + (to.baselineY - from.baselineY) * t,
     points: to.points.map((point, i) => {
       const fromY = fromYAt(i);
+
       return Number.isFinite(fromY) && Number.isFinite(point.y)
         ? { ...point, y: fromY + (point.y - fromY) * t }
         : point;

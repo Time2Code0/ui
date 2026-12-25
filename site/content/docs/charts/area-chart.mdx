@@ -3,7 +3,10 @@ title: Area Chart
 description: A composable area chart with gradient fills, tooltips, and hover interactions
 ---
 
-<ComponentPreview name="p-area-chart-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-area-chart-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -45,25 +48,41 @@ export function RevenueChart() {
 
 The root component that provides context to all children. It shares the same props as `LineChart`.
 
-<auto-type-table cwd path="src/registry/charts/area-chart/area-chart.tsx" name="AreaChartProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/area-chart/area-chart.tsx"
+  name="AreaChartProps"
+/>
 
 ### Area
 
 Renders a filled area on the chart with a gradient fill.
 
-<auto-type-table cwd path="src/registry/charts/area-chart/area.tsx" name="AreaProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/area-chart/area.tsx"
+  name="AreaProps"
+/>
 
 ### PatternArea
 
 Renders a filled area using an SVG pattern (`url(#id)`). Define the pattern (e.g. `PatternLines`) as a child of `AreaChart`, then pair `PatternArea` with an `Area` that has `fillOpacity={0}` for the stroke line.
 
-<auto-type-table cwd path="src/registry/charts/area-chart/pattern-area.tsx" name="PatternAreaProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/area-chart/pattern-area.tsx"
+  name="PatternAreaProps"
+/>
 
 ### Grid
 
 Renders grid lines.
 
-<auto-type-table cwd path="src/registry/charts/chart-grid/grid.tsx" name="GridProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-grid/grid.tsx"
+  name="GridProps"
+/>
 
 ### Background
 
@@ -86,19 +105,30 @@ Value labels on the left or right. See [Y Axis](/docs/charts/utility/axis/y-axis
 
 Renders x-axis labels that fade when the crosshair passes.
 
-<auto-type-table cwd path="src/registry/charts/chart-axis/x-axis.tsx" name="XAxisProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-axis/x-axis.tsx"
+  name="XAxisProps"
+/>
 
 ### ChartTooltip
 
 Renders the tooltip with crosshair, dots, and content box.
 
-<auto-type-table cwd path="src/registry/charts/chart-tooltip/chart-tooltip.tsx" name="ChartTooltipProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-tooltip/chart-tooltip.tsx"
+  name="ChartTooltipProps"
+/>
 
 ## Weekends and deadlines
 
 Add [`Weekends`](/docs/charts/utility/weekends) to shade Saturday and Sunday, and [`Deadline`](/docs/charts/utility/deadline) to mark a due date with a fading region. Both sit behind the areas and follow brush zoom.
 
-<ComponentPreview name="p-chart-date-highlights-6" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-date-highlights-6"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Brush zoom
 
@@ -106,7 +136,10 @@ See the [Brush](/docs/charts/utility/brush) utility docs for `ChartBrushLayout` 
 
 Wrap the main chart in `ChartBrushLayout`, render a simplified mini chart in `brushStrip`, and add `ChartBrush` as a child of that strip. Pass `xDomain`, `xDomainSlotCount`, and `tweenYDomainOnXDomainChange` to the main `AreaChart` so the y-scale adapts as users pan and resize the brush.
 
-<ComponentPreview name="p-area-chart-23" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-area-chart-23"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Loading state
 
@@ -118,7 +151,10 @@ Drive loading and ready from your data layer with a single `AreaChart` — one `
 
 Pair `Grid` `stroke` / `loadingStroke` with shimmer props. Pair `Area` `loadingStroke` props. Use `loadingLabel` on `AreaChart` for centered shimmer text.
 
-<ComponentPreview name="p-area-chart-25" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-area-chart-25"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 Toggle **Loading** / **Ready** in the preview to replay the transition, and **Pulse** / **Sweep** to switch the loading animation style. When target data spans a different y-range than the skeleton, `yDomainTween` morphs the scale before the area reveals.
 
@@ -144,7 +180,12 @@ Set `dashFromIndex` on `Area` to draw a solid stroke through one data point, the
 
 `dashFromIndex` is **inclusive** — dashing starts at that row and continues through the last point. The dashed segment follows the same curved path as the solid stroke and respects the stroke gradient fade from `fadeEdges`.
 
-<auto-type-table cwd path="src/registry/charts/area-chart/area.tsx" name="AreaDashedTailProps" type="Pick<AreaProps, 'dashFromIndex' | 'dashArray'>" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/area-chart/area.tsx"
+  name="AreaDashedTailProps"
+  type="Pick<AreaProps, 'dashFromIndex' | 'dashArray'>"
+/>
 
 ```tsx
 <Area
@@ -219,7 +260,11 @@ interface ChartMarker {
 
 ### ChartMarkers Props
 
-<auto-type-table cwd path="src/registry/charts/chart-markers/chart-markers.tsx" name="ChartMarkersProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-markers/chart-markers.tsx"
+  name="ChartMarkersProps"
+/>
 
 ## Segment Selection
 
@@ -279,22 +324,23 @@ function SelectionStats({ onSelectionChange }) {
 
 ### SegmentBackground
 
-<auto-type-table cwd path="src/registry/charts/chart-segment/segment.tsx" name="SegmentBackgroundProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-segment/segment.tsx"
+  name="SegmentBackgroundProps"
+/>
 
 ### SegmentLineFrom / SegmentLineTo
 
-<auto-type-table cwd path="src/registry/charts/chart-segment/segment.tsx" name="SegmentLineProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-segment/segment.tsx"
+  name="SegmentLineProps"
+/>
 
 ## Value labels
 
-Enable labels on each `Area` independently. Labels use measured text bounds, stay
-inside the plot, and share collision detection across series. Crowded labels are
-hidden; full values remain available in the tooltip. Labels render above all area
-fills and do not inherit `fadeEdges` unless `fadeValueLabels` is enabled.
-The renderer samples labels from the visible data and adjusts the count to the
-plot width. `valueLabelMinCount` is a preference; available space and collisions
-can reduce it. `valueLabelMaxCount` is a strict per-series ceiling. All enabled
-series use the same final label count so comparisons stay aligned.
+Enable labels on each `Area` independently. Labels use measured text bounds, stay inside the plot, and share collision detection across series. Crowded labels are hidden; full values remain available in the tooltip. Labels render above all area fills and do not inherit `fadeEdges` unless `fadeValueLabels` is enabled. The renderer samples labels from the visible data and adjusts the count to the plot width. `valueLabelMinCount` is a preference; available space and collisions can reduce it. `valueLabelMaxCount` is a strict per-series ceiling. All enabled series use the same final label count so comparisons stay aligned.
 
 ```tsx
 <AreaChart data={data}>
@@ -309,11 +355,11 @@ series use the same final label count so comparisons stay aligned.
 </AreaChart>
 ```
 
-<auto-type-table cwd path="src/registry/charts/area-chart/area.tsx" name="AreaValueLabelProps" type="Pick<AreaProps, 'showValue' | 'valueLabelMinCount' | 'valueLabelMaxCount' | 'valueLabelFormatter' | 'valueLabelColor' | 'fadeValueLabels'>" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/area-chart/area.tsx"
+  name="AreaValueLabelProps"
+  type="Pick<AreaProps, 'showValue' | 'valueLabelMinCount' | 'valueLabelMaxCount' | 'valueLabelFormatter' | 'valueLabelColor' | 'fadeValueLabels'>"
+/>
 
-Labels are opt-in, so charts without `showValue` keep their existing rendering.
-Value labels are drawn by `AreaChart`; `showValue` on an `Area` inside
-`ComposedChart` is currently ignored.
-Use `valueLabelFormatter` for currency, units, or localized digits. The SVG
-labels are visual annotations; provide a chart summary or accessible data table
-when people need the underlying values without relying on the visual plot.
+Labels are opt-in, so charts without `showValue` keep their existing rendering. Value labels are drawn by `AreaChart`; `showValue` on an `Area` inside `ComposedChart` is currently ignored. Use `valueLabelFormatter` for currency, units, or localized digits. The SVG labels are visual annotations; provide a chart summary or accessible data table when people need the underlying values without relying on the visual plot.

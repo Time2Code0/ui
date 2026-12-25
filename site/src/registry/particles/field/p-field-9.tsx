@@ -51,7 +51,7 @@ export function Particle() {
         <ComboboxPopup>
           <ComboboxEmpty>No items found.</ComboboxEmpty>
           <ComboboxList>
-            {(item) => (
+            {(item: (typeof items)[number]) => (
               <ComboboxItem key={item.value} value={item}>
                 {item.label}
               </ComboboxItem>

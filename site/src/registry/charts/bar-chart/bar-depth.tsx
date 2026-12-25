@@ -1,51 +1,36 @@
 "use client";
 
-import { createContext, type ReactNode, use, useId, useMemo } from "react";
+import type { ReactNode } from "react";
+import type { ChartDatum } from "../chart-utils/chart-data";
 
-import { motion, type Transition } from "motion/react";
+import { createContext, use, useId, useMemo } from "react";
+
+import { motion } from "motion/react";
 
 import { useChartHover, useChartStable } from "../chart-core/chart-context";
 import { transitionWithDelay } from "../chart-utils/animation";
+import { isNumber } from "../chart-utils/type-guards";
+import { resolveBarStaggerDelay } from "./bar-geometry";
 
-// ─── Constants ───────────────────────────────────────────────────────
-
-/** Below this depth the back surfaces don't render — saves elements for
- * dead-center bars and dense charts where perspective is sub-pixel. */
 const BAR_DEPTH_MIN_PX = 0.5;
-/** Mirrors `Bar`'s default `fadedOpacity` so depth/glass dim in step with
- * their bar when a sibling bar is hovered. */
+
 const BAR_FADED_OPACITY = 0.3;
-/** Default bar color when neither `color` nor `colorAccessor` is provided. */
+
 const DEFAULT_BAR_COLOR = "var(--color-chart-1)";
-/** Default opacity of the baseline "contact shadow" that grounds each bar at
- * the zero line. Configurable via `<BarDepthProvider groundShadow>`. */
+
 const DEFAULT_GROUND_SHADOW = 0.26;
-/** Peak opacity of the white reflection catch at each bar's tip. Kept here so
- * the front/side glass and the solid lid highlight all use the same value. */
+
 const GLASS_TIP_OPACITY = 0.2;
 
-// `BarPulse` — vertical sweep wave constants. The wave is a tall translucent
-// rect with a centered bright band; it translates from below the bar's bottom
-// edge to above the lid's back edge on a loop, clipped to the bar's full 3D
-// silhouette.
-/** Wave height = max(barHeight × this, PULSE_WAVE_HEIGHT_MIN_PX). 0.55 puts
- * the bright band's peak in the middle of the bar at mid-travel. */
 const PULSE_WAVE_HEIGHT_RATIO = 0.55;
-/** Minimum wave height in px so short bars still pulse on a steady cadence —
- * the wave is taller than the bar so the bright band sweeps through cleanly
- * instead of flashing for one frame. */
+
 const PULSE_WAVE_HEIGHT_MIN_PX = 36;
-/** Seconds per sweep (bottom → above the lid). 2.4s reads as a deliberate
- * heartbeat; faster feels frantic, slower feels laggy. */
+
 const PULSE_WAVE_DURATION_S = 2.4;
-/** Peak opacity of the wave's brightest gradient stop. White at 0.85 is
- * bright enough to register over saturated bar colors while the bell-curve
- * stops around it keep the falloff soft so the bar's hue still dominates. */
+
 const PULSE_WAVE_PEAK_OPACITY = 0.85;
 
 const BAR_HOVER_TRANSITION = { duration: 0.15, ease: "easeOut" as const };
-
-// ─── Types ───────────────────────────────────────────────────────────
 
 export interface BarDepthEntry {
   bandWidth: number;
@@ -63,7 +48,7 @@ export interface BarDepthEntry {
   /** Original datum reference — handed back to `colorAccessor` /
    * `segmentsAccessor` so consumers can color or split bars without
    * bar-depth knowing the data shape. */
-  datum: Record<string, unknown>;
+  datum: ChartDatum;
   /** Side-face thickness in px (0 = dead-center bar / dense chart). */
   depth: number;
   /** True when this bar is the active bar (`dataIndex === activeIndex`).
@@ -95,72 +80,70 @@ export interface BarDepthSegment {
 }
 
 /** Resolve a per-datum color, falling back to the shared `color` default. */
-type ColorAccessor = (datum: Record<string, unknown>, index: number) => string;
+type ColorAccessor = (datum: ChartDatum, index: number) => string;
 
 function resolveColor(
-  datum: Record<string, unknown>,
+  datum: ChartDatum,
   index: number,
   color: string,
   colorAccessor?: ColorAccessor
-): string {
+) {
   return colorAccessor?.(datum, index) ?? color;
 }
 
-/** Side-face parallelogram between two screen-Y edges, on the depth side of
- * the bar (left of the bar for right-of-center bars, right for left-of). */
-function sideFacePath(
-  e: BarDepthEntry,
-  topEdge: number,
-  bottomEdge: number
-): string {
+function sideFacePath(e: BarDepthEntry, topEdge: number, bottomEdge: number) {
   const rise = e.perspectiveRise;
+
   if (e.isRightOfCenter) {
     const x = e.bandX;
+
     return `M ${x} ${topEdge} L ${x - e.depth} ${topEdge - rise} L ${x - e.depth} ${bottomEdge - rise} L ${x} ${bottomEdge} Z`;
   }
+
   const x = e.bandX + e.bandWidth;
+
   return `M ${x} ${topEdge} L ${x + e.depth} ${topEdge - rise} L ${x + e.depth} ${bottomEdge - rise} L ${x} ${bottomEdge} Z`;
 }
 
-/** Lid (top face) parallelogram above the bar's top edge. */
-function lidFacePath(e: BarDepthEntry): string {
+function lidFacePath(e: BarDepthEntry) {
   const rise = e.perspectiveRise;
   const left = e.bandX;
   const right = e.bandX + e.bandWidth;
+
   if (e.isRightOfCenter) {
     return `M ${left} ${e.topY} L ${right} ${e.topY} L ${right - e.depth} ${e.topY - rise} L ${left - e.depth} ${e.topY - rise} Z`;
   }
+
   return `M ${left} ${e.topY} L ${right} ${e.topY} L ${right + e.depth} ${e.topY - rise} L ${left + e.depth} ${e.topY - rise} Z`;
 }
 
-/**
- * Build the side-face parallelograms for a bar. Without segments it's a single
- * piece in `baseColor`; with segments each gets its natural scaled height
- * `(seg.value/total) * naturalHeight` and only the topmost has `topYTrim`
- * removed — matching exactly how `<Bar>` stacks segments, so the side seams
- * line up with the front face.
- */
 function buildSidePieces(
   e: BarDepthEntry,
   visibleSegments: BarDepthSegment[] | null,
   baseColor: string
-): { path: string; color: string }[] {
+) {
   if (!(visibleSegments && visibleSegments.length > 0)) {
     return [{ color: baseColor, path: sideFacePath(e, e.topY, e.bottomY) }];
   }
+
   const totalValue = visibleSegments.reduce((sum, s) => sum + s.value, 0);
   const pieces: { path: string; color: string }[] = [];
   let cursorY = e.bottomY;
-  for (let i = 0; i < visibleSegments.length; i++) {
+
+  for (let i = 0; i < visibleSegments.length; i += 1) {
     const seg = visibleSegments[i];
+
     if (!seg) {
       continue;
     }
+
     const isTopmost = i === visibleSegments.length - 1;
     const segScaledHeight = (seg.value / totalValue) * e.naturalHeight;
+
     const segHeight = isTopmost
       ? Math.max(0, segScaledHeight - e.topYTrim)
       : segScaledHeight;
+
     const segBottomY = cursorY;
     const segTopY = cursorY - segHeight;
     cursorY = segTopY;
@@ -169,23 +152,9 @@ function buildSidePieces(
       path: sideFacePath(e, segTopY, segBottomY),
     });
   }
+
   return pieces;
 }
-
-// ─── Context ──────────────────────────────────────────────────────────
-// `BarDepthProvider` is the single source of truth for `segmentsAccessor`,
-// shared by every depth surface (`<BarDepthBack>`, `<BarDepthFront>`,
-// `<BarPulse>`) AND by the entries hook those surfaces consume.
-//
-// Why context instead of per-component props: `useBarDepthEntries` computes
-// `topYTrim` from the topmost segment's scaled height, so all three layers
-// need the *same* `segmentsAccessor` to produce the same `topY`. A single
-// provider above the chart makes it structurally impossible for them to
-// disagree.
-//
-// `BarChart` reads its `<Bar>` children with `React.Children.forEach`, which
-// doesn't recurse into a provider. Wrap the provider *around* the
-// `<BarChart>`, not inside it.
 
 interface BarDepthContextValue {
   /**
@@ -201,7 +170,7 @@ interface BarDepthContextValue {
   minBarHeight?: number;
   /** Stacked segments (bottom→top) for each datum */
   segmentsAccessor?: (
-    datum: Record<string, unknown>
+    datum: ChartDatum
   ) => BarDepthSegment[] | null | undefined;
 }
 
@@ -231,11 +200,11 @@ export function BarDepthProvider({
   minBarHeight,
   children,
 }: BarDepthProviderProps) {
-  // Memoize so consumers don't re-render when the config is stable.
   const value = useMemo<BarDepthContextValue>(
     () => ({ groundShadow, minBarHeight, segmentsAccessor }),
     [segmentsAccessor, groundShadow, minBarHeight]
   );
+
   return (
     <BarDepthContext.Provider value={value}>
       {children}
@@ -245,56 +214,45 @@ export function BarDepthProvider({
 
 BarDepthProvider.displayName = "BarDepthProvider";
 
-// ─── Per-bar glass gradient ──────────────────────────────────────────
-// The glass is anchored to EACH BAR's own height (objectBoundingBox: 0% = the
-// bar's tip, 100% = its baseline), not to the chart. So every bar — tall or
-// short — gets the identical proportional gloss. (Anchoring per-chart made a
-// tall bar's tip bright while a short bar's tip fell in the transparent middle
-// and read as matte.)
-
-interface GlassGradientStop {
-  color: string;
-  offset: string;
-  opacity: string;
-}
-
-/**
- * Stop list for a POSITIVE bar's glass (0% = tip, 100% = baseline): a sharp
- * white reflection catch at the tip falling off fast to transparent, then the
- * contact shadow at the base.
- */
-function buildPosBarStops(groundShadow: number): GlassGradientStop[] {
+function buildPosBarStops(groundShadow: number) {
   return [
-    { color: "white", offset: "0%", opacity: String(GLASS_TIP_OPACITY) },
-    { color: "white", offset: "3%", opacity: "0.09" },
-    { color: "white", offset: "8%", opacity: "0.02" },
-    { color: "white", offset: "55%", opacity: "0" },
-    { color: "black", offset: "100%", opacity: String(groundShadow) },
+    {
+      color: "var(--color-white)",
+      offset: "0%",
+      opacity: String(GLASS_TIP_OPACITY),
+    },
+    { color: "var(--color-white)", offset: "3%", opacity: "0.09" },
+    { color: "var(--color-white)", offset: "8%", opacity: "0.02" },
+    { color: "var(--color-white)", offset: "55%", opacity: "0" },
+    {
+      color: "var(--color-black)",
+      offset: "100%",
+      opacity: String(groundShadow),
+    },
   ];
 }
 
-/**
- * Mirror of `buildPosBarStops` for NEGATIVE bars (which grow downward): the
- * contact shadow sits at the top (the baseline) and the reflection catch at
- * the bottom (the bar's tip).
- */
-function buildNegBarStops(groundShadow: number): GlassGradientStop[] {
+function buildNegBarStops(groundShadow: number) {
   return [
-    { color: "black", offset: "0%", opacity: String(groundShadow) },
-    { color: "white", offset: "45%", opacity: "0" },
-    { color: "white", offset: "92%", opacity: "0.02" },
-    { color: "white", offset: "97%", opacity: "0.09" },
-    { color: "white", offset: "100%", opacity: String(GLASS_TIP_OPACITY) },
+    {
+      color: "var(--color-black)",
+      offset: "0%",
+      opacity: String(groundShadow),
+    },
+    { color: "var(--color-white)", offset: "45%", opacity: "0" },
+    { color: "var(--color-white)", offset: "92%", opacity: "0.02" },
+    { color: "var(--color-white)", offset: "97%", opacity: "0.09" },
+    {
+      color: "var(--color-white)",
+      offset: "100%",
+      opacity: String(GLASS_TIP_OPACITY),
+    },
   ];
 }
 
-/**
- * Build both per-bar glass stop lists from the current `groundShadow`. Each
- * depth surface picks `posStops` or `negStops` by the bar's direction and
- * paints it objectBoundingBox, so the gloss is identical across bar heights.
- */
 function useGlassStops() {
   const { groundShadow = DEFAULT_GROUND_SHADOW } = use(BarDepthContext);
+
   return useMemo(
     () => ({
       negStops: buildNegBarStops(groundShadow),
@@ -304,12 +262,59 @@ function useGlassStops() {
   );
 }
 
-function readBarValue(d: Record<string, unknown>, key: string): number {
+function readBarValue(d: ChartDatum, key: string) {
   const v = key ? d[key] : undefined;
-  return typeof v === "number" ? v : 0;
+
+  return isNumber(v) ? v : 0;
 }
 
-// ─── Hooks ───────────────────────────────────────────────────────────
+function sumSegments(segments: BarDepthSegment[]) {
+  return segments.reduce((sum, segment) => sum + segment.value, 0);
+}
+
+function topSegmentHeight(segments: BarDepthSegment[], barHeight: number) {
+  const topmost = segments.at(-1);
+
+  return topmost
+    ? (topmost.value / sumSegments(segments)) * barHeight
+    : barHeight;
+}
+
+const BAR_DEPTH_MAX_PX = 7;
+
+/**
+ * Maximum side-face depth in px for a chart, clamped so depth never spills past
+ * the gap between bars. `stepWidth` is d3-scaleBand's `step()` (bandwidth +
+ * gap); `bandWidth` is a single bar's width. Returns 0 for gapless/dense charts.
+ */
+export function barDepthMaxDepth(stepWidth: number, bandWidth: number) {
+  const gap = Math.max(0, stepWidth - bandWidth);
+
+  return Math.min(bandWidth * 0.22, Math.max(0, gap - 1), BAR_DEPTH_MAX_PX);
+}
+
+const BAR_DEPTH_PERSPECTIVE_RATIO = 0.45;
+
+/**
+ * Per-bar side-face depth + perspective rise.
+ *
+ * - `absOffset` ∈ [0, 1]: the bar's normalized distance from the chart's
+ *   horizontal center. 0 = dead center (no depth); 1 = chart edge (full depth).
+ * - `naturalHeight`: the bar's pixel height. Depth is capped by it so a short
+ *   bar's side never reads wider than the bar is tall.
+ * - `maxDepth`: from `barDepthMaxDepth`.
+ */
+export function barDepthAndRise(
+  absOffset: number,
+  naturalHeight: number,
+  maxDepth: number
+) {
+  const offset = Math.min(1, Math.max(0, absOffset));
+  const cappedMaxDepth = Math.min(maxDepth, Math.max(0, naturalHeight));
+  const depth = offset * cappedMaxDepth;
+
+  return { depth, perspectiveRise: depth * BAR_DEPTH_PERSPECTIVE_RATIO };
+}
 
 /**
  * Compute per-bar 3D depth geometry from chart context.
@@ -324,10 +329,7 @@ function readBarValue(d: Record<string, unknown>, key: string): number {
  * Exported for advanced consumers that want to render custom layers aligned
  * with the same geometry (e.g. labels above each bar's top face).
  */
-export function useBarDepthEntries(
-  dataKey: string,
-  activeIndex?: number
-): BarDepthEntry[] {
+export function useBarDepthEntries(dataKey: string, activeIndex?: number) {
   const {
     data,
     barScale,
@@ -337,93 +339,73 @@ export function useBarDepthEntries(
     innerWidth,
     barXAccessor,
   } = useChartStable();
-  // Read shared config from `<BarDepthProvider>`. Outside a provider these are
-  // the defaults (no segmentation, no floor) — correct for simple charts.
+
   const { segmentsAccessor, minBarHeight = 0 } = use(BarDepthContext);
 
   return useMemo(() => {
-    if (!(barScale && bandWidth && barXAccessor)) {
+    if (!(
+      barScale &&
+      bandWidth !== undefined &&
+      bandWidth !== 0 &&
+      barXAccessor
+    )) {
       return [];
     }
 
     const centerX = innerWidth / 2;
     const zeroY = yScale(0) ?? innerHeight;
 
-    // d3-scaleBand exposes step() (= bandwidth + gap); the shared helper caps
-    // depth below the gap so a side face never spills past the next bar.
-    const step =
-      (barScale as unknown as { step?: () => number }).step?.() ?? bandWidth;
-    const maxDepth = barDepthMaxDepth(step, bandWidth);
+    const maxDepth = barDepthMaxDepth(barScale.step(), bandWidth);
 
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: per-bar 3D geometry (direction, perspective trim, segment scaling) reads clearest as one pass
-    return data.flatMap((d, dataIndex): BarDepthEntry[] => {
-      // Stacked bars: the bar's value is the SUM of its segments (so the depth
-      // height matches the host BarChart's stacked total). Single bars: the
-      // `dataKey` column. `segmentsAccessor` comes from `<BarDepthProvider>`.
+    return data.flatMap((d, dataIndex) => {
       const visibleSegs =
-        segmentsAccessor?.(d)?.filter((s) => s.value > 0) ?? null;
+        segmentsAccessor?.(d)?.filter((s) => s.value > 0) ?? [];
+
       const value =
-        visibleSegs && visibleSegs.length > 0
-          ? visibleSegs.reduce((sum, s) => sum + s.value, 0)
+        visibleSegs.length > 0
+          ? sumSegments(visibleSegs)
           : readBarValue(d, dataKey);
-      const isActive = activeIndex != null && dataIndex === activeIndex;
+
+      const isActive = activeIndex !== undefined && dataIndex === activeIndex;
       const isNegative = value < 0;
       const label = barXAccessor(d);
       const bandX = barScale(label) ?? 0;
       const cx = bandX + bandWidth / 2;
 
-      // `Math.abs` so negative bars produce a positive height — direction is
-      // captured by `isNegative`. Non-negative bars are floored to
-      // `minBarHeight` so short/zero values stay visible (mirrors
-      // `<Bar minBarHeight>`); a floored bar skips the perspective trim so its
-      // tiny front face and lid stay aligned. With the default floor of 0,
-      // zero-value bars produce no height and are skipped.
       const valuePos = yScale(value) ?? innerHeight;
       const rawHeight = Math.abs(zeroY - valuePos);
+
       const naturalHeight = isNegative
         ? rawHeight
         : Math.max(rawHeight, minBarHeight);
+
       if (naturalHeight <= 0) {
         return [];
       }
+
       const isFloored = !isNegative && rawHeight < naturalHeight;
 
       const offsetFromCenter = centerX > 0 ? (cx - centerX) / centerX : 0;
       const isRightOfCenter = offsetFromCenter > 0;
       const absOffset = Math.min(1, Math.abs(offsetFromCenter));
+
       const { depth, perspectiveRise: rawRise } = barDepthAndRise(
         absOffset,
         naturalHeight,
         maxDepth
       );
-      // Perspective lift applies only to positive bars. For negative bars a
-      // lift would raise the lid's back edge above the baseline (a visible
-      // "lip" at the chart edges), so it's forced to 0 — degenerating the lid
-      // and flattening the side into a rectangle flush with the baseline.
+
       const perspectiveRise = isNegative ? 0 : rawRise;
 
-      // Perspective trim — positive value-bearing bars only. The lid's back
-      // edge sits `perspectiveRise` above `topY`. Without trim the silhouette
-      // top would vary with depth (bars further from center look taller).
-      // Trim shifts `topY` DOWN by `perspectiveRise` so the lid's back edge
-      // lands on `yScale(value)` regardless of depth. The clamp denominator
-      // is the topmost segment's scaled height (for stacked bars) or the whole
-      // bar's natural height, matching how `<Bar>` stacks segments.
-      let trimClampReference = naturalHeight;
-      if (visibleSegs && visibleSegs.length > 0) {
-        const segTotal = visibleSegs.reduce((sum, s) => sum + s.value, 0);
-        const topmost = visibleSegs.at(-1);
-        if (segTotal > 0 && topmost) {
-          trimClampReference = (topmost.value / segTotal) * naturalHeight;
-        }
-      }
       const isValueBar = naturalHeight > 0 && !isNegative && !isFloored;
+
       const topYTrim = isValueBar
-        ? Math.min(perspectiveRise, Math.max(0, trimClampReference - 1))
+        ? Math.min(
+            perspectiveRise,
+            Math.max(0, topSegmentHeight(visibleSegs, naturalHeight) - 1)
+          )
         : 0;
-      // Direction-aware top/bottom: positive bars hang ABOVE the baseline;
-      // negative bars hang BELOW it. The lid always lives at `topY` so for
-      // negative bars it sits on the baseline.
+
       const topY = isNegative ? zeroY : zeroY - naturalHeight + topYTrim;
       const bottomY = isNegative ? zeroY + naturalHeight : zeroY;
       const barHeight = bottomY - topY;
@@ -466,13 +448,9 @@ export function useBarDepthEntries(
 
 function useBarDepthStagger() {
   const { data, animationDuration } = useChartStable();
-  // Mirror `Bar`'s stagger formula so each depth surface enters in lockstep
-  // with its front face (`Bar` uses `animationDuration * 0.4 / count`).
-  const total = animationDuration || 1100;
-  return data.length > 1 ? (total * 0.4) / 1000 / data.length : 0;
-}
 
-// ─── Components ───────────────────────────────────────────────────────
+  return resolveBarStaggerDelay(animationDuration, data.length);
+}
 
 export interface BarDepthBackProps {
   /** Solid color for the side + top faces. @default var(--color-chart-1) */
@@ -505,44 +483,41 @@ export function BarDepthBack({
   const entries = useBarDepthEntries(dataKey);
   const stagger = useBarDepthStagger();
   const { posStops: glassStops, negStops: glassNegStops } = useGlassStops();
-  const idPrefix = useId().replace(/[^a-z0-9]/gi, "_");
+  const idPrefix = useId().replaceAll(/[^a-z0-9]/giu, "_");
 
-  // Two horizontal black gradients (one per depth direction) shade the side
-  // from front-edge (lit) to back-edge (in shadow). A single vertical white
-  // gradient on the lid: bright catch at the front lip → soft white at the
-  // back. The vertical glass gradient layered on top of the side adds the same
-  // bright-tip / dark-baseline curve as the front face for continuity.
   const sideShadeRtl = `bdb-side-rtl-${idPrefix}`;
   const sideShadeLtr = `bdb-side-ltr-${idPrefix}`;
   const topShade = `bdb-top-${idPrefix}`;
   const sideGlass = `bdb-glass-${idPrefix}`;
-  // Per-bar bbox variant used only for bars that extend below the baseline.
   const sideGlassNeg = `bdb-glass-neg-${idPrefix}`;
 
   return (
-    <g className="bar-depth-back" pointerEvents="none">
+    <g data-slot="bar-depth-back" pointerEvents="none">
       <defs>
-        {/* Side shade — diagonal: lit corner at front-top, dark corner at
-            back-bottom. Right-of-center bars have the side on the LEFT
-            (gradient runs (1,0)→(0,1)); left-of-center bars mirror it. */}
         <linearGradient id={sideShadeRtl} x1="1" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="black" stopOpacity="0.05" />
-          <stop offset="100%" stopColor="black" stopOpacity="0.55" />
+          <stop offset="0%" stopColor="var(--color-black)" stopOpacity="0.05" />
+          <stop
+            offset="100%"
+            stopColor="var(--color-black)"
+            stopOpacity="0.55"
+          />
         </linearGradient>
         <linearGradient id={sideShadeLtr} x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0%" stopColor="black" stopOpacity="0.05" />
-          <stop offset="100%" stopColor="black" stopOpacity="0.55" />
+          <stop offset="0%" stopColor="var(--color-black)" stopOpacity="0.05" />
+          <stop
+            offset="100%"
+            stopColor="var(--color-black)"
+            stopOpacity="0.55"
+          />
         </linearGradient>
-        {/* Lid 3D shade — mirrors the side face's directionality so the lid
-            never reads as a brighter "white-washed cap". Front lip at opacity
-            0 (seamless with the front face), back edge picks up shadow as it
-            angles into perspective. */}
         <linearGradient id={topShade} x1="0" x2="0" y1="1" y2="0">
-          <stop offset="0%" stopColor="black" stopOpacity="0" />
-          <stop offset="100%" stopColor="black" stopOpacity="0.18" />
+          <stop offset="0%" stopColor="var(--color-black)" stopOpacity="0" />
+          <stop
+            offset="100%"
+            stopColor="var(--color-black)"
+            stopOpacity="0.18"
+          />
         </linearGradient>
-        {/* Side glass — per-bar (objectBoundingBox): 0% = the bar's tip,
-            100% = its baseline, same proportional gloss as the front face. */}
         <linearGradient id={sideGlass} x1="0" x2="0" y1="0" y2="1">
           {glassStops.map((stop) => (
             <stop
@@ -553,10 +528,6 @@ export function BarDepthBack({
             />
           ))}
         </linearGradient>
-        {/* Side glass (per-bar bbox variant for negative bars). The gradient
-            runs from the bar's baseline-edge (top of bbox) down to the bar's
-            value tip (bottom of bbox), lifting the tip glow onto each bar's
-            own value edge. */}
         <linearGradient id={sideGlassNeg} x1="0" x2="0" y1="0" y2="1">
           {glassNegStops.map((stop) => (
             <stop
@@ -574,11 +545,9 @@ export function BarDepthBack({
           return null;
         }
 
-        // Resolve stacked segments for this bar. Filter to non-zero so a
-        // missing segment doesn't paint an invisible 0-height piece or quietly
-        // become the lid color.
         const rawSegments = segmentsAccessor?.(e.datum);
         const visibleSegments = rawSegments?.filter((s) => s.value > 0) ?? null;
+
         const baseColor = resolveColor(
           e.datum,
           e.dataIndex,
@@ -587,74 +556,44 @@ export function BarDepthBack({
         );
 
         const sidePieces = buildSidePieces(e, visibleSegments, baseColor);
-        // Full-side path for the vertical glass overlay — drawn once per bar
-        // so the brightness curve sweeps across the entire side as one layer.
         const fullSidePath = sideFacePath(e, e.topY, e.bottomY);
-        // Lid is one parallelogram regardless of segmentation — colored by the
-        // topmost visible segment so it matches the front face's top section.
         const topPath = lidFacePath(e);
         const topColor = visibleSegments?.at(-1)?.color ?? baseColor;
 
         const delay = e.dataIndex * stagger;
-        // Grow uses the SAME enter transition + stagger as `<Bar>` so the side
-        // and lid rise at the exact speed of the front face. Post-load geometry
-        // changes get a quick settle instead.
+
         const growTransition = isLoaded
           ? { duration: 0.3, ease: "easeOut" as const }
           : transitionWithDelay(enterTransition, delay);
+
         const isFaded =
-          hoveredBarIndex != null && hoveredBarIndex !== e.dataIndex;
+          hoveredBarIndex !== undefined &&
+          hoveredBarIndex !== null &&
+          hoveredBarIndex !== e.dataIndex;
+
         const sideShadeId = e.isRightOfCenter ? sideShadeRtl : sideShadeLtr;
-        const safeId = e.label.replace(/[^a-z0-9]/gi, "_");
+        const safeId = e.label.replaceAll(/[^a-z0-9]/giu, "_");
         const clipId = `bdb-clip-${idPrefix}-${safeId}`;
-        // Lid ENTRANCE only (hover-dim is owned by the wrapping group below, so
-        // the lid can never dim differently from the side). Positive lids
-        // translate up from the baseline riding the growing top edge; negative
-        // lids already sit at the baseline, so they fade in instead.
-        let lidEntrance: {
-          initial: false | { y?: number; opacity?: number };
-          animate: { y?: number; opacity?: number };
-          transition: Transition;
-        } = {
-          animate: { y: 0 },
-          initial: false,
-          transition: { y: growTransition },
+
+        const fadesIn = !isLoaded && e.isNegative;
+
+        const lidEntrance = {
+          animate: { opacity: 1, y: 0 },
+          initial: isLoaded
+            ? (false as const)
+            : { opacity: fadesIn ? 0 : 1, y: fadesIn ? 0 : e.barHeight },
+          transition: { opacity: growTransition, y: growTransition },
         };
-        if (!isLoaded && e.isNegative) {
-          lidEntrance = {
-            animate: { opacity: 1, y: 0 },
-            initial: { opacity: 0, y: 0 },
-            transition: { opacity: growTransition, y: growTransition },
-          };
-        } else if (!isLoaded) {
-          lidEntrance = {
-            animate: { y: 0 },
-            initial: { y: e.barHeight },
-            transition: { y: growTransition },
-          };
-        }
 
         return (
-          // Single hover-dim group for the whole back surface — side AND lid
-          // share this one opacity so they always fade in lockstep (mirrors
-          // `<Bar>`, which puts grow on the inner rect and hover-dim on a
-          // wrapping group). Entrance animations live on the inner groups.
           <motion.g
             animate={{ opacity: isFaded ? BAR_FADED_OPACITY : 1 }}
             initial={false}
             key={e.label}
             transition={BAR_HOVER_TRANSITION}
           >
-            {/* Side face — a clip-rect that grows from the baseline reveals the
-                static side path(s) bottom-up, in lockstep with the bar's grow
-                animation. ClipPath beats CSS scaleY because motion writes the
-                SVG `transform` directly. */}
             <defs>
               <clipPath id={clipId}>
-                {/* Keyed on revealEpoch AND isLoaded so it (a) replays on
-                    every reveal and (b) snaps to final the instant `<Bar>`
-                    swaps to its static rect at isLoaded — so the side never
-                    trails the face past the animation cutoff. */}
                 <motion.rect
                   animate={{
                     height: e.barHeight + e.perspectiveRise,
@@ -669,18 +608,9 @@ export function BarDepthBack({
               </clipPath>
             </defs>
             <g clipPath={`url(#${clipId})`}>
-              {/* Per-segment SOLID colors only. */}
               {sidePieces.map((piece) => (
                 <path d={piece.path} fill={piece.color} key={piece.path} />
               ))}
-              {/* Directional shade + Y-anchored glass painted ONCE over the
-                  full side so both gradients stay continuous across segment
-                  seams. Per-segment shading uses objectBoundingBox units, which
-                  would restart the lit→shadowed ramp at every stacked boundary
-                  and read as a notch/indent. The glass is the same global
-                  Y-anchored curve as the front face; negatives swap to the
-                  per-bar bbox variant so the tip catch lands on the bar's own
-                  bottom edge. */}
               <path d={fullSidePath} fill={`url(#${sideShadeId})`} />
               <path
                 d={fullSidePath}
@@ -688,11 +618,6 @@ export function BarDepthBack({
               />
             </g>
 
-            {/* Top face — three paint passes: solid color → a flat tip-bright
-                highlight (the lid is the bar's top, so it gets the reflection
-                catch; it can't share the side's objectBoundingBox glass, which
-                would map the full ramp onto the lid's own tiny bbox) →
-                directional 3D shade darkening the back edge. */}
             <motion.g
               animate={lidEntrance.animate}
               initial={lidEntrance.initial}
@@ -700,7 +625,11 @@ export function BarDepthBack({
               transition={lidEntrance.transition}
             >
               <path d={topPath} fill={topColor} />
-              <path d={topPath} fill="white" fillOpacity={GLASS_TIP_OPACITY} />
+              <path
+                d={topPath}
+                fill="var(--color-white)"
+                fillOpacity={GLASS_TIP_OPACITY}
+              />
               <path d={topPath} fill={`url(#${topShade})`} />
             </motion.g>
           </motion.g>
@@ -711,11 +640,8 @@ export function BarDepthBack({
 }
 
 BarDepthBack.displayName = "BarDepthBack";
-// Mark as a non-series layer so `BarChart` doesn't count it as a bar (it
-// carries a `dataKey` to pair with a Bar). Mirrors `ChartMarkers`'
-// `__isChartMarkers` flag — a static property is minification-safe, unlike
-// matching on `displayName`.
-(BarDepthBack as { __isBarDepthLayer?: boolean }).__isBarDepthLayer = true;
+
+BarDepthBack.__isBarDepthLayer = true;
 
 export interface BarDepthFrontProps {
   /** Key in data for the bar value. Match the sibling `<Bar dataKey>`. */
@@ -737,15 +663,13 @@ export function BarDepthFront({ dataKey }: BarDepthFrontProps) {
   const entries = useBarDepthEntries(dataKey);
   const stagger = useBarDepthStagger();
   const { posStops: glassStops, negStops: glassNegStops } = useGlassStops();
-  const idPrefix = useId().replace(/[^a-z0-9]/gi, "_");
+  const idPrefix = useId().replaceAll(/[^a-z0-9]/giu, "_");
   const glassId = `bdf-glass-${idPrefix}`;
   const glassIdNeg = `bdf-glass-neg-${idPrefix}`;
 
   return (
-    <g className="bar-depth-front" pointerEvents="none">
+    <g data-slot="bar-depth-front" pointerEvents="none">
       <defs>
-        {/* Per-bar (objectBoundingBox) glass for POSITIVE bars: 0% = the bar's
-            tip, 100% = its baseline — same proportional gloss on every bar. */}
         <linearGradient id={glassId} x1="0" x2="0" y1="0" y2="1">
           {glassStops.map((stop) => (
             <stop
@@ -756,8 +680,6 @@ export function BarDepthFront({ dataKey }: BarDepthFrontProps) {
             />
           ))}
         </linearGradient>
-        {/* Per-bar bbox variant for negative bars — the bright catch always
-            sits on the value-bearing tip no matter how deep the bar reaches. */}
         <linearGradient id={glassIdNeg} x1="0" x2="0" y1="0" y2="1">
           {glassNegStops.map((stop) => (
             <stop
@@ -772,13 +694,15 @@ export function BarDepthFront({ dataKey }: BarDepthFrontProps) {
 
       {entries.map((e) => {
         const delay = e.dataIndex * stagger;
-        // Same enter transition + stagger as `<Bar>` so the glass rises in
-        // lockstep with the front face.
+
         const baseTransition = isLoaded
           ? { duration: 0.3, ease: "easeOut" as const }
           : transitionWithDelay(enterTransition, delay);
+
         const isFaded =
-          hoveredBarIndex != null && hoveredBarIndex !== e.dataIndex;
+          hoveredBarIndex !== undefined &&
+          hoveredBarIndex !== null &&
+          hoveredBarIndex !== e.dataIndex;
 
         return (
           <motion.rect
@@ -788,11 +712,7 @@ export function BarDepthFront({ dataKey }: BarDepthFrontProps) {
               y: e.topY,
             }}
             fill={`url(#${e.isNegative ? glassIdNeg : glassId})`}
-            // Anchor the grow at the baseline (not bottomY) so the glass grows
-            // outward in whichever direction the bar extends. Keyed on
-            // revealEpoch so it replays the grow on every reveal, like `<Bar>`.
-            // `opacity` must be seeded too: `animate` drives it, and an SVG
-            // rect has no readable opacity to start from.
+            // WARNING: seed `opacity` too; an SVG rect has no readable opacity for Motion to start from.
             initial={
               isLoaded ? false : { height: 0, opacity: 1, y: e.baselineY }
             }
@@ -808,18 +728,10 @@ export function BarDepthFront({ dataKey }: BarDepthFrontProps) {
 }
 
 BarDepthFront.displayName = "BarDepthFront";
-(BarDepthFront as { __isBarDepthLayer?: boolean }).__isBarDepthLayer = true;
 
-// ─── BarPulse ─────────────────────────────────────────────────────────
+BarDepthFront.__isBarDepthLayer = true;
 
-/**
- * Builds the SVG path tracing the silhouette of a 3D bar — the unioned
- * outline of front face + visible side parallelogram + lid parallelogram.
- * Used as the clip region for `BarPulse`'s wave so the gradient only paints
- * inside the bar's visible 3D shape. For dead-center bars (`depth <= 0`) the
- * silhouette degenerates to just the front rectangle.
- */
-function buildBarSilhouettePath(e: BarDepthEntry): string {
+function buildBarSilhouettePath(e: BarDepthEntry) {
   const {
     bandX,
     bandWidth,
@@ -829,6 +741,7 @@ function buildBarSilhouettePath(e: BarDepthEntry): string {
     perspectiveRise,
     isRightOfCenter,
   } = e;
+
   if (depth <= 0) {
     return [
       `M ${bandX} ${topY}`,
@@ -838,8 +751,8 @@ function buildBarSilhouettePath(e: BarDepthEntry): string {
       "Z",
     ].join(" ");
   }
+
   if (isRightOfCenter) {
-    // Side face on LEFT — back shifted (-depth, -perspectiveRise).
     return [
       `M ${bandX - depth} ${topY - perspectiveRise}`,
       `L ${bandX + bandWidth - depth} ${topY - perspectiveRise}`,
@@ -850,7 +763,7 @@ function buildBarSilhouettePath(e: BarDepthEntry): string {
       "Z",
     ].join(" ");
   }
-  // Side face on RIGHT — back shifted (+depth, -perspectiveRise).
+
   return [
     `M ${bandX} ${topY}`,
     `L ${bandX + depth} ${topY - perspectiveRise}`,
@@ -891,36 +804,33 @@ export function BarPulse({ dataKey, activeIndex, pulsePaused }: BarPulseProps) {
   const { isLoaded } = useChartStable();
   const { hoveredBarIndex } = useChartHover();
   const entries = useBarDepthEntries(dataKey, activeIndex);
-  const idPrefix = useId().replace(/[^a-z0-9]/gi, "_");
+  const idPrefix = useId().replaceAll(/[^a-z0-9]/giu, "_");
+
   const activeEntries = useMemo(
     () => entries.filter((e) => e.isActive),
     [entries]
   );
 
-  if (activeEntries.length === 0 || pulsePaused) {
+  if (activeEntries.length === 0 || pulsePaused === true) {
     return null;
   }
-  // Hold the wave until bars finish growing — the silhouette clip is computed
-  // at the final geometry, so painting it mid-grow would reveal a wave inside
-  // an area the bar hasn't reached yet.
+
   if (!isLoaded) {
     return null;
   }
 
   return (
-    <g className="bar-pulse" pointerEvents="none">
+    <g data-slot="bar-pulse" pointerEvents="none">
       <defs>
         {activeEntries.flatMap((e) => {
-          const safeId = e.label.replace(/[^a-z0-9]/gi, "_");
+          const safeId = e.label.replaceAll(/[^a-z0-9]/giu, "_");
           const clipId = `bar-pulse-clip-${idPrefix}-${safeId}`;
           const gradId = `bar-pulse-grad-${idPrefix}-${safeId}`;
+
           return [
             <clipPath id={clipId} key={`clip-${safeId}`}>
               <path d={buildBarSilhouettePath(e)} />
             </clipPath>,
-            // Vertical gradient with a centered bright band shaped into a soft
-            // bell curve. y1=1, y2=0 makes offset 50% the rect's center, so the
-            // brightest pixel sits mid-rect during travel.
             <linearGradient
               id={gradId}
               key={`grad-${safeId}`}
@@ -929,52 +839,68 @@ export function BarPulse({ dataKey, activeIndex, pulsePaused }: BarPulseProps) {
               y1="1"
               y2="0"
             >
-              <stop offset="0%" stopColor="white" stopOpacity="0" />
-              <stop offset="10%" stopColor="white" stopOpacity="0" />
+              <stop
+                offset="0%"
+                stopColor="var(--color-white)"
+                stopOpacity="0"
+              />
+              <stop
+                offset="10%"
+                stopColor="var(--color-white)"
+                stopOpacity="0"
+              />
               <stop
                 offset="22%"
-                stopColor="white"
+                stopColor="var(--color-white)"
                 stopOpacity={PULSE_WAVE_PEAK_OPACITY * 0.18}
               />
               <stop
                 offset="34%"
-                stopColor="white"
+                stopColor="var(--color-white)"
                 stopOpacity={PULSE_WAVE_PEAK_OPACITY * 0.5}
               />
               <stop
                 offset="44%"
-                stopColor="white"
+                stopColor="var(--color-white)"
                 stopOpacity={PULSE_WAVE_PEAK_OPACITY * 0.85}
               />
               <stop
                 offset="50%"
-                stopColor="white"
+                stopColor="var(--color-white)"
                 stopOpacity={PULSE_WAVE_PEAK_OPACITY}
               />
               <stop
                 offset="56%"
-                stopColor="white"
+                stopColor="var(--color-white)"
                 stopOpacity={PULSE_WAVE_PEAK_OPACITY * 0.85}
               />
               <stop
                 offset="66%"
-                stopColor="white"
+                stopColor="var(--color-white)"
                 stopOpacity={PULSE_WAVE_PEAK_OPACITY * 0.5}
               />
               <stop
                 offset="78%"
-                stopColor="white"
+                stopColor="var(--color-white)"
                 stopOpacity={PULSE_WAVE_PEAK_OPACITY * 0.18}
               />
-              <stop offset="90%" stopColor="white" stopOpacity="0" />
-              <stop offset="100%" stopColor="white" stopOpacity="0" />
+              <stop
+                offset="90%"
+                stopColor="var(--color-white)"
+                stopOpacity="0"
+              />
+              <stop
+                offset="100%"
+                stopColor="var(--color-white)"
+                stopOpacity="0"
+              />
             </linearGradient>,
           ];
         })}
       </defs>
 
       {activeEntries.map((e) => {
-        const safeId = e.label.replace(/[^a-z0-9]/gi, "_");
+        const safeId = e.label.replaceAll(/[^a-z0-9]/giu, "_");
         const clipId = `bar-pulse-clip-${idPrefix}-${safeId}`;
         const gradId = `bar-pulse-grad-${idPrefix}-${safeId}`;
 
@@ -982,16 +908,16 @@ export function BarPulse({ dataKey, activeIndex, pulsePaused }: BarPulseProps) {
           e.barHeight * PULSE_WAVE_HEIGHT_RATIO,
           PULSE_WAVE_HEIGHT_MIN_PX
         );
-        // Travel always flows root → tip. Positive bars sweep up (root =
-        // bottomY); negative bars sweep down (root = topY, the baseline). The
-        // gradient is symmetric, so reversing the endpoints reverses direction.
+
         const yAboveLid = e.topY - e.perspectiveRise - waveHeight;
         const yBelowFloor = e.bottomY;
         const yStart = e.isNegative ? yAboveLid : yBelowFloor;
         const yEnd = e.isNegative ? yBelowFloor : yAboveLid;
 
         const isFaded =
-          hoveredBarIndex != null && hoveredBarIndex !== e.dataIndex;
+          hoveredBarIndex !== undefined &&
+          hoveredBarIndex !== null &&
+          hoveredBarIndex !== e.dataIndex;
 
         return (
           <motion.g
@@ -1012,8 +938,6 @@ export function BarPulse({ dataKey, activeIndex, pulsePaused }: BarPulseProps) {
                 repeat: Number.POSITIVE_INFINITY,
                 repeatType: "loop",
               }}
-              // Span wide enough to cover the bar plus its depth on either
-              // side; the clipPath crops anything outside the silhouette.
               width={e.bandWidth + 2 * e.depth + 2}
               x={e.bandX - e.depth - 1}
             />
@@ -1025,39 +949,5 @@ export function BarPulse({ dataKey, activeIndex, pulsePaused }: BarPulseProps) {
 }
 
 BarPulse.displayName = "BarPulse";
-(BarPulse as { __isBarDepthLayer?: boolean }).__isBarDepthLayer = true;
 
-const BAR_DEPTH_MAX_PX = 7;
-/** The side parallelogram's back edge lifts by `depth * this ratio`, giving a
- * subtle head-on perspective slope. */
-const BAR_DEPTH_PERSPECTIVE_RATIO = 0.45;
-
-/**
- * Maximum side-face depth in px for a chart, clamped so depth never spills past
- * the gap between bars. `stepWidth` is d3-scaleBand's `step()` (bandwidth +
- * gap); `bandWidth` is a single bar's width. Returns 0 for gapless/dense charts.
- */
-export function barDepthMaxDepth(stepWidth: number, bandWidth: number): number {
-  const gap = Math.max(0, stepWidth - bandWidth);
-  return Math.min(bandWidth * 0.22, Math.max(0, gap - 1), BAR_DEPTH_MAX_PX);
-}
-
-/**
- * Per-bar side-face depth + perspective rise.
- *
- * - `absOffset` ∈ [0, 1]: the bar's normalized distance from the chart's
- *   horizontal center. 0 = dead center (no depth); 1 = chart edge (full depth).
- * - `naturalHeight`: the bar's pixel height. Depth is capped by it so a short
- *   bar's side never reads wider than the bar is tall.
- * - `maxDepth`: from `barDepthMaxDepth`.
- */
-export function barDepthAndRise(
-  absOffset: number,
-  naturalHeight: number,
-  maxDepth: number
-): { depth: number; perspectiveRise: number } {
-  const offset = Math.min(1, Math.max(0, absOffset));
-  const cappedMaxDepth = Math.min(maxDepth, Math.max(0, naturalHeight));
-  const depth = offset * cappedMaxDepth;
-  return { depth, perspectiveRise: depth * BAR_DEPTH_PERSPECTIVE_RATIO };
-}
+BarPulse.__isBarDepthLayer = true;

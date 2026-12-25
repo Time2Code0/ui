@@ -1,3 +1,7 @@
+import type { ChartDatum } from "../chart-utils/chart-data";
+
+import { isNumber } from "../chart-utils/type-guards";
+
 export interface BollingerBandsOptions {
   /** Numeric key to compute bands for. */
   dataKey: string;
@@ -29,10 +33,10 @@ export interface BollingerBandsOptions {
  * contains a non-numeric value) get `null` for all three keys, which
  * `<Band>` / `<Line>` treat as gaps.
  */
-export function withBollingerBands<T extends Record<string, unknown>>(
+export function withBollingerBands<T extends ChartDatum>(
   data: T[],
   options: BollingerBandsOptions
-): (T & Record<string, number | null>)[] {
+) {
   const {
     dataKey,
     period = 20,
@@ -42,7 +46,9 @@ export function withBollingerBands<T extends Record<string, unknown>>(
     middleKey = `${dataKey}Sma`,
     minPeriods = period,
   } = options;
+
   const windowSize = Math.max(1, Math.floor(period));
+
   const requiredCount = Math.min(
     windowSize,
     Math.max(
@@ -57,21 +63,26 @@ export function withBollingerBands<T extends Record<string, unknown>>(
     let middle: number | null = null;
 
     const values: number[] = [];
+
     for (
       let offset = Math.max(0, index - windowSize + 1);
       offset <= index;
-      offset++
+      offset += 1
     ) {
       const value = data[offset]?.[dataKey];
-      if (typeof value === "number" && Number.isFinite(value)) {
+
+      if (isNumber(value) && Number.isFinite(value)) {
         values.push(value);
       }
     }
+
     if (values.length >= requiredCount) {
       const count = values.length;
       const mean = values.reduce((sum, value) => sum + value, 0) / count;
+
       const variance =
         values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / count;
+
       const spread = multiplier * Math.sqrt(variance);
       middle = mean;
       upper = mean + spread;
@@ -83,6 +94,6 @@ export function withBollingerBands<T extends Record<string, unknown>>(
       [upperKey]: upper,
       [lowerKey]: lower,
       [middleKey]: middle,
-    } as T & Record<string, number | null>;
+    };
   });
 }

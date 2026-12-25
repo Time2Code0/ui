@@ -1,14 +1,12 @@
 "use client";
 
 import type { PieData } from "@/registry/charts/pie-chart/pie-context";
+import type { PieSliceHoverEffect } from "@/registry/charts/pie-chart/pie-slice";
 
 import { useState } from "react";
 
 import { PieChart } from "@/registry/charts/pie-chart/pie-chart";
-import {
-  PieSlice,
-  type PieSliceHoverEffect,
-} from "@/registry/charts/pie-chart/pie-slice";
+import { PieSlice } from "@/registry/charts/pie-chart/pie-slice";
 import {
   Select,
   SelectItem,
@@ -17,7 +15,6 @@ import {
   SelectValue,
 } from "@/registry/ui/select";
 
-// Sample data for pie charts
 const salesData: PieData[] = [
   { color: "#0ea5e9", label: "Electronics", value: 4250 },
   { color: "#a855f7", label: "Clothing", value: 3120 },
@@ -36,12 +33,16 @@ export function Particle() {
   return (
     <div className="flex flex-col items-center gap-6">
       <div className="flex items-center gap-3">
-        <span className="text-foreground-muted text-sm">Hover Effect:</span>
+        <span className="text-sm text-foreground-muted">Hover Effect:</span>
         <Select
-          onValueChange={(v) => setHoverEffect(v as PieSliceHoverEffect)}
+          onValueChange={(v) => {
+            if (v) {
+              setHoverEffect(v);
+            }
+          }}
           value={hoverEffect}
         >
-          <SelectTrigger className="w-[140px]">
+          <SelectTrigger className="w-35">
             <SelectValue />
           </SelectTrigger>
           <SelectPopup>

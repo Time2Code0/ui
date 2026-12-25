@@ -10,6 +10,8 @@ import {
 
 import { Icon } from "@/registry/ui/icon";
 
+import { isString } from "./type-guards";
+
 const SECTION_ICONS = {
   Chart: Chart02Icon,
   Code: SourceCodeIcon,
@@ -18,25 +20,16 @@ const SECTION_ICONS = {
   Sparkles: AiSparklesIcon,
 } as const;
 
-const transform = (option: LayoutTab, node: PageTree.Folder) => {
-  if (!node.icon) {
-    return option;
-  }
+function isSectionIcon(
+  icon: React.ReactNode
+): icon is keyof typeof SECTION_ICONS {
+  return isString(icon) && Object.hasOwn(SECTION_ICONS, icon);
+}
 
-  const icon =
-    node.icon && typeof node.icon === "string" && node.icon in SECTION_ICONS
-      ? SECTION_ICONS[node.icon as keyof typeof SECTION_ICONS]
-      : null;
-
-  if (!icon) {
-    return option;
-  }
-
-  return {
-    ...option,
-    icon: <Icon icon={icon} />,
-  };
-};
+const transform = (option: LayoutTab, node: PageTree.Folder) =>
+  isSectionIcon(node.icon)
+    ? { ...option, icon: <Icon icon={SECTION_ICONS[node.icon]} /> }
+    : option;
 
 export interface LayoutTab {
   /**
@@ -59,15 +52,15 @@ export interface LayoutTab {
   urls?: Set<string>;
 }
 
-export function getLayoutTabs(tree: PageTree.Root): LayoutTab[] {
+export function getLayoutTabs(tree: PageTree.Root) {
   const results: LayoutTab[] = [];
 
-  function next(node: PageTree.Root | PageTree.Folder, unlisted?: boolean) {
-    if ("root" in node && node.root) {
+  function collect(node: PageTree.Root | PageTree.Folder, unlisted?: boolean) {
+    if ("root" in node && node.root === true) {
       const url =
         node.index?.url ?? node.children.find((n) => n.type === "page")?.url;
 
-      if (url) {
+      if (url !== undefined && url !== "") {
         const option: LayoutTab = {
           $folder: node,
           description: node.description,
@@ -77,26 +70,32 @@ export function getLayoutTabs(tree: PageTree.Root): LayoutTab[] {
           url,
         };
 
-        const mapped = transform(option, node);
-        if (mapped) {
-          results.push(mapped);
-        }
+        results.push(transform(option, node));
       }
     }
 
     for (const child of node.children) {
       if (child.type === "folder") {
-        next(child, unlisted);
+        collect(child, unlisted);
       }
     }
   }
 
-  next(tree);
+  collect(tree);
+
   if (tree.fallback) {
-    next(tree.fallback, true);
+    collect(tree.fallback, true);
   }
 
   return results;
+}
+
+function normalize(urlOrPath: string) {
+  if (urlOrPath.length > 1 && urlOrPath.endsWith("/")) {
+    return urlOrPath.slice(0, -1);
+  }
+
+  return urlOrPath;
 }
 
 export function isLayoutTabActive(
@@ -106,6 +105,7 @@ export function isLayoutTabActive(
 ) {
   if (tab.$folder) {
     const folder = tab.$folder;
+
     return path.some(
       (node) =>
         node.type === "folder" && (node.$id === folder.$id || node === folder)
@@ -125,12 +125,12 @@ export function isLayoutTabActive(
   );
 }
 
-function normalize(urlOrPath: string) {
-  if (urlOrPath.length > 1 && urlOrPath.endsWith("/")) {
-    return urlOrPath.slice(0, -1);
-  }
-
-  return urlOrPath;
+function group(
+  $id: string | undefined,
+  name: React.ReactNode,
+  children: PageTree.Node[] = []
+) {
+  return { $id, children, name, type: "folder" } satisfies PageTree.Folder;
 }
 
 /**
@@ -138,11 +138,10 @@ function normalize(urlOrPath: string) {
  * section's name already says what they are), one group per `---Separator---`, and one per nested
  * folder. Folders nested in that one stay folders, shown as collapsible entries.
  */
-export function groupsOf(root: PageTree.Folder): PageTree.Folder[] {
+export function groupsOf(root: PageTree.Folder) {
   const groups: PageTree.Folder[] = [];
   let current: PageTree.Folder | undefined;
 
-  // Fumadocs only sets `index` when meta.json doesn't place it among the children.
   const nodes = root.index ? [root.index, ...root.children] : root.children;
 
   for (const node of nodes) {
@@ -150,6 +149,7 @@ export function groupsOf(root: PageTree.Folder): PageTree.Folder[] {
       const children = node.index
         ? [node.index, ...node.children]
         : node.children;
+
       groups.push(
         group(
           node.$id,
@@ -167,7 +167,6 @@ export function groupsOf(root: PageTree.Folder): PageTree.Folder[] {
         groups.push(current);
       }
 
-      // A page named like its section (UI's index, "UI Components") reads "Overview".
       current.children.push(
         node.name === root.name ? { ...node, name: "Overview" } : node
       );
@@ -175,12 +174,4 @@ export function groupsOf(root: PageTree.Folder): PageTree.Folder[] {
   }
 
   return groups.filter((g) => g.children.length > 0);
-}
-
-function group(
-  $id: string | undefined,
-  name: React.ReactNode,
-  children: PageTree.Node[] = []
-): PageTree.Folder {
-  return { $id, children, name, type: "folder" };
 }

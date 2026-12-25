@@ -1,11 +1,10 @@
 "use client";
 
+import type { SpringConfig } from "../chart-core/chart-config-context";
+
 import { motion, useSpring, useTransform } from "motion/react";
 
-import {
-  type SpringConfig,
-  useChartConfig,
-} from "../chart-core/chart-config-context";
+import { useChartConfig } from "../chart-core/chart-config-context";
 import { chartCssVars } from "../chart-core/chart-context";
 
 export interface TooltipDotProps {
@@ -45,14 +44,12 @@ export interface TooltipDotProps {
 
 const DEFAULT_HALO_SCALE = 2.6;
 const DEFAULT_HALO_OPACITY = 0.3;
-/** Entrance spring for the core + halo radius (position uses the tooltip spring). */
+
 const HALO_SPRING = { damping: 28, stiffness: 420, type: "spring" } as const;
 
-function ringCornerRadius(
-  halfExtent: number,
-  cornerRadiusFraction: number
-): number {
+function ringCornerRadius(halfExtent: number, cornerRadiusFraction: number) {
   const side = halfExtent * 2;
+
   return side * Math.max(0, Math.min(0.5, cornerRadiusFraction));
 }
 
@@ -102,6 +99,10 @@ function AnimatedRingDot({
   );
 }
 
+function resolveOutline(stroke: string, strokeWidth = 0) {
+  return strokeWidth > 0 ? { stroke, strokeWidth } : undefined;
+}
+
 export function TooltipDot({
   x,
   y,
@@ -135,6 +136,7 @@ export function TooltipDot({
 
   if (isRing) {
     const ringStrokeWidth = strokeWidth ?? 1.5;
+
     if (animate) {
       return (
         <AnimatedRingDot
@@ -168,11 +170,8 @@ export function TooltipDot({
     );
   }
 
-  const outlineWidth = strokeWidth ?? 0;
-  const outline =
-    outlineWidth > 0
-      ? { stroke: strokeColor, strokeWidth: outlineWidth }
-      : undefined;
+  const outline = resolveOutline(strokeColor, strokeWidth);
+
   const haloRadius = Math.max(0, size * haloScale);
   const showHalo = haloRadius > size && haloOpacity > 0;
 

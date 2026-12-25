@@ -6,18 +6,16 @@ import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
 import { Line } from "@/registry/charts/line-chart/line";
 import { LineChart } from "@/registry/charts/line-chart/line-chart";
 
-function startOfDay(date: Date): Date {
+function startOfDay(date: Date) {
   const next = new Date(date);
   next.setHours(0, 0, 0, 0);
+
   return next;
 }
 
 const WEEKLY_VISITOR_COUNTS = [820, 940, 880, 1020, 960, 1100, 420] as const;
 
-/** Seven daily rows (Mon–today) for dashed-tail / in-progress period demos. */
-function buildWeeklyVisitorsData(
-  now: Date = new Date()
-): { date: Date; visitors: number; projected?: boolean }[] {
+function buildWeeklyVisitorsData(now: Date = new Date()) {
   const today = startOfDay(now);
 
   return WEEKLY_VISITOR_COUNTS.map((visitors, index) => {
@@ -35,15 +33,10 @@ function buildWeeklyVisitorsData(
 
 const weeklyVisitorsData = buildWeeklyVisitorsData();
 
-const weeklyVisitorsCast = weeklyVisitorsData as unknown as Record<
-  string,
-  unknown
->[];
-
 export function Particle() {
   return (
     <LineChart
-      data={weeklyVisitorsCast}
+      data={weeklyVisitorsData}
       margin={{ bottom: 40, left: 8, right: 8, top: 20 }}
       xDataKey="date"
     >

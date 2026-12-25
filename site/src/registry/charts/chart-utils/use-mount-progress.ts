@@ -1,8 +1,10 @@
 "use client";
 
+import type { Transition } from "motion/react";
+
 import { useEffect, useRef } from "react";
 
-import { animate, type Transition, useMotionValue } from "motion/react";
+import { animate, useMotionValue } from "motion/react";
 
 import { DEFAULT_CHART_ENTER_TRANSITION } from "./animation";
 
@@ -14,21 +16,23 @@ export function useMountProgress(
 ) {
   const progress = useMotionValue(0);
   const transitionRef = useRef(enterTransition);
-  // Latest transition without restarting the enter tween on every new object
-  // identity. Declared before the tween effect so it runs first.
+  // WARNING: declare this before the tween effect, effects run in order and the tween reads the ref.
   useEffect(() => {
     transitionRef.current = enterTransition;
   });
 
-  // replayKey intentionally retriggers enter when motion settings change
-  // biome-ignore lint/correctness/useExhaustiveDependencies: replayKey
   useEffect(() => {
     progress.set(0);
+
     const controls = animate(progress, 1, {
       ...(transitionRef.current ?? DEFAULT_CHART_ENTER_TRANSITION),
       delay: delaySeconds,
     });
-    return () => controls.stop();
+
+    return () => {
+      controls.stop();
+    };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new `replayKey` replays the animation
   }, [delaySeconds, replayKey, progress]);
 
   return progress;

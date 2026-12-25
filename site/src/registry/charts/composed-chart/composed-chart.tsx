@@ -1,45 +1,43 @@
 "use client";
 
+import type { ReactElement, ReactNode } from "react";
+import type { AreaProps } from "../area-chart/area";
 import type { LineConfig } from "../chart-core/chart-context";
+import type { ChartDatum } from "../chart-utils/chart-data";
+import type { LineProps } from "../line-chart/line";
+import type { TimeSeriesChartProps } from "../time-series-chart/time-series-chart";
+import type { SeriesBarProps } from "./series-bar";
 
-import {
-  Children,
-  isValidElement,
-  type ReactElement,
-  type ReactNode,
-  useMemo,
-} from "react";
+import { isValidElement, useMemo } from "react";
 
-import { Area, type AreaProps } from "../area-chart/area";
-import { getChartChildName } from "../chart-utils/chart-children";
-import { Line, type LineProps } from "../line-chart/line";
+import { Area } from "../area-chart/area";
+import { getChartChildName, toChildList } from "../chart-utils/chart-children";
+import { toChartData } from "../chart-utils/chart-data";
+import { isNumber } from "../chart-utils/type-guards";
+import { Line } from "../line-chart/line";
 import { computeStackOffsets } from "../series-bar-layout/series-bar-layout";
-import {
-  TimeSeriesChart,
-  type TimeSeriesChartProps,
-} from "../time-series-chart/time-series-chart";
-import { SeriesBar, type SeriesBarProps } from "./series-bar";
+import { TimeSeriesChart } from "../time-series-chart/time-series-chart";
+import { SeriesBar } from "./series-bar";
 
-export interface ComposedChartProps
-  extends Pick<
-    TimeSeriesChartProps,
-    | "animationDuration"
-    | "animationEasing"
-    | "aspectRatio"
-    | "children"
-    | "className"
-    | "enterTransition"
-    | "margin"
-    | "onPhaseChange"
-    | "revealSignature"
-    | "xDataKey"
-  > {
+export interface ComposedChartProps extends Pick<
+  TimeSeriesChartProps,
+  | "animationDuration"
+  | "animationEasing"
+  | "aspectRatio"
+  | "children"
+  | "className"
+  | "enterTransition"
+  | "margin"
+  | "onPhaseChange"
+  | "revealSignature"
+  | "xDataKey"
+> {
   /** Gap between grouped `SeriesBar` series in px. @default 4 */
   barGap?: number;
   /** Target bar width in px (Recharts-style `barSize`). */
   barSize?: number;
   /** Data array — each row typically has a date and multiple numeric series */
-  data: Record<string, unknown>[];
+  data: readonly object[];
   /** Maximum bar width in px (`maxBarSize`). */
   maxBarSize?: number;
   /** Stack `SeriesBar` segments in child order at each x (line/area are not stacked). */
@@ -48,13 +46,15 @@ export interface ComposedChartProps
   stackGap?: number;
 }
 
-function upsertLineConfig(lines: LineConfig[], config: LineConfig): void {
+function upsertLineConfig(lines: LineConfig[], config: LineConfig) {
   const index = lines.findIndex((line) => line.dataKey === config.dataKey);
+
   if (index === -1) {
     lines.push(config);
+
     return;
   }
-  // Area+Line pairs share a dataKey — keep the later config (Line over Area).
+
   lines[index] = config;
 }
 
@@ -62,108 +62,133 @@ function tryAppendSeriesBar(
   child: ReactElement,
   lines: LineConfig[],
   barDataKeys: string[]
-): boolean {
-  const name = getChartChildName(child);
-  if (!(child.type === SeriesBar || name === "SeriesBar")) {
+) {
+  if (
+    !isValidElement<Partial<SeriesBarProps>>(child) ||
+    !(child.type === SeriesBar || getChartChildName(child) === "SeriesBar")
+  ) {
     return false;
   }
-  const props = child.props as SeriesBarProps;
-  if (!props.dataKey) {
+
+  const { props } = child;
+
+  if (props.dataKey === undefined) {
     return true;
   }
+
   barDataKeys.push(props.dataKey);
   upsertLineConfig(lines, {
     dataKey: props.dataKey,
-    stroke: props.stroke || props.fill || "var(--color-chart-1)",
+    stroke: props.stroke ?? props.fill ?? "var(--color-chart-1)",
     strokeWidth: 0,
   });
+
   return true;
 }
 
-function tryAppendLine(child: ReactElement, lines: LineConfig[]): boolean {
-  const name = getChartChildName(child);
-  if (!(child.type === Line || name === "Line")) {
+function tryAppendLine(child: ReactElement, lines: LineConfig[]) {
+  if (
+    !isValidElement<Partial<LineProps>>(child) ||
+    !(child.type === Line || getChartChildName(child) === "Line")
+  ) {
     return false;
   }
-  const props = child.props as LineProps;
-  if (props.dataKey) {
+
+  const { props } = child;
+
+  if (props.dataKey !== undefined) {
     upsertLineConfig(lines, {
       dataKey: props.dataKey,
-      stroke: props.stroke || "var(--color-chart-1)",
+      stroke: props.stroke ?? "var(--color-chart-1)",
       strokeWidth: props.strokeWidth ?? 2.5,
       yAxisId: props.yAxisId,
     });
   }
+
   return true;
 }
 
-function tryAppendArea(child: ReactElement, lines: LineConfig[]): boolean {
-  const name = getChartChildName(child);
-  if (!(child.type === Area || name === "Area")) {
+function tryAppendArea(child: ReactElement, lines: LineConfig[]) {
+  if (
+    !isValidElement<Partial<AreaProps>>(child) ||
+    !(child.type === Area || getChartChildName(child) === "Area")
+  ) {
     return false;
   }
-  const props = child.props as AreaProps;
-  if (props.dataKey) {
+
+  const { props } = child;
+
+  if (props.dataKey !== undefined) {
     upsertLineConfig(lines, {
       dataKey: props.dataKey,
-      stroke: props.stroke || props.fill || "var(--color-chart-1)",
+      stroke: props.stroke ?? props.fill ?? "var(--color-chart-1)",
       strokeWidth: props.strokeWidth ?? 2,
       yAxisId: props.yAxisId,
     });
   }
+
   return true;
 }
 
-function extractComposedSeries(children: ReactNode): {
-  lines: LineConfig[];
-  barDataKeys: string[];
-} {
+function extractComposedSeries(children: ReactNode) {
   const lines: LineConfig[] = [];
   const barDataKeys: string[] = [];
 
-  Children.forEach(children, (child) => {
+  for (const child of toChildList(children)) {
     if (!isValidElement(child)) {
-      return;
+      continue;
     }
+
     if (tryAppendSeriesBar(child, lines, barDataKeys)) {
-      return;
+      continue;
     }
+
     if (tryAppendLine(child, lines)) {
-      return;
+      continue;
     }
+
     tryAppendArea(child, lines);
-  });
+  }
 
   return { barDataKeys, lines };
 }
 
 function computeComposedYScaleDomainMax(
-  data: Record<string, unknown>[],
+  data: ChartDatum[],
   lines: LineConfig[],
   barDataKeys: string[]
-): number | undefined {
+) {
   const barSet = new Set(barDataKeys);
   let max = 0;
+
   for (const d of data) {
     let barSum = 0;
+
     for (const k of barDataKeys) {
       const v = d[k];
-      if (typeof v === "number") {
+
+      if (isNumber(v)) {
         barSum += v;
       }
     }
+
     let rowMaxOther = 0;
+
     for (const line of lines) {
       if (barSet.has(line.dataKey)) {
         continue;
       }
+
       const v = d[line.dataKey];
-      if (typeof v === "number") {
+
+      if (isNumber(v)) {
         rowMaxOther = Math.max(rowMaxOther, v);
       }
     }
+
     max = Math.max(max, barSum, rowMaxOther);
   }
+
   return max > 0 ? max : undefined;
 }
 
@@ -175,11 +200,14 @@ export function ComposedChart({
   stackGap = 0,
   ...props
 }: ComposedChartProps) {
-  const { children, data } = props;
+  const { children } = props;
+  const data = toChartData(props.data);
+
   const { lines, barDataKeys } = useMemo(
     () => extractComposedSeries(children),
     [children]
   );
+
   const stacksBars = stacked && barDataKeys.length > 0;
 
   const composedStackOffsets = useMemo(

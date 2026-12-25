@@ -60,6 +60,8 @@ Meter with formatted value and range:
 </Meter>
 ```
 
+Status colors: set `variant="success" | "warning" | "destructive"` on `MeterIndicator`.
+
 Minimal meter without a visible label:
 
 ```tsx

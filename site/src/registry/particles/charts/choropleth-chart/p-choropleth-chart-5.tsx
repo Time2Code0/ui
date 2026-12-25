@@ -8,9 +8,9 @@ import { useWorldDataStandalone } from "@/registry/charts/choropleth-chart/use-w
 
 function ChoroplethLoading() {
   return (
-    <div className="flex h-[200px] items-center justify-center">
-      <div className="animate-pulse text-foreground-muted text-sm">
-        Loading map...
+    <div className="flex h-50 items-center justify-center">
+      <div className="animate-pulse text-sm text-foreground-muted">
+        Loading map…
       </div>
     </div>
   );
@@ -18,23 +18,29 @@ function ChoroplethLoading() {
 
 function getRegionCategory(name: string) {
   const c = name.charAt(0).toUpperCase();
+
   if ("ABCD".includes(c)) {
     return "americas";
   }
+
   if ("EFGH".includes(c)) {
     return "europe";
   }
+
   if ("IJKLM".includes(c)) {
     return "asia";
   }
+
   if ("NOPQR".includes(c)) {
     return "africa";
   }
+
   return "oceania";
 }
 
 export function Particle() {
   const { worldData, isLoading } = useWorldDataStandalone();
+
   if (isLoading || !worldData) {
     return <ChoroplethLoading />;
   }
@@ -48,7 +54,10 @@ export function Particle() {
       <ChoroplethFeatureComponent
         getFeaturePattern={(feat) => {
           const name = feat.properties?.name;
-          return name ? `choro-p-${getRegionCategory(name as string)}` : null;
+
+          return name !== undefined && name !== ""
+            ? `choro-p-${getRegionCategory(name)}`
+            : null;
         }}
         patterns={
           <>

@@ -6,7 +6,6 @@ import { XAxis } from "@/registry/charts/chart-axis/x-axis";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
 
-/** 24 months — desktop vs mobile for scatter hero and gallery examples */
 const scatterMultiSeriesData = Array.from({ length: 24 }, (_, i) => ({
   date: new Date(2023, i, 1),
   desktop: Math.floor(140 + Math.sin(i / 3) * 90 + ((i * 11) % 40)),

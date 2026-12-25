@@ -18,22 +18,18 @@ export const Dialog: typeof DialogPrimitive.Root = DialogPrimitive.Root;
 export const DialogPortal: typeof DialogPrimitive.Portal =
   DialogPrimitive.Portal;
 
-export function DialogTrigger(
-  props: DialogPrimitive.Trigger.Props
-): React.ReactElement {
+export function DialogTrigger(props: DialogPrimitive.Trigger.Props) {
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
 }
 
-export function DialogClose(
-  props: DialogPrimitive.Close.Props
-): React.ReactElement {
+export function DialogClose(props: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
 export function DialogBackdrop({
   className,
   ...props
-}: DialogPrimitive.Backdrop.Props): React.ReactElement {
+}: DialogPrimitive.Backdrop.Props) {
   return (
     <DialogPrimitive.Backdrop
       className={cn(
@@ -49,7 +45,7 @@ export function DialogBackdrop({
 export function DialogViewport({
   className,
   ...props
-}: DialogPrimitive.Viewport.Props): React.ReactElement {
+}: DialogPrimitive.Viewport.Props) {
   return (
     <DialogPrimitive.Viewport
       className={cn(
@@ -75,7 +71,7 @@ export function DialogPopup({
   bottomStickOnMobile?: boolean;
   closeProps?: DialogPrimitive.Close.Props;
   portalProps?: DialogPrimitive.Portal.Props;
-}): React.ReactElement {
+}) {
   return (
     <DialogPortal {...portalProps}>
       <DialogBackdrop />
@@ -87,14 +83,14 @@ export function DialogPopup({
       >
         <DialogPrimitive.Popup
           className={cn(
-            "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 max-w-lg origin-center flex-col rounded-2xl border bg-background text-foreground outline-none",
+            "relative row-start-2 flex max-h-full min-h-0 w-full max-w-lg min-w-0 origin-center flex-col rounded-2xl border bg-background text-foreground outline-none",
             "transition-[scale,opacity,translate] duration-200 ease-in-out will-change-transform",
             "opacity-[calc(1-0.1*var(--nested-dialogs))] sm:translate-y-[calc(-1.25rem*var(--nested-dialogs))] sm:scale-[calc(1-0.1*var(--nested-dialogs))]",
             "data-ending-style:opacity-0 sm:data-ending-style:scale-95",
             "data-starting-style:opacity-0 sm:data-starting-style:scale-95",
-            "sm:data-nested:data-ending-style:translate-y-8 sm:data-nested:data-starting-style:translate-y-8 sm:data-nested-dialog-open:origin-top",
+            "sm:data-nested:data-ending-style:translate-y-8 sm:data-nested-dialog-open:origin-top sm:data-nested:data-starting-style:translate-y-8",
             bottomStickOnMobile &&
-              "max-sm:max-w-none max-sm:origin-bottom max-sm:rounded-none max-sm:border-x-0 max-sm:border-t max-sm:border-b-0 max-sm:data-ending-style:translate-y-4 max-sm:data-starting-style:translate-y-4 max-sm:before:hidden max-sm:before:rounded-none",
+              "max-sm:max-w-none max-sm:origin-bottom max-sm:rounded-none max-sm:border-x-0 max-sm:border-t max-sm:border-b-0 max-sm:before:hidden max-sm:before:rounded-none max-sm:data-ending-style:translate-y-4 max-sm:data-starting-style:translate-y-4",
             className
           )}
           data-slot="dialog-popup"
@@ -121,7 +117,7 @@ export function DialogHeader({
   className,
   render,
   ...props
-}: useRender.ComponentProps<"div">): React.ReactElement {
+}: useRender.ComponentProps<"div">) {
   const defaultProps = {
     className: cn(
       "flex flex-col gap-2 p-6 in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pb-3 max-sm:pb-4",
@@ -144,13 +140,13 @@ export function DialogFooter({
   ...props
 }: useRender.ComponentProps<"div"> & {
   variant?: "default" | "bare";
-}): React.ReactElement {
+}) {
   const defaultProps = {
     className: cn(
       "flex flex-col-reverse gap-2 px-6 sm:flex-row sm:justify-end sm:rounded-b-[calc(var(--radius-2xl)-1px)]",
       variant === "default" && "border-t bg-background-muted py-4",
       variant === "bare" &&
-        "in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-3 pt-4 pb-6",
+        "pt-4 pb-6 in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-3",
       className
     ),
     "data-slot": "dialog-footer",
@@ -166,10 +162,10 @@ export function DialogFooter({
 export function DialogTitle({
   className,
   ...props
-}: DialogPrimitive.Title.Props): React.ReactElement {
+}: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
-      className={cn("font-semibold text-xl leading-none", className)}
+      className={cn("text-xl leading-none font-semibold", className)}
       data-slot="dialog-title"
       {...props}
     />
@@ -179,10 +175,10 @@ export function DialogTitle({
 export function DialogDescription({
   className,
   ...props
-}: DialogPrimitive.Description.Props): React.ReactElement {
+}: DialogPrimitive.Description.Props) {
   return (
     <DialogPrimitive.Description
-      className={cn("text-foreground-muted text-sm", className)}
+      className={cn("text-sm text-foreground-muted", className)}
       data-slot="dialog-description"
       {...props}
     />
@@ -196,10 +192,10 @@ export function DialogPanel({
   ...props
 }: useRender.ComponentProps<"div"> & {
   scrollFade?: boolean;
-}): React.ReactElement {
+}) {
   const defaultProps = {
     className: cn(
-      "p-6 in-[[data-slot=dialog-popup]:has([data-slot=dialog-header])]:pt-1 in-[[data-slot=dialog-popup]:has([data-slot=dialog-footer]:not(.border-t))]:pb-1",
+      "p-6 in-[[data-slot=dialog-popup]:has([data-slot=dialog-footer]:not(.border-t))]:pb-1 in-[[data-slot=dialog-popup]:has([data-slot=dialog-header])]:pt-1",
       className
     ),
     "data-slot": "dialog-panel",

@@ -1,13 +1,15 @@
 "use client";
 
+import type { ColumnDef } from "@tanstack/react-table";
+
 import {
-  type ColumnDef,
   columnVisibilityFeature,
   flexRender,
   rowSelectionFeature,
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
+import { cn } from "cn";
 
 import { Badge } from "@/registry/ui/badge";
 import { CardFrame } from "@/registry/ui/card";
@@ -22,13 +24,13 @@ import {
   TableRow,
 } from "@/registry/ui/table";
 
-type Project = {
+interface Project {
   id: string;
   project: string;
   status: "Paid" | "Unpaid" | "Pending" | "Failed";
   team: string;
   budget: number;
-};
+}
 
 const data: Project[] = [
   {
@@ -77,16 +79,25 @@ const data: Project[] = [
 
 const getStatusColor = (status: Project["status"]) => {
   switch (status) {
-    case "Paid":
+    case "Paid": {
       return "bg-emerald-500";
-    case "Unpaid":
+    }
+
+    case "Unpaid": {
       return "bg-foreground-muted/64";
-    case "Pending":
+    }
+
+    case "Pending": {
       return "bg-amber-500";
-    case "Failed":
+    }
+
+    case "Failed": {
       return "bg-red-500";
-    default:
+    }
+
+    default: {
       return "bg-foreground-muted/64";
+    }
   }
 };
 
@@ -95,72 +106,81 @@ const features = tableFeatures({
   rowSelectionFeature,
 });
 
-const getColumns = (): ColumnDef<typeof features, Project>[] => [
-  {
-    cell: ({ row }) => (
-      <Checkbox
-        aria-label="Select row"
-        checked={row.getIsSelected()}
-        disabled={!row.getCanSelect()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-      />
-    ),
-    header: ({ table }) => {
-      const isAllSelected = table.getIsAllPageRowsSelected();
-      const isSomeSelected = table.getIsSomePageRowsSelected();
-      return (
+const getColumns = () =>
+  [
+    {
+      cell: ({ row }) => (
         <Checkbox
-          aria-label="Select all"
-          checked={isAllSelected}
-          indeterminate={isSomeSelected && !isAllSelected}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select row"
+          checked={row.getIsSelected()}
+          disabled={!row.getCanSelect()}
+          onCheckedChange={(value) => {
+            row.toggleSelected(value);
+          }}
         />
-      );
-    },
-    id: "select",
-  },
-  {
-    accessorKey: "project",
-    cell: ({ row }) => (
-      <div className="font-medium">{row.getValue("project")}</div>
-    ),
-    header: "Project",
-  },
-  {
-    accessorKey: "status",
-    cell: ({ row }) => {
-      const status = row.getValue("status") as Project["status"];
-      return (
-        <Badge variant="outline">
-          <span
-            aria-hidden="true"
-            className={`size-1.5 rounded-full ${getStatusColor(status)}`}
+      ),
+      header: ({ table }) => {
+        const isAllSelected = table.getIsAllPageRowsSelected();
+        const isSomeSelected = table.getIsSomePageRowsSelected();
+
+        return (
+          <Checkbox
+            aria-label="Select all"
+            checked={isAllSelected}
+            indeterminate={isSomeSelected && !isAllSelected}
+            onCheckedChange={(value) => {
+              table.toggleAllPageRowsSelected(value);
+            }}
           />
-          {status}
-        </Badge>
-      );
+        );
+      },
+      id: "select",
     },
-    header: "Status",
-  },
-  {
-    accessorKey: "team",
-    header: "Team",
-  },
-  {
-    accessorKey: "budget",
-    cell: ({ row }) => {
-      const amount = Number.parseFloat(row.getValue("budget"));
-      const formatted = new Intl.NumberFormat("en-US", {
-        currency: "USD",
-        maximumFractionDigits: 0,
-        minimumFractionDigits: 0,
-        style: "currency",
-      }).format(amount);
-      return <div className="text-right">{formatted}</div>;
+    {
+      accessorKey: "project",
+      cell: ({ row }) => (
+        <div className="font-medium">{row.getValue("project")}</div>
+      ),
+      header: "Project",
     },
-    header: () => <div className="text-right">Budget</div>,
-  },
-];
+    {
+      accessorKey: "status",
+      cell: ({ row }) => {
+        const { status } = row.original;
+
+        return (
+          <Badge variant="outline">
+            <span
+              aria-hidden="true"
+              className={cn("size-1.5 rounded-full", getStatusColor(status))}
+            />
+            {status}
+          </Badge>
+        );
+      },
+      header: "Status",
+    },
+    {
+      accessorKey: "team",
+      header: "Team",
+    },
+    {
+      accessorKey: "budget",
+      cell: ({ row }) => {
+        const amount = row.original.budget;
+
+        const formatted = new Intl.NumberFormat("en-US", {
+          currency: "USD",
+          maximumFractionDigits: 0,
+          minimumFractionDigits: 0,
+          style: "currency",
+        }).format(amount);
+
+        return <div className="text-end">{formatted}</div>;
+      },
+      header: () => <div className="text-end">Budget</div>,
+    },
+  ] satisfies ColumnDef<typeof features, Project>[];
 
 const columns = getColumns();
 
@@ -176,6 +196,7 @@ export function Particle() {
   );
 
   const totalBudget = data.reduce((sum, project) => sum + project.budget, 0);
+
   const formattedTotal = new Intl.NumberFormat("en-US", {
     currency: "USD",
     maximumFractionDigits: 0,
@@ -227,7 +248,7 @@ export function Particle() {
         <TableFooter>
           <TableRow>
             <TableCell colSpan={4}>Total Budget</TableCell>
-            <TableCell className="text-right">{formattedTotal}</TableCell>
+            <TableCell className="text-end">{formattedTotal}</TableCell>
           </TableRow>
         </TableFooter>
       </Table>

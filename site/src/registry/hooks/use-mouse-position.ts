@@ -17,7 +17,11 @@ export function useMousePosition({
   const y = useMotionValue(defaultY);
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
+    const handleMouseMove = (e: Event) => {
+      if (!(e instanceof MouseEvent)) {
+        return;
+      }
+
       if (ref?.current) {
         const rect = ref.current.getBoundingClientRect();
         x.set(e.clientX - rect.left);
@@ -30,16 +34,10 @@ export function useMousePosition({
 
     const element = ref?.current ?? document;
 
-    element.addEventListener(
-      "mousemove",
-      handleMouseMove as (e: Event) => void
-    );
+    element.addEventListener("mousemove", handleMouseMove);
 
     return () => {
-      element.removeEventListener(
-        "mousemove",
-        handleMouseMove as (e: Event) => void
-      );
+      element.removeEventListener("mousemove", handleMouseMove);
     };
   });
 

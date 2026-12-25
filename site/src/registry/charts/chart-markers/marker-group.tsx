@@ -13,8 +13,8 @@ import {
   useChartPortalContainer,
 } from "../chart-core/chart-context";
 
-// Fan configuration
 const FAN_RADIUS = 50;
+
 const FAN_ANGLE = 160;
 
 export interface ChartMarker {
@@ -36,6 +36,14 @@ export interface ChartMarker {
   target?: "_blank" | "_self";
   /** Title shown in tooltip */
   title: string;
+}
+
+/** Whether clicking a marker does something, either a link or a handler. */
+export function hasMarkerAction({
+  href,
+  onClick,
+}: Pick<ChartMarker, "href" | "onClick">) {
+  return onClick !== undefined || (href !== undefined && href !== "");
 }
 
 export interface MarkerGroupProps {
@@ -101,10 +109,6 @@ export interface MarkerGroupProps {
   y: number;
 }
 
-// Entrance + fanned + muted variants. `fanned` shrinks and dims the
-// collapsed marker while its siblings are flying out in the portal, so
-// users only see the fan and not a duplicate icon sitting underneath.
-// `muted` fades non-active clusters when one cluster is being focused.
 const markerEntranceVariants = {
   fanned: {
     filter: "blur(2px)",
@@ -128,298 +132,6 @@ const markerEntranceVariants = {
   },
 };
 
-export function MarkerGroup({
-  x,
-  y,
-  markers,
-  isActive = false,
-  size = 28,
-  onHover,
-  containerRef,
-  marginLeft = 0,
-  marginTop = 0,
-  animationDelay = 0,
-  animate = true,
-  lineHeight = 0,
-  showLine = true,
-  forceOpen = false,
-  iconFill = false,
-  borderColor,
-  borderWidth = 1.5,
-  maxFanned,
-  isMuted = false,
-}: MarkerGroupProps) {
-  const [isHovered, setIsHovered] = useState(false);
-  const portalContainer = useChartPortalContainer(containerRef);
-  const shouldFan = (isHovered || forceOpen) && markers.length > 1;
-  const hasMultiple = markers.length > 1;
-  const fannedMarkers =
-    maxFanned === undefined ? markers : markers.slice(0, maxFanned);
-  let currentVariant: "fanned" | "muted" | "visible" = "visible";
-  if (shouldFan) {
-    currentVariant = "fanned";
-  } else if (isMuted) {
-    currentVariant = "muted";
-  }
-
-  const getCirclePosition = (index: number, total: number) => {
-    const startAngle = -90 - FAN_ANGLE / 2;
-    const angleStep = total > 1 ? FAN_ANGLE / (total - 1) : 0;
-    const angle = startAngle + index * angleStep;
-    const radians = (angle * Math.PI) / 180;
-
-    return {
-      x: Math.cos(radians) * FAN_RADIUS,
-      y: Math.sin(radians) * FAN_RADIUS,
-    };
-  };
-
-  const handleMouseEnter = (e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent chart from handling this event
-    setIsHovered(true);
-    onHover?.(markers);
-  };
-
-  const handleMouseLeave = (e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent chart from handling this event
-    setIsHovered(false);
-    onHover?.(null);
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent chart crosshair from moving while hovering markers
-  };
-
-  const portalX = x + marginLeft;
-  const portalY = y + marginTop;
-
-  return (
-    <>
-      {/* Position group - no interaction */}
-      <g transform={`translate(${x}, ${y})`}>
-        {/* Vertical guide line - non-interactive, rendered first (behind marker) */}
-        {showLine && lineHeight > 0 && (
-          <motion.line
-            animate={{
-              strokeOpacity: (() => {
-                if (isHovered) {
-                  return 1;
-                }
-                if (isActive) {
-                  return 0;
-                }
-                return 0.6;
-              })(),
-            }}
-            initial={{ strokeOpacity: 0.6 }}
-            stroke={chartCssVars.markerBorder}
-            strokeDasharray="4,4"
-            strokeLinecap="round"
-            strokeWidth={1}
-            style={{ pointerEvents: "none" }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            x1={0}
-            x2={0}
-            y1={size / 2 + 4}
-            y2={lineHeight + Math.abs(y)}
-          />
-        )}
-
-        {/* Interactive marker group */}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: Chart marker interaction */}
-        <g
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          onMouseMove={handleMouseMove}
-          style={{ cursor: "pointer" }}
-        >
-          <motion.g
-            animate={currentVariant}
-            initial={animate ? "hidden" : currentVariant}
-            transition={{
-              damping: 25,
-              delay: animationDelay,
-              stiffness: 300,
-              type: "spring",
-            }}
-            variants={markerEntranceVariants}
-          >
-            {/* Hit area - covers marker circle with padding for count badge above */}
-            <rect
-              fill="transparent"
-              height={size * 1.5}
-              width={size * 1.5}
-              x={-size * 0.75}
-              y={-size}
-            />
-
-            {/* Main marker */}
-            <MarkerCircle
-              borderColor={borderColor}
-              borderWidth={borderWidth}
-              color={markers[0]?.color}
-              icon={markers[0]?.icon}
-              iconFill={iconFill}
-              size={size}
-            />
-
-            {/* Count badge */}
-            <AnimatePresence>
-              {hasMultiple && !shouldFan && (
-                <motion.g
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0 }}
-                  initial={{ opacity: 0, scale: 0 }}
-                  transition={{ damping: 20, stiffness: 400, type: "spring" }}
-                >
-                  <circle
-                    cx={size / 2 + 2}
-                    cy={-size / 2 - 2}
-                    r={9}
-                    style={{ fill: chartCssVars.badgeBackground }}
-                  />
-                  <text
-                    dominantBaseline="central"
-                    fontSize={11}
-                    fontWeight={600}
-                    style={{ fill: chartCssVars.badgeForeground }}
-                    textAnchor="middle"
-                    x={size / 2 + 2}
-                    y={-size / 2 - 2}
-                  >
-                    {markers.length}
-                  </text>
-                </motion.g>
-              )}
-            </AnimatePresence>
-          </motion.g>
-        </g>
-      </g>
-
-      {/* Portal for fanned circles */}
-      {portalContainer &&
-        createPortal(
-          // biome-ignore lint/a11y/noStaticElementInteractions: Marker hover portal
-          // biome-ignore lint/a11y/noNoninteractiveElementInteractions: Marker hover portal
-          <div
-            className="absolute"
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
-            onMouseMove={handleMouseMove}
-            style={{
-              height: FAN_RADIUS * 2 + size,
-              // Position the div so its center is at the marker position
-              // The div covers the entire fan area to prevent mouseLeave when moving between markers
-              left: portalX - (FAN_RADIUS + size / 2),
-              pointerEvents: shouldFan ? "auto" : "none",
-              top: portalY - (FAN_RADIUS + size / 2),
-              width: FAN_RADIUS * 2 + size,
-              zIndex: 100,
-            }}
-          >
-            {/* Center point offset - all fanned markers are positioned relative to this */}
-            <div
-              className="absolute"
-              style={{
-                left: FAN_RADIUS + size / 2,
-                top: FAN_RADIUS + size / 2,
-              }}
-            >
-              <AnimatePresence mode="sync">
-                {shouldFan &&
-                  fannedMarkers.map((marker, index) => {
-                    const position = getCirclePosition(
-                      index,
-                      fannedMarkers.length
-                    );
-                    return (
-                      <motion.div
-                        animate={{
-                          opacity: 1,
-                          scale: 1,
-                          x: position.x,
-                          y: position.y,
-                        }}
-                        className="absolute"
-                        exit={{ opacity: 0, scale: 0, x: 0, y: 0 }}
-                        initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
-                        key={`fan-${marker.title}`}
-                        style={{
-                          height: size,
-                          left: -size / 2,
-                          top: -size / 2,
-                          width: size,
-                        }}
-                        transition={{
-                          damping: 22,
-                          delay: index * 0.04,
-                          stiffness: 400,
-                          type: "spring",
-                        }}
-                      >
-                        <MarkerCircleHTML
-                          borderColor={borderColor}
-                          borderWidth={borderWidth}
-                          color={marker.color}
-                          href={marker.href}
-                          icon={marker.icon}
-                          iconFill={iconFill}
-                          isClickable={!!(marker.onClick || marker.href)}
-                          onClick={marker.onClick}
-                          size={size}
-                          target={marker.target}
-                        />
-                      </motion.div>
-                    );
-                  })}
-              </AnimatePresence>
-
-              <AnimatePresence>
-                {shouldFan && (
-                  <motion.div
-                    animate={{ opacity: 0.5, scale: 1 }}
-                    className="absolute"
-                    exit={{ opacity: 0, scale: 0 }}
-                    initial={{ opacity: 0, scale: 0 }}
-                    style={{
-                      height: size * 0.5,
-                      left: -size * 0.25,
-                      top: -size * 0.25,
-                      width: size * 0.5,
-                    }}
-                    transition={{ damping: 20, stiffness: 400, type: "spring" }}
-                  >
-                    <div
-                      className="h-full w-full rounded-full"
-                      style={{ backgroundColor: chartCssVars.markerBorder }}
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </div>,
-          portalContainer
-        )}
-    </>
-  );
-}
-
-interface MarkerCircleProps {
-  /** Override circle stroke color. */
-  borderColor?: string;
-  /** Circle stroke width. */
-  borderWidth?: number;
-  color?: string;
-  href?: string;
-  icon: React.ReactNode;
-  /** Edge-to-edge icon (no 4px inset). */
-  iconFill?: boolean;
-  isClickable?: boolean;
-  onClick?: () => void;
-  size: number;
-  target?: "_blank" | "_self";
-}
-
 function MarkerCircle({
   icon,
   size,
@@ -429,13 +141,26 @@ function MarkerCircle({
   borderWidth = 1.5,
 }: MarkerCircleProps) {
   const inset = iconFill ? 0 : 4;
+
+  const colorStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-color": chartCssVars.markerForeground,
+    "--chart-font-size": `${size * 0.5}px`,
+  };
+
   return (
     <g>
-      <circle cx={0} cy={2} fill="black" opacity={0.15} r={size / 2} />
+      <circle
+        cx={0}
+        cy={2}
+        fill="var(--color-black)"
+        opacity={0.15}
+        r={size / 2}
+      />
       <circle
         cx={0}
         cy={0}
-        fill={color || chartCssVars.markerBackground}
+        fill={color ?? chartCssVars.markerBackground}
         r={size / 2}
         stroke={borderColor ?? chartCssVars.markerBorder}
         strokeWidth={borderWidth}
@@ -447,17 +172,8 @@ function MarkerCircle({
         y={-size / 2 + inset}
       >
         <div
-          style={{
-            alignItems: "center",
-            borderRadius: "50%",
-            color: chartCssVars.markerForeground,
-            display: "flex",
-            fontSize: size * 0.5,
-            height: "100%",
-            justifyContent: "center",
-            overflow: "hidden",
-            width: "100%",
-          }}
+          className="flex size-full items-center justify-center overflow-hidden rounded-full text-(length:--chart-font-size) text-(--chart-color)"
+          style={colorStyle}
         >
           {icon}
         </div>
@@ -478,14 +194,15 @@ function MarkerCircleHTML({
   borderColor,
   borderWidth = 1.5,
 }: MarkerCircleProps) {
-  const hasAction = isClickable || onClick || href;
+  const hasAction = isClickable || hasMarkerAction({ href, onClick });
   const inset = iconFill ? 0 : 4;
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
+
     if (onClick) {
       onClick();
-    } else if (href) {
+    } else if (href !== undefined && href !== "") {
       if (target === "_blank") {
         window.open(href, "_blank", "noopener,noreferrer");
       } else {
@@ -494,22 +211,24 @@ function MarkerCircleHTML({
     }
   };
 
-  // Note: color and CSS vars must remain inline styles as they're dynamic
+  const circleStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-background-color": color ?? chartCssVars.markerBackground,
+    "--chart-border-color": borderColor ?? chartCssVars.markerBorder,
+    "--chart-border-width": `${borderWidth}px`,
+    "--chart-color": chartCssVars.markerForeground,
+    "--chart-font-size": `${size * 0.5}px`,
+    "--chart-padding": `${inset}px`,
+  };
+
   return (
     <motion.div
       className={cn(
-        "relative flex h-full w-full items-center justify-center rounded-full shadow-lg",
+        "relative flex size-full items-center justify-center overflow-hidden rounded-full border-(length:--chart-border-width) border-(--chart-border-color) bg-(--chart-background-color) p-(--chart-padding) text-(length:--chart-font-size) text-(--chart-color) shadow-lg",
         hasAction && "cursor-pointer"
       )}
       onClick={hasAction ? handleClick : undefined}
-      style={{
-        backgroundColor: color || chartCssVars.markerBackground,
-        border: `${borderWidth}px solid ${borderColor ?? chartCssVars.markerBorder}`,
-        color: chartCssVars.markerForeground,
-        fontSize: size * 0.5,
-        overflow: "hidden",
-        padding: inset,
-      }}
+      style={circleStyle}
       transition={{ damping: 17, stiffness: 400, type: "spring" }}
       whileHover={
         hasAction
@@ -521,6 +240,350 @@ function MarkerCircleHTML({
       {icon}
     </motion.div>
   );
+}
+
+const getCirclePosition = (index: number, total: number) => {
+  const startAngle = -90 - FAN_ANGLE / 2;
+  const angleStep = total > 1 ? FAN_ANGLE / (total - 1) : 0;
+  const angle = startAngle + index * angleStep;
+  const radians = (angle * Math.PI) / 180;
+
+  return {
+    x: Math.cos(radians) * FAN_RADIUS,
+    y: Math.sin(radians) * FAN_RADIUS,
+  };
+};
+
+const stopPropagation = (e: React.MouseEvent) => {
+  e.stopPropagation();
+};
+
+function resolveStemOpacity(isHovered: boolean, isActive: boolean) {
+  if (isHovered) {
+    return 1;
+  }
+
+  return isActive ? 0 : 0.6;
+}
+
+function MarkerStem({
+  isActive = false,
+  isHovered,
+  lineHeight = 0,
+  offset,
+  showLine = true,
+  size,
+}: Pick<MarkerGroupProps, "isActive" | "lineHeight" | "showLine"> & {
+  isHovered: boolean;
+  offset: number;
+  size: number;
+}) {
+  if (!showLine || lineHeight <= 0) {
+    return null;
+  }
+
+  return (
+    <motion.line
+      animate={{ strokeOpacity: resolveStemOpacity(isHovered, isActive) }}
+      className="pointer-events-none"
+      initial={{ strokeOpacity: 0.6 }}
+      stroke={chartCssVars.markerBorder}
+      strokeDasharray="4,4"
+      strokeLinecap="round"
+      strokeWidth={1}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+      x1={0}
+      x2={0}
+      y1={size / 2 + 4}
+      y2={lineHeight + offset}
+    />
+  );
+}
+
+function MarkerCountBadge({ count, size }: { count: number; size: number }) {
+  return (
+    <motion.g
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0 }}
+      initial={{ opacity: 0, scale: 0 }}
+      transition={{ damping: 20, stiffness: 400, type: "spring" }}
+    >
+      <circle
+        cx={size / 2 + 2}
+        cy={-size / 2 - 2}
+        fill={chartCssVars.badgeBackground}
+        r={9}
+      />
+      <text
+        dominantBaseline="central"
+        fill={chartCssVars.badgeForeground}
+        fontSize={11}
+        fontWeight={600}
+        textAnchor="middle"
+        x={size / 2 + 2}
+        y={-size / 2 - 2}
+      >
+        {count}
+      </text>
+    </motion.g>
+  );
+}
+
+function MarkerFan({
+  borderColor,
+  borderWidth,
+  iconFill,
+  markers,
+  open,
+  size,
+}: Pick<
+  MarkerGroupProps,
+  "borderColor" | "borderWidth" | "iconFill" | "markers"
+> & { open: boolean; size: number }) {
+  const colorStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-background-color": chartCssVars.markerBorder,
+  };
+
+  return (
+    <>
+      <AnimatePresence mode="sync">
+        {open &&
+          markers.map((marker, index) => {
+            const position = getCirclePosition(index, markers.length);
+
+            return (
+              <motion.div
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  x: position.x,
+                  y: position.y,
+                }}
+                className="absolute"
+                exit={{ opacity: 0, scale: 0, x: 0, y: 0 }}
+                initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
+                key={`fan-${marker.title}`}
+                style={{
+                  height: size,
+                  left: -size / 2,
+                  top: -size / 2,
+                  width: size,
+                }}
+                transition={{
+                  damping: 22,
+                  delay: index * 0.04,
+                  stiffness: 400,
+                  type: "spring",
+                }}
+              >
+                <MarkerCircleHTML
+                  borderColor={borderColor}
+                  borderWidth={borderWidth}
+                  color={marker.color}
+                  href={marker.href}
+                  icon={marker.icon}
+                  iconFill={iconFill}
+                  isClickable={hasMarkerAction(marker)}
+                  onClick={() => {
+                    marker.onClick?.();
+                  }}
+                  size={size}
+                  target={marker.target}
+                />
+              </motion.div>
+            );
+          })}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            animate={{ opacity: 0.5, scale: 1 }}
+            className="absolute"
+            exit={{ opacity: 0, scale: 0 }}
+            initial={{ opacity: 0, scale: 0 }}
+            style={{
+              height: size * 0.5,
+              left: -size * 0.25,
+              top: -size * 0.25,
+              width: size * 0.5,
+            }}
+            transition={{ damping: 20, stiffness: 400, type: "spring" }}
+          >
+            <div
+              className="size-full rounded-full bg-(--chart-background-color)"
+              style={colorStyle}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+export function MarkerGroup({
+  x,
+  y,
+  markers,
+  isActive,
+  size = 28,
+  onHover,
+  containerRef,
+  marginLeft = 0,
+  marginTop = 0,
+  animationDelay = 0,
+  animate = true,
+  lineHeight,
+  showLine,
+  forceOpen = false,
+  iconFill = false,
+  borderColor,
+  borderWidth,
+  maxFanned,
+  isMuted = false,
+}: MarkerGroupProps) {
+  const [isHovered, setIsHovered] = useState(false);
+  const portalContainer = useChartPortalContainer(containerRef);
+  const shouldFan = (isHovered || forceOpen) && markers.length > 1;
+  const hasMultiple = markers.length > 1;
+  const [firstMarker] = markers;
+
+  let currentVariant: "fanned" | "muted" | "visible" = "visible";
+
+  if (shouldFan) {
+    currentVariant = "fanned";
+  } else if (isMuted) {
+    currentVariant = "muted";
+  }
+
+  const handleMouseEnter = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsHovered(true);
+    onHover?.(markers);
+  };
+
+  const handleMouseLeave = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsHovered(false);
+    onHover?.(null);
+  };
+
+  const portalX = x + marginLeft;
+  const portalY = y + marginTop;
+
+  const boxStyle: React.CSSProperties & Record<`--${string}`, string | number> =
+    {
+      "--chart-height": `${FAN_RADIUS * 2 + size}px`,
+      "--chart-left": `${portalX - (FAN_RADIUS + size / 2)}px`,
+      "--chart-top": `${portalY - (FAN_RADIUS + size / 2)}px`,
+      "--chart-width": `${FAN_RADIUS * 2 + size}px`,
+    };
+
+  const positionStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-left": `${FAN_RADIUS + size / 2}px`,
+    "--chart-top": `${FAN_RADIUS + size / 2}px`,
+  };
+
+  return (
+    <>
+      <g transform={`translate(${x}, ${y})`}>
+        <MarkerStem
+          isActive={isActive}
+          isHovered={isHovered}
+          lineHeight={lineHeight}
+          offset={Math.abs(y)}
+          showLine={showLine}
+          size={size}
+        />
+
+        <g
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          onMouseMove={stopPropagation}
+          className="cursor-pointer"
+        >
+          <motion.g
+            animate={currentVariant}
+            initial={animate ? "hidden" : currentVariant}
+            transition={{
+              damping: 25,
+              delay: animationDelay,
+              stiffness: 300,
+              type: "spring",
+            }}
+            variants={markerEntranceVariants}
+          >
+            <rect
+              fill="transparent"
+              height={size * 1.5}
+              width={size * 1.5}
+              x={-size * 0.75}
+              y={-size}
+            />
+
+            <MarkerCircle
+              borderColor={borderColor}
+              borderWidth={borderWidth}
+              color={firstMarker?.color}
+              icon={firstMarker?.icon}
+              iconFill={iconFill}
+              size={size}
+            />
+
+            <AnimatePresence>
+              {hasMultiple && !shouldFan ? (
+                <MarkerCountBadge count={markers.length} size={size} />
+              ) : null}
+            </AnimatePresence>
+          </motion.g>
+        </g>
+      </g>
+
+      {portalContainer &&
+        createPortal(
+          <div
+            className={cn(
+              "absolute top-(--chart-top) left-(--chart-left) z-100 h-(--chart-height) w-(--chart-width)",
+              shouldFan ? "pointer-events-auto" : "pointer-events-none"
+            )}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+            onMouseMove={stopPropagation}
+            style={boxStyle}
+          >
+            <div
+              className="absolute top-(--chart-top) left-(--chart-left)"
+              style={positionStyle}
+            >
+              <MarkerFan
+                borderColor={borderColor}
+                borderWidth={borderWidth}
+                iconFill={iconFill}
+                markers={markers.slice(0, maxFanned)}
+                open={shouldFan}
+                size={size}
+              />
+            </div>
+          </div>,
+          portalContainer
+        )}
+    </>
+  );
+}
+
+interface MarkerCircleProps {
+  borderColor?: string;
+  borderWidth?: number;
+  color?: string;
+  href?: string;
+  icon: React.ReactNode;
+  iconFill?: boolean;
+  isClickable?: boolean;
+  onClick?: () => void;
+  size: number;
+  target?: "_blank" | "_self";
 }
 
 MarkerGroup.displayName = "MarkerGroup";

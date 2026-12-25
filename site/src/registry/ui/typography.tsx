@@ -1,5 +1,7 @@
 import type { VariantProps } from "class-variance-authority";
 
+import { createElement } from "react";
+
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
 
@@ -13,7 +15,7 @@ export const typographyVariants = cva("text-foreground", {
       true: "text-foreground-muted",
     },
     size: {
-      1: "font-bold text-5xl lg:text-6xl",
+      1: "text-5xl font-bold lg:text-6xl",
       2: "text-4xl",
       3: "text-3xl",
       4: "text-2xl",
@@ -29,23 +31,17 @@ type TextProps<T extends React.ElementType> = {
 } & VariantProps<typeof typographyVariants> &
   React.ComponentPropsWithRef<"p">;
 
-function Text(props: TextProps<React.ElementType>) {
-  const {
-    ref,
-    size = "base",
-    muted = false,
-    as: Component = "p",
-    className,
-    ...rest
-  } = props as TextProps<"p">;
-
-  return (
-    <Component
-      className={cn(typographyVariants({ muted, size }), className)}
-      ref={ref as React.Ref<HTMLParagraphElement>}
-      {...rest}
-    />
-  );
+function Text({
+  size = "base",
+  muted = false,
+  as = "p",
+  className,
+  ...rest
+}: TextProps<React.ElementType>) {
+  return createElement(as, {
+    className: cn(typographyVariants({ muted, size }), className),
+    ...rest,
+  });
 }
 
 function Heading({

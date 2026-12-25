@@ -53,14 +53,15 @@ export function Particle() {
           className="contents"
           onSubmit={(event) => {
             event.preventDefault();
-            // Close the dialog when submitting
             setDialogOpen(false);
           }}
         >
           <DialogPanel>
             <Field>
               <Textarea
-                onChange={(e) => setValue(e.target.value)}
+                onChange={(e) => {
+                  setValue(e.target.value);
+                }}
                 value={value}
               />
             </Field>
@@ -79,7 +80,6 @@ export function Particle() {
         </Form>
       </DialogPopup>
 
-      {/* Confirmation dialog */}
       <AlertDialog onOpenChange={setConfirmOpen} open={confirmOpen}>
         <AlertDialogPopup>
           <AlertDialogHeader>

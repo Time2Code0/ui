@@ -90,7 +90,7 @@ function Surface({
   return (
     <div
       className={cn(
-        "relative flex w-full max-w-72 flex-col rounded-2xl border bg-clip-padding shadow-foreground/5 shadow-md",
+        "relative flex w-full max-w-72 flex-col rounded-2xl border bg-clip-padding shadow-md shadow-foreground/5",
         flat
           ? "bg-background dark:bg-background-muted"
           : "bg-linear-to-b from-background to-background-muted dark:from-accent dark:to-background-muted",
@@ -116,7 +116,7 @@ function Region({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "rounded-xl border border-foreground/15 border-dashed",
+        "rounded-xl border border-dashed border-foreground/15",
         className
       )}
     />
@@ -175,7 +175,7 @@ function FormField({
         <Panel className="py-3.5" />
       </Surface>
       {error ? (
-        <Bar className="w-[80%] bg-destructive/40" variant="secondary" />
+        <Bar className="w-4/5 bg-destructive/40" variant="secondary" />
       ) : null}
     </div>
   );
@@ -207,7 +207,7 @@ function CommandItem() {
 function SegmentedControl() {
   return (
     <div className="flex rounded-lg bg-foreground-muted/12 p-0.5">
-      <div className="rounded-[calc(var(--radius-lg)-2px)] bg-background p-3 shadow-foreground/5 shadow-xs dark:bg-accent">
+      <div className="rounded-md bg-background p-3 shadow-xs shadow-foreground/5 dark:bg-accent">
         <Bar className="w-6 bg-foreground" />
       </div>
       <div className="p-3">
@@ -232,18 +232,18 @@ const accordion = (
     <Panel className="divide-y p-0">
       <div className="flex items-center gap-2 p-3">
         <Glyph icon={ArrowDown01Icon} />
-        <Bar className="w-[60%]" />
+        <Bar className="w-3/5" />
       </div>
       <div className="flex items-start gap-2 p-3">
         <Glyph className="rotate-180" icon={ArrowDown01Icon} />
         <div className="flex flex-1 flex-col gap-2 pt-1.5">
-          <Bar className="w-[50%]" />
+          <Bar className="w-1/2" />
           <Bar className="w-[90%]" variant="secondary" />
         </div>
       </div>
       <div className="flex items-center gap-2 p-3">
         <Glyph icon={ArrowDown01Icon} />
-        <Bar className="w-[60%]" />
+        <Bar className="w-3/5" />
       </div>
     </Panel>
   </Surface>
@@ -262,7 +262,7 @@ const alertDialog = (
   <Surface className="max-w-50">
     <Panel className="flex flex-col gap-5 p-4">
       <div className="flex flex-col gap-2">
-        <Bar className="w-[50%]" />
+        <Bar className="w-1/2" />
         <Bar className="w-[90%]" variant="secondary" />
       </div>
       <div className="flex items-center justify-end gap-2">
@@ -280,7 +280,7 @@ const autocomplete = (
   <div className="flex max-w-50 flex-1 flex-col gap-2">
     <Surface className="rounded-xl" flat>
       <Panel className="flex items-center gap-2 px-4 py-2">
-        <Bar className="w-[40%]" />
+        <Bar className="w-2/5" />
         <Glyph className="-ms-1.5" icon={CursorTextIcon} />
       </Panel>
     </Surface>
@@ -358,7 +358,6 @@ const calendar = (
         <Glyph icon={ArrowRight01Icon} />
       </div>
       {calendarWeeks.map((week, row) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: static rows
         <div className="flex items-center gap-2" key={row}>
           {week.map((day, column) => (
             <Bar
@@ -367,7 +366,6 @@ const calendar = (
                 day === null && "bg-transparent",
                 day === "today" && "bg-foreground"
               )}
-              // biome-ignore lint/suspicious/noArrayIndexKey: static cells
               key={column}
               variant={day === "secondary" ? "secondary" : "main"}
             />
@@ -382,7 +380,7 @@ const card = (
   <Surface className="max-w-36 rounded-[14px]">
     <Panel className="flex flex-col gap-4 p-4">
       <div className="flex flex-col gap-2">
-        <Bar className="w-[60%]" />
+        <Bar className="w-3/5" />
         <Bar className="w-[90%]" variant="secondary" />
       </div>
       <div className="flex flex-col gap-2">
@@ -414,11 +412,11 @@ const collapsible = (
   <Surface className="max-w-50">
     <Panel className="divide-y p-0">
       <div className="flex items-center justify-between px-4 py-3">
-        <Bar className="w-[60%]" />
+        <Bar className="w-3/5" />
         <Glyph icon={ArrowDown01Icon} />
       </div>
       <div className="flex flex-col gap-2 p-4">
-        <Bar className="w-[80%]" variant="secondary" />
+        <Bar className="w-4/5" variant="secondary" />
         <Bar className="w-[70%]" variant="secondary" />
       </div>
     </Panel>
@@ -447,7 +445,7 @@ const command = (
     <Panel className="divide-y p-0">
       <div className="flex items-center gap-2 px-4 py-3">
         <Glyph icon={Search01Icon} />
-        <Bar className="w-[40%]" />
+        <Bar className="w-2/5" />
       </div>
       <div className="flex flex-col gap-4 p-4">
         <CommandItem />
@@ -476,7 +474,7 @@ const datePicker = (
     <Surface className="rounded-[14px]" flat>
       <Panel className="flex items-center gap-2 p-3">
         <Glyph icon={Calendar03Icon} />
-        <Bar className="w-[60%]" />
+        <Bar className="w-3/5" />
       </Panel>
     </Surface>
     <Surface className="rounded-[14px]">
@@ -484,7 +482,6 @@ const datePicker = (
         {Array.from({ length: 10 }, (_, index) => (
           <Bar
             className={cn(index === 6 && "bg-foreground")}
-            // biome-ignore lint/suspicious/noArrayIndexKey: static cells
             key={index}
             variant={index < 2 ? "secondary" : "main"}
           />
@@ -499,7 +496,7 @@ const dialog = (
     <div className="absolute inset-0 rounded-xl bg-foreground/[0.04]" />
     <Surface className="max-w-36 rounded-[14px]">
       <Panel className="flex flex-col gap-4 p-4">
-        <Bar className="w-[60%]" />
+        <Bar className="w-3/5" />
         <div className="flex flex-col gap-2">
           <div className="h-4 rounded-sm bg-foreground-muted/8" />
           <div className="h-4 rounded-sm bg-foreground-muted/8" />
@@ -527,10 +524,10 @@ const drawer = (
 );
 
 const empty = (
-  <div className="flex w-full max-w-56 flex-col items-center gap-2 rounded-2xl border border-foreground/15 border-dashed p-6">
+  <div className="flex w-full max-w-56 flex-col items-center gap-2 rounded-2xl border border-dashed border-foreground/15 p-6">
     <div className="mb-1 size-8 rounded-full bg-foreground-muted/20" />
-    <Bar className="w-[60%]" />
-    <Bar className="w-[80%]" variant="secondary" />
+    <Bar className="w-3/5" />
+    <Bar className="w-4/5" variant="secondary" />
   </div>
 );
 
@@ -561,7 +558,7 @@ const grid = (
         className="flex flex-col gap-2 bg-background p-4 dark:bg-background-muted"
         key={index}
       >
-        <Bar className="w-[60%]" />
+        <Bar className="w-3/5" />
         <Bar variant="secondary" />
       </div>
     ))}
@@ -585,7 +582,7 @@ const group = (
 const input = (
   <Surface className="max-w-50 rounded-[14px]" flat>
     <Panel className="flex items-center gap-1 px-6 py-4">
-      <Bar className="w-[50%]" />
+      <Bar className="w-1/2" />
       <Glyph className="-my-2" icon={CursorTextIcon} />
     </Panel>
   </Surface>
@@ -595,8 +592,9 @@ const inputGroup = (
   <Surface className="max-w-56 rounded-[14px]" flat>
     <Panel className="flex items-center gap-2 px-4 py-2.5">
       <Glyph icon={Search01Icon} />
-      <Bar className="w-[50%]" />
-      <div className="ms-auto rounded border bg-background-muted px-1.5 py-0.5 text-[0.625rem] text-foreground-muted leading-none">
+      <Bar className="w-1/2" />
+      {/* oxlint-disable-next-line outtrue/text-contrast -- the library's muted text color */}
+      <div className="ms-auto rounded border bg-background-muted px-1.5 py-0.5 text-[0.625rem] leading-none text-foreground-muted">
         ⌘K
       </div>
     </Panel>
@@ -674,7 +672,7 @@ const menu = (
 const meter = (
   <div className="flex max-w-50 flex-1 flex-col gap-2">
     <div className="flex items-center justify-between">
-      <Bar className="w-[50%]" />
+      <Bar className="w-1/2" />
       <Bar className="w-8" />
     </div>
     <div className="h-2 w-full rounded-full bg-foreground-muted/20">
@@ -752,23 +750,19 @@ const popover = (
       <Panel className="flex flex-col gap-3 p-4">
         <Bar className="w-[70%]" />
         <div className="flex flex-col gap-1.5">
-          <Bar className="w-[80%]" variant="secondary" />
-          <Bar className="w-[60%]" variant="secondary" />
+          <Bar className="w-4/5" variant="secondary" />
+          <Bar className="w-3/5" variant="secondary" />
         </div>
       </Panel>
     </Surface>
   </div>
 );
 
-/*
- * The trigger lives in a clipped container, the popup escapes it. That
- * overflow is the reason to reach for a portal.
- */
 const portal = (
   <div className="relative w-full max-w-50">
-    <div className="h-20 overflow-hidden rounded-xl border border-foreground/15 border-dashed p-3">
+    <div className="h-20 overflow-hidden rounded-xl border border-dashed border-foreground/15 p-3">
       <div className="flex flex-col gap-2">
-        <Bar className="w-[40%]" />
+        <Bar className="w-2/5" />
         <Bar className="w-[70%]" variant="secondary" />
       </div>
     </div>
@@ -804,7 +798,7 @@ const previewCard = (
 const progress = (
   <div className="flex max-w-50 flex-1 flex-col gap-2">
     <div className="flex items-center justify-between">
-      <Bar className="w-[40%]" variant="secondary" />
+      <Bar className="w-2/5" variant="secondary" />
       <Bar className="w-6" variant="secondary" />
     </div>
     <div className="h-1.5 w-full rounded-full bg-foreground-muted/20">
@@ -825,14 +819,14 @@ const scrollArea = (
   <Surface className="max-w-36 rounded-[14px]">
     <Panel className="relative p-0">
       <div className="flex flex-col gap-2 p-3 pe-5">
-        <Bar className="w-[80%]" variant="secondary" />
+        <Bar className="w-4/5" variant="secondary" />
         <Bar className="w-[90%]" variant="secondary" />
         <Bar className="w-[70%]" variant="secondary" />
         <Bar className="w-[85%]" variant="secondary" />
         <Bar className="w-[90%]" variant="secondary" />
-        <Bar className="w-[80%]" variant="secondary" />
+        <Bar className="w-4/5" variant="secondary" />
       </div>
-      <div className="absolute top-2 right-1.5 h-8 w-1 rounded-full bg-foreground-muted/40" />
+      <div className="absolute inset-e-1.5 top-2 h-8 w-1 rounded-full bg-foreground-muted/40" />
     </Panel>
   </Surface>
 );
@@ -841,7 +835,7 @@ const select = (
   <div className="flex max-w-44 flex-1 flex-col gap-2">
     <Surface className="rounded-[14px]" flat>
       <Panel className="flex items-center justify-between gap-2 py-2.5 ps-4 pe-2.5">
-        <Bar className="w-[60%]" />
+        <Bar className="w-3/5" />
         <Glyph icon={ArrowDown01Icon} />
       </Panel>
     </Surface>
@@ -851,7 +845,7 @@ const select = (
           <Bar className="w-[70%]" variant="secondary" />
         </div>
         <div className="rounded-md bg-foreground-muted/10 p-2">
-          <Bar className="w-[60%]" />
+          <Bar className="w-3/5" />
         </div>
       </Panel>
     </Surface>
@@ -861,7 +855,7 @@ const select = (
 const separator = (
   <div className="max-w-50 flex-1 divide-y">
     <div className="flex flex-col gap-2 py-3">
-      <Bar className="w-[60%]" />
+      <Bar className="w-3/5" />
       <Bar variant="secondary" />
     </div>
     <div className="flex items-center divide-x py-3">
@@ -880,7 +874,7 @@ const sheet = (
     <Surface className="max-w-1/3 rounded-[14px]">
       <Panel className="flex flex-col gap-4 p-3">
         <div className="flex flex-1 flex-col gap-2">
-          <Bar className="w-[60%]" />
+          <Bar className="w-3/5" />
           <Bar variant="secondary" />
         </div>
         <div className="flex justify-end">
@@ -910,7 +904,7 @@ const sidebar = (
       ))}
     </div>
     <Panel className="flex flex-col gap-2 p-3">
-      <Bar className="w-[50%]" />
+      <Bar className="w-1/2" />
       <div className="mt-1 flex-1 rounded-md bg-foreground-muted/8" />
     </Panel>
   </Surface>
@@ -929,13 +923,13 @@ const skeleton = (
 const slider = (
   <div className="flex w-full max-w-50 flex-col gap-3">
     <div className="flex items-center justify-between">
-      <Bar className="w-[40%]" />
+      <Bar className="w-2/5" />
       <Bar className="w-6" variant="secondary" />
     </div>
     <div className="relative flex h-4 items-center">
       <div className="h-1.5 w-full rounded-full bg-foreground-muted/20" />
       <div className={cn("absolute h-1.5 w-[45%] rounded-full", primary)} />
-      <div className="absolute start-[45%] size-4 -translate-x-1/2 rounded-full border bg-background shadow-foreground/10 shadow-sm dark:bg-foreground" />
+      <div className="absolute start-[45%] size-4 -translate-x-1/2 rounded-full border bg-background shadow-sm shadow-foreground/10 dark:bg-foreground" />
     </div>
   </div>
 );
@@ -943,7 +937,7 @@ const slider = (
 const switchThumbnail = (
   <div className="flex flex-col gap-3">
     <div className="h-6 w-10 rounded-full bg-foreground-muted/20 p-0.5">
-      <div className="size-5 rounded-full bg-background shadow-foreground/10 shadow-sm" />
+      <div className="size-5 rounded-full bg-background shadow-sm shadow-foreground/10" />
     </div>
     <div className="h-6 w-10 rounded-full bg-foreground p-0.5">
       <div className="ms-auto size-5 rounded-full bg-background shadow-sm" />
@@ -975,13 +969,13 @@ const tabs = (
 const textarea = (
   <Surface className="max-w-50 rounded-[14px]" flat>
     <Panel className="flex flex-col gap-2.5 px-5 py-4">
-      <Bar className="w-[80%]" />
+      <Bar className="w-4/5" />
       <div className="flex items-center gap-1">
         <Bar className="w-[45%]" />
         <Glyph className="-my-2" icon={CursorTextIcon} />
       </div>
       <div className="mt-2 self-end">
-        <div className="size-2 border-foreground-muted/40 border-r border-b" />
+        <div className="size-2 border-e border-b border-foreground-muted/40" />
       </div>
     </Panel>
   </Surface>
@@ -995,7 +989,7 @@ const toast = (
       <Panel className="flex items-start gap-2 p-3">
         <Glyph icon={InformationCircleIcon} />
         <div className="flex flex-1 flex-col gap-2 pt-1">
-          <Bar className="w-[40%]" />
+          <Bar className="w-2/5" />
           <Bar className="w-[70%]" variant="secondary" />
         </div>
       </Panel>
@@ -1040,12 +1034,10 @@ const tooltip = (
   </div>
 );
 
-/** A stable, uneven level for a heatmap or map cell. */
 function level(row: number, column: number) {
   return (row * 7 + column * 13 + ((row * column) % 5)) % 5;
 }
 
-/** Degrees (0 = 12 o'clock, clockwise) to a point on a circle. */
 function polar(cx: number, cy: number, r: number, deg: number) {
   const rad = ((deg - 90) * Math.PI) / 180;
 
@@ -1055,10 +1047,6 @@ function polar(cx: number, cy: number, r: number, deg: number) {
   };
 }
 
-/**
- * An annular sector, or a pie wedge when `inner` is 0, with its straight edges pulled in by half
- * of `gap` so neighbours sit `gap` apart (no knockout stroke to match the surface underneath).
- */
 function arcPath({
   cx,
   cy,
@@ -1117,21 +1105,25 @@ function ChartSvg({
 }: {
   className?: string;
   children: React.ReactNode;
-  viewBox: string;
+  viewBox: `0 0 ${number} ${number}`;
 }) {
-  const [, , width, height] = viewBox.split(" ");
+  const [width, height] = viewBox.split(" ").slice(2);
+
+  const aspectRatioStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--aspect-ratio": `${width} / ${height}`,
+  };
 
   return (
     <svg
       aria-hidden="true"
       className={cn(
-        "h-auto w-full min-w-0 overflow-visible text-foreground-muted",
+        "aspect-(--aspect-ratio) h-auto w-full min-w-0 overflow-visible text-foreground-muted",
         className
       )}
       fill="none"
-      // Holds the height to the viewBox ratio: an SVG sized only by its width can fall back to
-      // the 150px replaced-element default in WebKit.
-      style={{ aspectRatio: `${width} / ${height}` }}
+      // WARNING: WebKit sizes an SVG with only a width at 150px, so keep the aspect ratio.
+      style={aspectRatioStyle}
       viewBox={viewBox}
     >
       {children}
@@ -1139,7 +1131,6 @@ function ChartSvg({
   );
 }
 
-/** Vertical currentColor fade for area fills. */
 function FadeGradient({ id, from = 0.32 }: { id: string; from?: number }) {
   return (
     <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
@@ -1181,11 +1172,10 @@ function ChartSurface({
   );
 }
 
-/** Title line and a small value on the right. */
 function ChartHeader() {
   return (
     <div className="flex items-center justify-between gap-2">
-      <Bar className="w-[40%]" />
+      <Bar className="w-2/5" />
       <Bar className="w-5" variant="secondary" />
     </div>
   );
@@ -1219,21 +1209,25 @@ const barChart = (
   <ChartSurface>
     <ChartHeader />
     <div className="flex h-16 items-end gap-1.5 border-b">
-      {barHeights.map((height, index) => (
-        <div
-          className={cn(
-            "flex-1 rounded-t-[3px]",
-            index === 3 ? primary : "bg-foreground-muted/24"
-          )}
-          key={height}
-          style={{ height: `${height}%` }}
-        />
-      ))}
+      {barHeights.map((height, index) => {
+        const sizeStyle: React.CSSProperties &
+          Record<`--${string}`, string | number> = { "--height": `${height}%` };
+
+        return (
+          <div
+            className={cn(
+              "h-(--height) flex-1 rounded-t-[3px]",
+              index === 3 ? primary : "bg-foreground-muted/24"
+            )}
+            key={height}
+            style={sizeStyle}
+          />
+        );
+      })}
     </div>
   </ChartSurface>
 );
 
-/** [open, close, high, low] in SVG units (smaller is higher). */
 const candles = [
   [42, 34, 30, 48],
   [34, 38, 28, 42],
@@ -1281,7 +1275,6 @@ const candlestickChart = (
   </ChartSurface>
 );
 
-/** A tile cartogram: reads as a map without real geometry. */
 const mapTiles = [
   "..XXXX....X.",
   ".XXXXXXX.XX.",
@@ -1291,7 +1284,7 @@ const mapTiles = [
   "..XXXXXXXX..",
   "....XX...X..",
 ].flatMap((row, r) =>
-  [...row].flatMap((cell, c) => (cell === "X" ? [{ c, r }] : []))
+  row.split("").flatMap((cell, c) => (cell === "X" ? [{ c, r }] : []))
 );
 
 const choroplethChart = (
@@ -1370,27 +1363,32 @@ const composedChart = (
 
 const funnelHeights = [44, 32, 22, 15, 10];
 
-/** The funnel's outline, `pad` wider on each side (for the halo rings). */
 function funnelPath(pad: number) {
   const step = 120 / (funnelHeights.length - 1);
+
   const points = funnelHeights.map((height, index) => ({
     bottom: 26 + height / 2 + pad,
     top: 26 - height / 2 - pad,
     x: index * step,
   }));
+
   const curve = (edge: "top" | "bottom", list: typeof points) =>
     list
       .slice(1)
       .map((point, index) => {
-        const previous = list[index];
+        const previous = list[index] ?? point;
         const mid = (previous.x + point.x) / 2;
 
         return `C${mid} ${previous[edge]} ${mid} ${point[edge]} ${point.x} ${point[edge]}`;
       })
       .join("");
+
   const reversed = points.toReversed();
 
-  return `M0 ${points[0].top}${curve("top", points)}L120 ${reversed[0].bottom}${curve("bottom", reversed)}Z`;
+  const start = points.at(0)?.top ?? 0;
+  const turn = points.at(-1)?.bottom ?? 0;
+
+  return `M0 ${start}${curve("top", points)}L120 ${turn}${curve("bottom", reversed)}Z`;
 }
 
 const funnelChart = (
@@ -1408,9 +1406,16 @@ const funnelChart = (
     <ChartSvg viewBox="0 0 120 52">
       <defs>
         <mask id="thumbnail-funnel-dividers">
-          <rect fill="white" height="52" width="120" />
+          <rect fill="var(--color-white)" height="52" width="120" />
           {[30, 60, 90].map((x) => (
-            <line key={x} stroke="black" x1={x} x2={x} y1="0" y2="52" />
+            <line
+              key={x}
+              stroke="var(--color-black)"
+              x1={x}
+              x2={x}
+              y1="0"
+              y2="52"
+            />
           ))}
         </mask>
       </defs>
@@ -1574,8 +1579,8 @@ const liveLineChart = (
     <ChartSvg viewBox="0 0 120 50">
       <defs>
         <linearGradient id="thumbnail-live-fade" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor="white" stopOpacity={0} />
-          <stop offset="0.35" stopColor="white" stopOpacity={1} />
+          <stop offset="0" stopColor="var(--color-white)" stopOpacity={0} />
+          <stop offset="0.35" stopColor="var(--color-white)" stopOpacity={1} />
         </linearGradient>
         <mask id="thumbnail-live-mask">
           <rect fill="url(#thumbnail-live-fade)" height="50" width="120" />
@@ -1619,7 +1624,6 @@ const pieChart = (
     <Panel className="flex items-center gap-3 p-4">
       <ChartSvg className="w-1/2 max-w-20 shrink-0" viewBox="0 0 64 64">
         {pieSlices.map((slice, index) => {
-          // The accent slice is pulled out of the pie.
           const offset = polar(
             0,
             0,
@@ -1712,7 +1716,7 @@ const radarValues = [0.9, 0.72, 0.5, 0.82, 0.58, 0.78];
 function radarPolygon(scales: number[]) {
   return radarAxes
     .map((deg, index) => {
-      const point = polar(36, 34, 28 * scales[index], deg);
+      const point = polar(36, 34, 28 * (scales[index] ?? 0), deg);
 
       return `${point.x},${point.y}`;
     })
@@ -1802,7 +1806,6 @@ const ringChart = (
   </ChartSurface>
 );
 
-/** [top, bottom] of each link's source and target. */
 const sankeyLinks = [
   { from: [2, 12], opacity: 0.16, to: [2, 12] },
   { from: [12, 22], opacity: 0.28, to: [22, 32] },
@@ -1811,7 +1814,6 @@ const sankeyLinks = [
   { from: [44, 50], opacity: 0.14, to: [32, 38] },
 ];
 
-/** [x, y, height] */
 const sankeyNodes = [
   [0, 2, 20],
   [0, 26, 14],
@@ -1850,7 +1852,6 @@ const sankeyChart = (
   </ChartSurface>
 );
 
-/** [x, y, r, opacity] */
 const scatterPoints = [
   [10, 40, 2.5, 0.3],
   [20, 30, 3.5, 0.44],
@@ -1955,7 +1956,6 @@ const sparkline = (
           fill="currentColor"
           fillOpacity={0.32}
           height={height}
-          // biome-ignore lint/suspicious/noArrayIndexKey: static bars
           key={index}
           rx="0.75"
           width="3.5"
@@ -2025,83 +2025,85 @@ const sunburstChart = (
   </ChartSurface>
 );
 
-const thumbnails: Record<string, React.ReactNode> = {
-  accordion,
-  alert,
-  "alert-dialog": alertDialog,
-  "area-chart": areaChart,
-  autocomplete,
-  avatar,
-  badge,
-  "bar-chart": barChart,
-  breadcrumb,
-  button,
-  calendar,
-  "candlestick-chart": candlestickChart,
-  card,
-  checkbox,
-  "checkbox-group": checkboxGroup,
-  "choropleth-chart": choroplethChart,
-  collapsible,
-  combobox,
-  command,
-  "composed-chart": composedChart,
-  "context-menu": contextMenu,
-  "date-picker": datePicker,
-  dialog,
-  drawer,
-  empty,
-  field,
-  fieldset,
-  form,
-  "funnel-chart": funnelChart,
-  "gauge-chart": gaugeChart,
-  grid,
-  group,
-  "heatmap-chart": heatmapChart,
-  input,
-  "input-group": inputGroup,
-  kbd,
-  label,
-  "line-chart": lineChart,
-  link,
-  "live-line-chart": liveLineChart,
-  loading,
-  menu,
-  meter,
-  "number-field": numberField,
-  "otp-field": otpField,
-  pagination,
-  "pie-chart": pieChart,
-  popover,
-  portal,
-  "preview-card": previewCard,
-  "profit-loss-line": profitLossChart,
-  progress,
-  "radar-chart": radarChart,
-  "radio-group": radioGroup,
-  "ring-chart": ringChart,
-  "sankey-chart": sankeyChart,
-  "scatter-chart": scatterChart,
-  "scroll-area": scrollArea,
-  select,
-  separator,
-  sheet,
-  sidebar,
-  skeleton,
-  slider,
-  sparkline,
-  "sunburst-chart": sunburstChart,
-  switch: switchThumbnail,
-  table,
-  tabs,
-  textarea,
-  toast,
-  toggle,
-  "toggle-group": toggleGroup,
-  tooltip,
-};
+const thumbnails = new Map<string, React.ReactElement>(
+  Object.entries({
+    accordion,
+    alert,
+    "alert-dialog": alertDialog,
+    "area-chart": areaChart,
+    autocomplete,
+    avatar,
+    badge,
+    "bar-chart": barChart,
+    breadcrumb,
+    button,
+    calendar,
+    "candlestick-chart": candlestickChart,
+    card,
+    checkbox,
+    "checkbox-group": checkboxGroup,
+    "choropleth-chart": choroplethChart,
+    collapsible,
+    combobox,
+    command,
+    "composed-chart": composedChart,
+    "context-menu": contextMenu,
+    "date-picker": datePicker,
+    dialog,
+    drawer,
+    empty,
+    field,
+    fieldset,
+    form,
+    "funnel-chart": funnelChart,
+    "gauge-chart": gaugeChart,
+    grid,
+    group,
+    "heatmap-chart": heatmapChart,
+    input,
+    "input-group": inputGroup,
+    kbd,
+    label,
+    "line-chart": lineChart,
+    link,
+    "live-line-chart": liveLineChart,
+    loading,
+    menu,
+    meter,
+    "number-field": numberField,
+    "otp-field": otpField,
+    pagination,
+    "pie-chart": pieChart,
+    popover,
+    portal,
+    "preview-card": previewCard,
+    "profit-loss-line": profitLossChart,
+    progress,
+    "radar-chart": radarChart,
+    "radio-group": radioGroup,
+    "ring-chart": ringChart,
+    "sankey-chart": sankeyChart,
+    "scatter-chart": scatterChart,
+    "scroll-area": scrollArea,
+    select,
+    separator,
+    sheet,
+    sidebar,
+    skeleton,
+    slider,
+    sparkline,
+    "sunburst-chart": sunburstChart,
+    switch: switchThumbnail,
+    table,
+    tabs,
+    textarea,
+    toast,
+    toggle,
+    "toggle-group": toggleGroup,
+    tooltip,
+  })
+);
 
-export function getComponentThumbnail(slug: string): React.ReactNode {
-  return thumbnails[slug];
+export function getComponentThumbnail(slug: string) {
+  return thumbnails.get(slug);
 }

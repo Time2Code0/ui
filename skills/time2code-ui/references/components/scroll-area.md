@@ -69,6 +69,8 @@ Fill viewport for flex layouts (e.g. sidebar footers with `mt-auto`):
 </ScrollArea>
 ```
 
+`hideScrollbar` drops the scrollbars while the content stays scrollable; pair it with `scrollFade` so the overflow is still visible.
+
 `fill` defaults to `false`. Use it only when the content wrapper must stretch to the viewport height—not for lists, comboboxes, or other content-sized scroll areas.
 
 Prevent scroll chaining into parent scrollers:

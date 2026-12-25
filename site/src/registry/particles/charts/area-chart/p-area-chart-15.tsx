@@ -16,7 +16,6 @@ const areaData = [
   { date: new Date(2024, 5, 1), desktop: 214, mobile: 140 },
 ];
 
-/** Room for Y-axis tick labels on the left; default right margin. */
 const chartMarginLeftYAxis = {
   bottom: 40,
   left: 56,

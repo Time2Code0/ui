@@ -16,7 +16,7 @@ export function BlurImage(props: ImageProps) {
       alt={props.alt}
       className={cn(
         "transition-all duration-500 ease-in",
-        loading ? "blur-xl grayscale" : "blur-0 grayscale-0",
+        loading ? "blur-xl grayscale" : "blur-none grayscale-0",
         props.className
       )}
       onLoad={() => {

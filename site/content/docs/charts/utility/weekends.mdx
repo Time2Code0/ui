@@ -3,7 +3,10 @@ title: Weekends
 description: Shade weekend days behind the series on date x axes — diagonal stripes or a solid fill, configurable weekend days, and zoom-aware rendering
 ---
 
-<ComponentPreview name="p-chart-date-highlights-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-date-highlights-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -38,7 +41,11 @@ import { XAxis } from "@/components/charts/chart-axis/x-axis"
 
 ## API Reference
 
-<auto-type-table cwd path="src/registry/charts/chart-date-highlights/weekends.tsx" name="WeekendsProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-date-highlights/weekends.tsx"
+  name="WeekendsProps"
+/>
 
 The date math is exported as `computeWeekendRanges(start, end, options)` (time domains) and `computeWeekendIndexRuns(dates, options)` (row runs) if you need the spans elsewhere — for example to skip weekends in a tooltip.
 
@@ -48,15 +55,24 @@ The date math is exported as `computeWeekendRanges(start, end, options)` (time d
 
 Bands are recomputed from the visible domain, so zooming in reveals weekends that were too narrow to draw at full range.
 
-<ComponentPreview name="p-chart-date-highlights-5" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-date-highlights-5"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Bar chart columns
 
-<ComponentPreview name="p-chart-date-highlights-8" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-date-highlights-8"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Composed chart
 
-<ComponentPreview name="p-chart-date-highlights-7" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-date-highlights-7"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## See also
 

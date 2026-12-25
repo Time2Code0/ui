@@ -74,12 +74,12 @@ fire({ shapes: [star], scalar: 2 })
 
 Accepts every `canvas` prop.
 
-| Prop            | Type                              | Default            | Description                                    |
-| --------------- | --------------------------------- | ------------------ | ---------------------------------------------- |
-| `ref`           | `React.Ref<ConfettiApi>`          |                    | Receives the `fire` function. Required, but may be `undefined` |
-| `manualStart`   | `boolean`                         | `false`            | Disables the burst on mount                    |
-| `options`       | `ConfettiOptions`                 |                    | Default options for every burst                |
-| `globalOptions` | `GlobalConfettiOptions`           | `{ resize: true }` | Options for the confetti instance              |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ref` | `React.Ref<ConfettiApi>` |  | Receives the `fire` function. Required, but may be `undefined` |
+| `manualStart` | `boolean` | `false` | Disables the burst on mount |
+| `options` | `ConfettiOptions` |  | Default options for every burst |
+| `globalOptions` | `GlobalConfettiOptions` | `{ resize: true }` | Options for the confetti instance |
 
 ### useConfetti
 
@@ -87,6 +87,6 @@ Returns `{ fire }` from the nearest `Confetti`. Throws when used outside of one.
 
 ### ConfettiApi
 
-| Property | Type                                   | Description                 |
-| -------- | -------------------------------------- | --------------------------- |
-| `fire`   | `(options?: ConfettiOptions) => void`  | Fires a burst of confetti   |
+| Property | Type                                  | Description               |
+| -------- | ------------------------------------- | ------------------------- |
+| `fire`   | `(options?: ConfettiOptions) => void` | Fires a burst of confetti |

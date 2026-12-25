@@ -12,9 +12,7 @@ export function Particle() {
       name="frameworks"
       render={(props) => <Fieldset {...props} />}
     >
-      <FieldsetLegend className="font-medium text-sm">
-        Frameworks
-      </FieldsetLegend>
+      <FieldsetLegend variant="label">Frameworks</FieldsetLegend>
       <CheckboxGroup defaultValue={["react"]}>
         <FieldItem>
           <FieldLabel>

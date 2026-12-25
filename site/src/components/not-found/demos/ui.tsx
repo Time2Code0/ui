@@ -1,5 +1,7 @@
 "use client";
 
+import { createElement, useState } from "react";
+
 import {
   ArrowDown01Icon,
   Calendar03Icon,
@@ -239,7 +241,9 @@ function BreadcrumbDemo() {
 }
 
 function CalendarDemo() {
-  return <Calendar mode="single" selected={new Date()} />;
+  const [selected, setSelected] = useState<Date | undefined>(() => new Date());
+
+  return <Calendar mode="single" onSelect={setSelected} selected={selected} />;
 }
 
 function CardDemo() {
@@ -297,12 +301,12 @@ function RadioGroupDemo() {
 function CollapsibleDemo() {
   return (
     <Collapsible className="w-full max-w-64 self-start" defaultOpen>
-      <CollapsibleTrigger className="inline-flex items-center gap-2 font-medium text-sm">
+      <CollapsibleTrigger className="inline-flex items-center gap-2 text-sm font-medium">
         Recovery keys
         <Icon className="size-4 rotate-180" icon={ArrowDown01Icon} />
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <ul className="flex flex-col gap-1 py-2 font-mono text-foreground-muted text-sm">
+        <ul className="flex flex-col gap-1 py-2 font-mono text-sm text-foreground-muted">
           {["4829-1735-6621", "9182-6407-5532", "3051-7924-9018"].map((key) => (
             <li className="rounded-sm bg-background-muted px-2 py-1" key={key}>
               {key}
@@ -366,12 +370,13 @@ function CommandDemo() {
           autoFocus={false}
           placeholder="Search for commands…"
         />
-        <CommandPanel className="mx-0 flex-1 rounded-t-xl">
+        <CommandPanel className="mx-0 flex-1">
           <CommandList>
             <CommandGroup items={commands}>
               <CommandGroupLabel>Suggestions</CommandGroupLabel>
               {commands.map((command) => (
                 <CommandItem
+                  // oxlint-disable-next-line shadcn/no-restyle -- the same space the icon has in the command menu
                   className="gap-2"
                   key={command.label}
                   value={command}
@@ -656,43 +661,47 @@ const sidebarItems = [
 
 function SidebarDemo() {
   return (
-    <SidebarProvider className="absolute inset-0 min-h-0 bg-background-muted">
-      <Sidebar className="w-52 border-e" collapsible="none">
-        <SidebarHeader>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton size="lg">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
-                  <Icon icon={CommandIcon} />
-                </div>
-                <span className="font-semibold">Acme Inc</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>Workspace</SidebarGroupLabel>
-            <SidebarGroupContent>
+    <div className="absolute inset-0 flex bg-background-muted">
+      <SidebarProvider className="min-h-0">
+        <div className="border-e">
+          <Sidebar className="w-52" collapsible="none">
+            <SidebarHeader>
               <SidebarMenu>
-                {sidebarItems.map(({ icon, title }, index) => (
-                  <SidebarMenuItem key={title}>
-                    <SidebarMenuButton isActive={index === 0}>
-                      <Icon icon={icon} />
-                      <span>{title}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                <SidebarMenuItem>
+                  <SidebarMenuButton size="lg">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background">
+                      <Icon icon={CommandIcon} />
+                    </div>
+                    <span className="font-semibold">Acme Inc</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
               </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
-      </Sidebar>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
-        <div className="h-20 rounded-lg bg-foreground/5" />
-        <div className="flex-1 rounded-lg bg-foreground/5" />
-      </div>
-    </SidebarProvider>
+            </SidebarHeader>
+            <SidebarContent>
+              <SidebarGroup>
+                <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {sidebarItems.map(({ icon, title }, index) => (
+                      <SidebarMenuItem key={title}>
+                        <SidebarMenuButton isActive={index === 0}>
+                          <Icon icon={icon} />
+                          <span>{title}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            </SidebarContent>
+          </Sidebar>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
+          <div className="h-20 rounded-lg bg-foreground/5" />
+          <div className="flex-1 rounded-lg bg-foreground/5" />
+        </div>
+      </SidebarProvider>
+    </div>
   );
 }
 
@@ -788,78 +797,80 @@ function ToggleGroupDemo() {
   );
 }
 
-const demos: Record<string, React.ComponentType> = {
-  accordion: AccordionDemo,
-  alert: AlertDemo,
-  "alert-dialog": AlertDialogDemo,
-  autocomplete: AutocompleteDemo,
-  avatar: AvatarDemo,
-  badge: () => <Badge>Beta</Badge>,
-  breadcrumb: BreadcrumbDemo,
-  button: () => <Button>Button</Button>,
-  calendar: CalendarDemo,
-  card: CardDemo,
-  checkbox: () => (
-    <Label>
-      <Checkbox defaultChecked />
-      Remember me
-    </Label>
-  ),
-  "checkbox-group": CheckboxGroupDemo,
-  collapsible: CollapsibleDemo,
-  "color-picker": ColorPickerDemo,
-  combobox: ComboboxDemo,
-  command: CommandDemo,
-  "context-menu": ContextMenuDemo,
-  "date-picker": DatePickerDemo,
-  dialog: DialogDemo,
-  drawer: DrawerDemo,
-  empty: EmptyDemo,
-  field: FieldDemo,
-  fieldset: FieldsetDemo,
-  form: FormDemo,
-  group: GroupDemo,
-  input: InputDemo,
-  "input-group": InputGroupDemo,
-  kbd: KbdDemo,
-  link: LinkDemo,
-  loading: () => <Spinner className="size-5" />,
-  menu: MenuDemo,
-  meter: MeterDemo,
-  "middle-truncate": MiddleTruncateDemo,
-  "number-field": NumberFieldDemo,
-  "otp-field": OtpFieldDemo,
-  pagination: PaginationDemo,
-  popover: PopoverDemo,
-  "preview-card": PreviewCardDemo,
-  progress: ProgressDemo,
-  "radio-group": RadioGroupDemo,
-  "scroll-area": ScrollAreaDemo,
-  "segmented-control": SegmentedControlDemo,
-  select: () => <SelectButton className="w-full">Next.js</SelectButton>,
-  separator: SeparatorDemo,
-  sheet: SheetDemo,
-  sidebar: SidebarDemo,
-  skeleton: SkeletonDemo,
-  slider: () => (
-    <Slider aria-label="Volume" className="max-w-72" defaultValue={40} />
-  ),
-  switch: () => <Switch aria-label="Notifications" defaultChecked />,
-  table: TableDemo,
-  tabs: TabsDemo,
-  textarea: TextareaDemo,
-  toast: ToastDemo,
-  toggle: () => (
-    <Toggle aria-label="Bold" defaultPressed variant="outline">
-      <Icon icon={TextBoldIcon} />
-    </Toggle>
-  ),
-  "toggle-group": ToggleGroupDemo,
-  tooltip: TooltipDemo,
-};
+const demos = new Map<string, React.ComponentType>(
+  Object.entries({
+    accordion: AccordionDemo,
+    alert: AlertDemo,
+    "alert-dialog": AlertDialogDemo,
+    autocomplete: AutocompleteDemo,
+    avatar: AvatarDemo,
+    badge: () => <Badge>Beta</Badge>,
+    breadcrumb: BreadcrumbDemo,
+    button: () => <Button>Button</Button>,
+    calendar: CalendarDemo,
+    card: CardDemo,
+    checkbox: () => (
+      <Label>
+        <Checkbox defaultChecked />
+        Remember me
+      </Label>
+    ),
+    "checkbox-group": CheckboxGroupDemo,
+    collapsible: CollapsibleDemo,
+    "color-picker": ColorPickerDemo,
+    combobox: ComboboxDemo,
+    command: CommandDemo,
+    "context-menu": ContextMenuDemo,
+    "date-picker": DatePickerDemo,
+    dialog: DialogDemo,
+    drawer: DrawerDemo,
+    empty: EmptyDemo,
+    field: FieldDemo,
+    fieldset: FieldsetDemo,
+    form: FormDemo,
+    group: GroupDemo,
+    input: InputDemo,
+    "input-group": InputGroupDemo,
+    kbd: KbdDemo,
+    link: LinkDemo,
+    loading: () => <Spinner className="size-5" />,
+    menu: MenuDemo,
+    meter: MeterDemo,
+    "middle-truncate": MiddleTruncateDemo,
+    "number-field": NumberFieldDemo,
+    "otp-field": OtpFieldDemo,
+    pagination: PaginationDemo,
+    popover: PopoverDemo,
+    "preview-card": PreviewCardDemo,
+    progress: ProgressDemo,
+    "radio-group": RadioGroupDemo,
+    "scroll-area": ScrollAreaDemo,
+    "segmented-control": SegmentedControlDemo,
+    select: () => <SelectButton className="w-full">Next.js</SelectButton>,
+    separator: SeparatorDemo,
+    sheet: SheetDemo,
+    sidebar: SidebarDemo,
+    skeleton: SkeletonDemo,
+    slider: () => (
+      <Slider aria-label="Volume" className="max-w-72" defaultValue={40} />
+    ),
+    switch: () => <Switch aria-label="Notifications" defaultChecked />,
+    table: TableDemo,
+    tabs: TabsDemo,
+    textarea: TextareaDemo,
+    toast: ToastDemo,
+    toggle: () => (
+      <Toggle aria-label="Bold" defaultPressed variant="outline">
+        <Icon icon={TextBoldIcon} />
+      </Toggle>
+    ),
+    "toggle-group": ToggleGroupDemo,
+    tooltip: TooltipDemo,
+  })
+);
 
 export function UiDemo({ slug }: { slug: string }) {
-  const Demo = demos[slug];
+  const Demo = demos.get(slug);
 
-  return Demo ? <Demo /> : null;
+  return Demo ? createElement(Demo) : null;
 }

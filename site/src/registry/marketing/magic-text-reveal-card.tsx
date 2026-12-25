@@ -71,11 +71,10 @@ export function MagicTextRevealCard({
                   opacity: 0,
                 }
           }
-          className="absolute z-20 bg-background will-change-transform"
-          style={{ width: "100%" }}
+          className="absolute z-20 w-full bg-background will-change-transform"
           transition={isMouseOver ? { duration: 0 } : { duration: 0.4 }}
         >
-          <p className="bg-linear-to-b from-foreground to-foreground/90 bg-clip-text py-10 font-bold text-base text-foreground sm:text-[3rem]">
+          <p className="bg-linear-to-b from-foreground to-foreground/90 bg-clip-text py-10 text-base/normal font-bold text-foreground sm:text-5xl/normal">
             {revealText}
           </p>
         </motion.div>
@@ -91,7 +90,7 @@ export function MagicTextRevealCard({
         />
 
         <div className="overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,white,transparent)]">
-          <p className="bg-foreground/10 bg-clip-text py-10 font-bold text-base text-transparent sm:text-[3rem]">
+          <p className="bg-foreground/10 bg-clip-text py-10 text-base/normal font-bold text-transparent sm:text-5xl/normal">
             {text}
           </p>
 
@@ -111,9 +110,9 @@ interface Sparkle {
   top: string;
 }
 
-function createSparkles(): Sparkle[] {
-  const randomMove = () => Math.random() * 4 - 2;
+const randomMove = () => Math.random() * 4 - 2;
 
+function createSparkles() {
   return Array.from({ length: 140 }, () => ({
     animateLeft: `calc(${Math.random() * 100}% + ${randomMove()}px)`,
     animateTop: `calc(${Math.random() * 100}% + ${randomMove()}px)`,
@@ -125,12 +124,17 @@ function createSparkles(): Sparkle[] {
 }
 
 const SparklesInternal = () => {
-  // Random positions are generated after mount so the server render and
-  // hydration agree.
+  // WARNING: generate random positions after mount, or server and client markup differ.
   const [sparkles, setSparkles] = useState<Sparkle[]>([]);
 
   useEffect(() => {
-    setSparkles(createSparkles());
+    const frame = requestAnimationFrame(() => {
+      setSparkles(createSparkles());
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
   return (
@@ -143,18 +147,13 @@ const SparklesInternal = () => {
             scale: [1, 1.2, 0],
             top: sparkle.animateTop,
           }}
-          className="inline-block"
-          // biome-ignore lint/suspicious/noArrayIndexKey: static decorative list
+          className="absolute z-1 inline-block rounded-full bg-foreground"
           key={index}
           style={{
-            backgroundColor: "var(--color-foreground)",
-            borderRadius: "50%",
             height: "2px",
             left: sparkle.left,
-            position: "absolute",
             top: sparkle.top,
             width: "2px",
-            zIndex: 1,
           }}
           transition={{
             duration: sparkle.duration,

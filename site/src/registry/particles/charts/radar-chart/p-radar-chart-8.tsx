@@ -11,7 +11,6 @@ import { RadarChart } from "@/registry/charts/radar-chart/radar-chart";
 import { RadarGrid } from "@/registry/charts/radar-chart/radar-grid";
 import { RadarLabels } from "@/registry/charts/radar-chart/radar-labels";
 
-// Campaign data with normalized values (0-100)
 const campaignData: RadarData[] = [
   {
     color: "#3b82f6",
@@ -59,7 +58,6 @@ const campaignData: RadarData[] = [
   },
 ];
 
-// Campaign performance metrics
 const metrics: RadarMetric[] = [
   { key: "engagement", label: "Engagement" },
   { key: "pagesPerSession", label: "Pages/Session" },

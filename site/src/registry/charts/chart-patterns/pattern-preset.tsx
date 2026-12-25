@@ -1,7 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import { PatternCircles, PatternLines } from "./visx-pattern";
 
 export const PATTERN_PRESET_IDS = [
@@ -40,15 +38,13 @@ export interface PatternPresetOptions {
 }
 
 /** Presets rendered with @visx/pattern `PatternCircles`. */
-export function isCirclePattern(preset: PatternPresetId): boolean {
+export function isCirclePattern(preset: PatternPresetId) {
   return preset === "circles" || preset === "dots";
 }
 
-export function patternPresetTileSize(
-  preset: PatternPresetId,
-  scale = 1
-): { width: number; height: number; strokeWidth: number } {
+export function patternPresetTileSize(preset: PatternPresetId, scale = 1) {
   let base = { height: 6, strokeWidth: 1, width: 6 };
+
   if (preset === "dots") {
     base = { height: 10, strokeWidth: 0, width: 10 };
   } else if (preset === "cross") {
@@ -79,21 +75,28 @@ function renderPatternCircles(
   scale: number
 ) {
   const isDotGrid = preset === "dots";
+
   const radius =
     options.radius ?? (isDotGrid ? Math.max(0.5, 1.5 * scale) : 2 * scale);
+
   const dotFillEnabled = options.dotFill !== false;
 
   if (isDotGrid) {
-    const dotFill = dotFillEnabled ? options.fill || color : undefined;
+    const dotFill = dotFillEnabled ? (options.fill ?? color) : undefined;
+
     return (
       <PatternCircles
         {...common}
         complement={options.complement}
         fill={dotFill}
         radius={radius}
-        stroke={dotFillEnabled && options.fill ? undefined : color}
+        stroke={
+          dotFillEnabled && options.fill !== undefined && options.fill !== ""
+            ? undefined
+            : color
+        }
         strokeWidth={
-          dotFillEnabled && !options.fill
+          dotFillEnabled && (options.fill === undefined || options.fill === "")
             ? (options.strokeWidth ?? 0)
             : (options.strokeWidth ?? 1)
         }
@@ -105,7 +108,7 @@ function renderPatternCircles(
     <PatternCircles
       {...common}
       complement={options.complement}
-      fill={options.fill || undefined}
+      fill={options.fill ?? undefined}
       radius={radius}
       stroke={color}
       strokeWidth={options.strokeWidth ?? common.strokeWidth}
@@ -118,7 +121,7 @@ export function renderPatternPreset(
   preset: PatternPresetId,
   id: string,
   options: PatternPresetOptions = {}
-): ReactNode {
+) {
   if (preset === "none") {
     return null;
   }
@@ -126,12 +129,14 @@ export function renderPatternPreset(
   const color = options.color ?? "var(--color-chart-1)";
   const scale = options.scale ?? 1;
   const tile = patternPresetTileSize(preset, scale);
+
   const common = {
     height: tile.height,
     id,
     strokeWidth: tile.strokeWidth,
     width: tile.width,
-    ...(options.tileBackground ? { background: options.tileBackground } : {}),
+    background:
+      options.tileBackground === "" ? undefined : options.tileBackground,
   };
 
   if (preset === "dots" || preset === "circles") {
@@ -141,7 +146,7 @@ export function renderPatternPreset(
   const strokeWidth = options.strokeWidth ?? tile.strokeWidth;
 
   switch (preset) {
-    case "diagonal":
+    case "diagonal": {
       return (
         <PatternLines
           {...common}
@@ -150,7 +155,9 @@ export function renderPatternPreset(
           strokeWidth={strokeWidth}
         />
       );
-    case "horizontal":
+    }
+
+    case "horizontal": {
       return (
         <PatternLines
           {...common}
@@ -159,7 +166,9 @@ export function renderPatternPreset(
           strokeWidth={strokeWidth}
         />
       );
-    case "vertical":
+    }
+
+    case "vertical": {
       return (
         <PatternLines
           {...common}
@@ -168,7 +177,9 @@ export function renderPatternPreset(
           strokeWidth={strokeWidth}
         />
       );
-    case "cross":
+    }
+
+    case "cross": {
       return (
         <PatternLines
           {...common}
@@ -177,7 +188,9 @@ export function renderPatternPreset(
           strokeWidth={strokeWidth}
         />
       );
-    case "accent":
+    }
+
+    case "accent": {
       return (
         <PatternLines
           {...common}
@@ -186,7 +199,10 @@ export function renderPatternPreset(
           strokeWidth={strokeWidth}
         />
       );
-    default:
+    }
+
+    default: {
       return null;
+    }
   }
 }

@@ -7,6 +7,15 @@ interface IndicatorRect {
   width: number;
 }
 
+function sameRect(a: IndicatorRect, b: IndicatorRect) {
+  return (
+    a.top === b.top &&
+    a.left === b.left &&
+    a.width === b.width &&
+    a.height === b.height
+  );
+}
+
 /**
  * Where the link to `href` sits inside `container`, for a highlight that slides between links
  * (kept in step with resizes: links can wrap, and content above them can unfold). `animate` turns
@@ -19,28 +28,26 @@ export function useActiveIndicator(
 ) {
   const [rect, setRect] = useState<IndicatorRect | null>(null);
   const [animate, setAnimate] = useState(false);
+  const isPlaced = rect !== null;
 
   useLayoutEffect(() => {
     const root = container.current;
-
-    if (!(root && href)) {
-      setRect(null);
-      return;
-    }
-
-    const selector = `a[href="${CSS.escape(href)}"]`;
+    const hasHref = href !== null && href !== "";
 
     const measure = () => {
-      // Looked up every time: a folded API resource in the docs sidebar unmounts its links, and
-      // a link folded away has nothing to highlight.
-      const link = root.querySelector<HTMLElement>(selector);
+      const link = hasHref
+        ? root?.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`)
+        : null;
 
-      if (!link || link.getClientRects().length === 0) {
-        return setRect(null);
+      if (!(root && link) || link.getClientRects().length === 0) {
+        setRect(null);
+
+        return;
       }
 
       const outer = root.getBoundingClientRect();
       const inner = link.getBoundingClientRect();
+
       const next = {
         height: inner.height,
         left: inner.left - outer.left,
@@ -55,42 +62,32 @@ export function useActiveIndicator(
 
     measure();
 
-    // A container of fixed height (the scrolling sidebar) doesn't resize when the content inside
-    // it does, so its children are watched too (not the highlight itself, which follows them).
     const observer = new ResizeObserver(measure);
-    observer.observe(root);
 
-    for (const child of root.children) {
+    if (root) {
+      observer.observe(root);
+    }
+
+    for (const child of root?.children ?? []) {
       if (child.getAttribute("aria-hidden") !== "true") {
         observer.observe(child);
       }
     }
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, [container, href]);
 
   useEffect(() => {
-    if (!rect) {
-      return setAnimate(false);
-    }
+    const frame = requestAnimationFrame(() => {
+      setAnimate(isPlaced);
+    });
 
-    if (animate) {
-      return;
-    }
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [isPlaced]);
 
-    const frame = requestAnimationFrame(() => setAnimate(true));
-
-    return () => cancelAnimationFrame(frame);
-  }, [rect, animate]);
-
-  return { animate, rect };
-}
-
-function sameRect(a: IndicatorRect, b: IndicatorRect): boolean {
-  return (
-    a.top === b.top &&
-    a.left === b.left &&
-    a.width === b.width &&
-    a.height === b.height
-  );
+  return { animate: animate && isPlaced, rect };
 }

@@ -24,7 +24,7 @@ export const sunburstCssVars = {
   slice5: "var(--color-chart-5)",
 };
 
-export const defaultSunburstColors = [
+export const defaultSunburstColors: [string, ...string[]] = [
   sunburstCssVars.slice1,
   sunburstCssVars.slice2,
   sunburstCssVars.slice3,
@@ -36,10 +36,11 @@ const OPACITY_STEP = 0.15;
 const OPACITY_FLOOR = 0.45;
 
 /** Relative depth within the current focus view (1 = innermost visible ring). */
-export function opacityForRelativeDepth(relativeDepth: number): number {
+export function opacityForRelativeDepth(relativeDepth: number) {
   if (relativeDepth <= 1) {
     return 1;
   }
+
   return Math.max(OPACITY_FLOOR, 1 - (relativeDepth - 1) * OPACITY_STEP);
 }
 

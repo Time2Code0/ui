@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 
+import { cn } from "cn";
 import {
   motion,
   useScroll as useFramerMotionScroll,
@@ -117,6 +118,7 @@ export function WindowScrollProvider({
   children: React.ReactNode;
 }) {
   const container = useRef<HTMLElement>(null);
+
   const { scrollX, scrollXProgress, scrollY, scrollYProgress } =
     useFramerMotionScroll();
 
@@ -164,10 +166,11 @@ export function WindowScrollProvider({
 
 export function ScrollContainer({
   children,
-  style,
+  className,
   ...props
 }: HTMLMotionProps<"div">) {
   const container = useRef<HTMLDivElement>(null);
+
   const { scrollX, scrollXProgress, scrollY, scrollYProgress } =
     useFramerMotionScroll({ container });
 
@@ -206,11 +209,7 @@ export function ScrollContainer({
     <ScrollContext.Provider value={scrollApi}>
       <motion.div
         ref={container}
-        style={{
-          overflow: "auto",
-          position: "relative",
-          ...style,
-        }}
+        className={cn("relative overflow-auto", className)}
         {...props}
       >
         {children}
@@ -230,15 +229,23 @@ interface ScrollTargetProps extends React.HTMLProps<HTMLDivElement> {
   zero?: ScrollIntersection;
 }
 
+const START_TO_START: ScrollIntersection = {
+  container: "start",
+  target: "start",
+};
+
+const END_TO_END: ScrollIntersection = { container: "end", target: "end" };
+
 export function ScrollTarget({
   children,
-  zero = { container: "start", target: "start" },
-  one = { container: "end", target: "end" },
+  zero = START_TO_START,
+  one = END_TO_END,
   axis = "y",
   ...props
 }: ScrollTargetProps) {
   const inherit = useScroll();
   const target = useRef<HTMLDivElement>(null);
+
   const { scrollX, scrollXProgress, scrollY, scrollYProgress } =
     useFramerMotionScroll({
       axis,
@@ -327,12 +334,14 @@ export function useScrollAtStart({ axis = "y" }: { axis?: "x" | "y" }) {
   const [atStart, setAtStart] = useState(true);
 
   useEffect(() => {
+    const { current: container } = scroll.container;
+
     const handleScroll = () => {
-      if (!scroll.container.current) {
+      if (!container) {
         return;
       }
 
-      const { scrollTop, scrollLeft } = scroll.container.current;
+      const { scrollTop, scrollLeft } = container;
 
       if (axis === "y") {
         setAtStart(scrollTop < 1);
@@ -341,10 +350,10 @@ export function useScrollAtStart({ axis = "y" }: { axis?: "x" | "y" }) {
       }
     };
 
-    scroll.container.current?.addEventListener("scroll", handleScroll);
+    container?.addEventListener("scroll", handleScroll);
 
     return () => {
-      scroll.container.current?.removeEventListener("scroll", handleScroll);
+      container?.removeEventListener("scroll", handleScroll);
     };
   });
 
@@ -356,8 +365,10 @@ export function useScrollAtEnd({ axis = "y" }: { axis?: "x" | "y" }) {
   const [atEnd, setAtEnd] = useState(false);
 
   useEffect(() => {
+    const { current: container } = scroll.container;
+
     const handleScroll = () => {
-      if (!scroll.container.current) {
+      if (!container) {
         return;
       }
 
@@ -368,7 +379,7 @@ export function useScrollAtEnd({ axis = "y" }: { axis?: "x" | "y" }) {
         scrollWidth,
         clientHeight,
         clientWidth,
-      } = scroll.container.current;
+      } = container;
 
       if (axis === "y") {
         setAtEnd(scrollHeight - scrollTop - clientHeight < 1);
@@ -377,10 +388,10 @@ export function useScrollAtEnd({ axis = "y" }: { axis?: "x" | "y" }) {
       }
     };
 
-    scroll.container.current?.addEventListener("scroll", handleScroll);
+    container?.addEventListener("scroll", handleScroll);
 
     return () => {
-      scroll.container.current?.removeEventListener("scroll", handleScroll);
+      container?.removeEventListener("scroll", handleScroll);
     };
   });
 

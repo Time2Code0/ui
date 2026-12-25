@@ -27,6 +27,7 @@ const items = [
 
 export function Particle() {
   const id = useId();
+
   return (
     <Combobox items={items}>
       <div className="flex flex-col items-start gap-2">
@@ -34,13 +35,13 @@ export function Particle() {
         <ComboboxInput
           aria-label="Select an item"
           id={id}
-          placeholder="Select an item..."
+          placeholder="Select an item…"
         />
       </div>
       <ComboboxPopup>
         <ComboboxEmpty>No results found.</ComboboxEmpty>
         <ComboboxList>
-          {(item) => (
+          {(item: (typeof items)[number]) => (
             <ComboboxItem key={item.value} value={item}>
               {item.label}
             </ComboboxItem>

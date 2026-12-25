@@ -33,7 +33,7 @@ function FadeIn({
 
   return (
     <motion.div
-      animate={typeof animate === "boolean" ? animate && "show" : animate}
+      animate={animate === true ? "show" : animate}
       initial="hidden"
       variants={variants}
       {...props}
@@ -91,7 +91,7 @@ function From({
       )}
     >
       <motion.div
-        animate={typeof animate === "boolean" ? animate && "show" : animate}
+        animate={animate === true ? "show" : animate}
         initial="hidden"
         onAnimationComplete={() => {
           setAnimationCompleted(true);
@@ -144,7 +144,7 @@ function Box({
     <div className={cn("relative overflow-hidden", containerClassName)}>
       {children}
       <motion.div
-        animate={typeof animate === "boolean" ? animate && "show" : animate}
+        animate={animate === true ? "show" : animate}
         className={cn(
           "absolute inset-0",
           { "bg-primary": !animationCompleted },
@@ -176,6 +176,7 @@ function Text({
 }: TextProps) {
   const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
   const occurrences = new Map<string, number>();
+
   const letters = Array.from(segmenter.segment(text), (s) => s.segment).map(
     (segment) => {
       const letter = segment === " " ? "\u00A0" : segment;
@@ -193,7 +194,7 @@ function Text({
     <motion.span {...props}>
       {letters.map(({ key, letter }, index) => (
         <motion.span
-          animate={typeof animate === "boolean" ? animate && "show" : animate}
+          animate={animate === true ? "show" : animate}
           className="inline-flex"
           initial="hidden"
           key={key}

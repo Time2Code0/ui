@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 
 import { useChartStable, useYScale } from "../chart-core/chart-context";
 import { StaticSeriesPointMarker } from "../chart-series-markers/series-point-marker";
+import { isNumber } from "../chart-utils/type-guards";
 
 export interface LineSeriesTerminalMarkerProps {
   /** Series to anchor */
@@ -24,7 +25,7 @@ export interface LineSeriesTerminalMarkerProps {
   yAxisId?: string | number;
 }
 
-function isTerminalMarkerPhaseVisible(phase: string): boolean {
+function isTerminalMarkerPhaseVisible(phase: string) {
   return phase === "ready" || phase === "exitingReady";
 }
 
@@ -40,17 +41,22 @@ export function LineSeriesTerminalMarker({
 }: LineSeriesTerminalMarkerProps) {
   const { data, xScale, xAccessor, chartPhase, revealEpoch, enterTransition } =
     useChartStable();
+
   const yScale = useYScale(yAxisId);
 
   const point = useMemo(() => {
     const lastRow = data.at(-1);
+
     if (!lastRow) {
       return null;
     }
+
     const value = lastRow[dataKey];
-    if (typeof value !== "number") {
+
+    if (!isNumber(value)) {
       return null;
     }
+
     return {
       cx: xScale(xAccessor(lastRow)) ?? 0,
       cy: yScale(value) ?? 0,
@@ -58,10 +64,11 @@ export function LineSeriesTerminalMarker({
   }, [data, dataKey, xAccessor, xScale, yScale]);
 
   const visible = isTerminalMarkerPhaseVisible(chartPhase);
-  const fadeTransition =
-    enterTransition && typeof enterTransition === "object"
-      ? enterTransition
-      : { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const };
+
+  const fadeTransition = enterTransition ?? {
+    duration: 0.28,
+    ease: [0.22, 1, 0.36, 1] as const,
+  };
 
   if (!point) {
     return null;
@@ -73,10 +80,10 @@ export function LineSeriesTerminalMarker({
         opacity: visible ? 1 : 0,
         scale: visible ? 1 : 0.55,
       }}
+      className="[transform-box:fill-box]"
       initial={{ opacity: 0, scale: 0.55 }}
       key={revealEpoch ?? 0}
       style={{
-        transformBox: "fill-box" as const,
         transformOrigin: `${point.cx}px ${point.cy}px`,
       }}
       transition={fadeTransition}
@@ -96,6 +103,4 @@ export function LineSeriesTerminalMarker({
 
 LineSeriesTerminalMarker.displayName = "LineSeriesTerminalMarker";
 
-(
-  LineSeriesTerminalMarker as unknown as Record<string, boolean>
-).__isPostOverlay = true;
+LineSeriesTerminalMarker.__isPostOverlay = true;

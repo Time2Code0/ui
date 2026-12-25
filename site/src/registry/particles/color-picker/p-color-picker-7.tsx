@@ -20,8 +20,6 @@ export function Particle() {
       value={value}
     >
       <ColorPickerPanel className="w-60 items-center">
-        {/* Children fill the square inside the ring, so the area there
-            makes the ring-and-square picker. */}
         <ColorPickerWheel>
           <ColorPickerArea className="size-full" />
         </ColorPickerWheel>

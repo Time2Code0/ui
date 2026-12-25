@@ -3,13 +3,16 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  createFixture,
+  nextAppFiles,
+} from "../../test/helpers/project.fixture";
+import {
   getWorkspaceTargets,
   isMonorepoRoot,
   parsePnpmWorkspacePackages,
-} from "../src/utils/monorepo";
-import { createFixture, nextAppFiles } from "./helpers/fixtures";
+} from "./monorepo";
 
-describe("parsePnpmWorkspacePackages", () => {
+describe(parsePnpmWorkspacePackages, () => {
   it("reads the package globs and ignores other keys", () => {
     const content = `packages:
   - "apps/*"
@@ -20,7 +23,7 @@ ignoredBuiltDependencies:
   - sharp
 `;
 
-    expect(parsePnpmWorkspacePackages(content)).toEqual([
+    expect(parsePnpmWorkspacePackages(content)).toStrictEqual([
       "apps/*",
       "packages/*",
       "site",
@@ -28,18 +31,19 @@ ignoredBuiltDependencies:
   });
 });
 
-describe("isMonorepoRoot", () => {
+describe(isMonorepoRoot, () => {
   it("is true for pnpm and npm workspaces", async () => {
     const pnpm = await createFixture({
       "package.json": {},
       "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
     });
+
     const npm = await createFixture({
       "package.json": { workspaces: ["apps/*"] },
     });
 
-    expect(await isMonorepoRoot(pnpm)).toBe(true);
-    expect(await isMonorepoRoot(npm)).toBe(true);
+    await expect(isMonorepoRoot(pnpm)).resolves.toBeTruthy();
+    await expect(isMonorepoRoot(npm)).resolves.toBeTruthy();
   });
 
   it("is false for a standalone app with a pnpm-workspace.yaml", async () => {
@@ -49,11 +53,11 @@ describe("isMonorepoRoot", () => {
       })
     );
 
-    expect(await isMonorepoRoot(cwd)).toBe(false);
+    await expect(isMonorepoRoot(cwd)).resolves.toBeFalsy();
   });
 });
 
-describe("getWorkspaceTargets", () => {
+describe(getWorkspaceTargets, () => {
   it("lists apps and React packages", async () => {
     const cwd = await createFixture({
       "apps/docs/package.json": { name: "docs" },
@@ -66,7 +70,7 @@ describe("getWorkspaceTargets", () => {
       "pnpm-workspace.yaml": "packages:\n  - apps/*\n  - packages/*\n",
     });
 
-    expect(await getWorkspaceTargets(cwd)).toEqual([
+    await expect(getWorkspaceTargets(cwd)).resolves.toStrictEqual([
       { name: "apps/docs", path: path.join(cwd, "apps/docs") },
       { name: "apps/web", path: path.join(cwd, "apps/web") },
       { name: "packages/ui", path: path.join(cwd, "packages/ui") },

@@ -1,6 +1,7 @@
 "use client";
 
 import { PatternLines } from "@/registry/charts/chart-patterns/visx-pattern";
+import { isNumber } from "@/registry/charts/chart-utils/type-guards";
 import { SankeyChart } from "@/registry/charts/sankey-chart/sankey-chart";
 import { SankeyLink } from "@/registry/charts/sankey-chart/sankey-link";
 import { SankeyNode } from "@/registry/charts/sankey-chart/sankey-node";
@@ -61,19 +62,22 @@ const analyticsData = {
 };
 
 function getOutcomePattern(link: { target: number | { name?: string } }) {
-  const target =
-    typeof link.target === "number"
-      ? analyticsData.nodes[link.target]
-      : link.target;
+  const target = isNumber(link.target)
+    ? analyticsData.nodes[link.target]
+    : link.target;
+
   if (target?.name === "Converted") {
     return "converted";
   }
+
   if (target?.name === "Engaged") {
     return "engaged";
   }
+
   if (target?.name === "Bounced") {
     return "bounced";
   }
+
   return null;
 }
 

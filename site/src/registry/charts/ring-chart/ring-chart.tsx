@@ -1,12 +1,12 @@
 "use client";
 
 import type { Transition } from "motion/react";
+import type { ReactNode } from "react";
+import type { RingContextValue, RingData } from "./ring-context";
 
 import {
-  Children,
   isValidElement,
   memo,
-  type ReactNode,
   useCallback,
   useMemo,
   useRef,
@@ -16,15 +16,10 @@ import {
 import { cn } from "cn";
 
 import { arcPath } from "../chart-utils/arc-path";
+import { getChartChildName, toChildList } from "../chart-utils/chart-children";
 import { ParentSize } from "../chart-utils/parent-size";
 import { useRevealReplay } from "../chart-utils/use-reveal-replay";
-import {
-  defaultRingColors,
-  type RingContextValue,
-  type RingData,
-  RingProvider,
-  ringCssVars,
-} from "./ring-context";
+import { defaultRingColors, ringCssVars, RingProvider } from "./ring-context";
 
 export interface RingChartProps {
   /** Animation duration in milliseconds. @default 1100 */
@@ -43,12 +38,6 @@ export interface RingChartProps {
   enterStaggerScale?: number;
   /** Framer Motion transition for ring enter animation */
   enterTransition?: Transition;
-  /**
-   * High-frequency geometry updates (e.g. studio NumberField scrub).
-   * Uses plain SVG paths instead of Motion `d` morphing.
-
-   * @internal
-   */
   geometryScrubbing?: boolean;
   /** Controlled hover state - index of hovered ring */
   hoveredIndex?: number | null;
@@ -82,276 +71,18 @@ interface RingChartInnerProps {
   width: number;
 }
 
-function isRing(child: ReactNode): boolean {
-  return (
-    isValidElement(child) &&
-    typeof child.type === "function" &&
-    ((child.type as { displayName?: string }).displayName === "Ring" ||
-      (child.type as { name?: string }).name === "Ring")
-  );
+function isRing(child: ReactNode) {
+  return isValidElement(child) && getChartChildName(child) === "Ring";
 }
 
-// Helper to check if a child is a RingCenter component
-function isRingCenter(child: ReactNode): boolean {
-  return (
-    isValidElement(child) &&
-    typeof child.type === "function" &&
-    ((child.type as { displayName?: string }).displayName === "RingCenter" ||
-      child.type.name === "RingCenter")
-  );
+function isRingCenter(child: ReactNode) {
+  return isValidElement(child) && getChartChildName(child) === "RingCenter";
 }
-
-function RingChartInner(props: RingChartInnerProps) {
-  const size = Math.min(props.width, props.height);
-
-  if (size < 10) {
-    return null;
-  }
-
-  return <RingChartCore {...props} />;
-}
-
-interface ScrubRingLayer {
-  bgPath: string;
-  color: string;
-  progressPath: string;
-}
-
-const RingChartCore = memo(function RingChartCore({
-  width,
-  height,
-  data,
-  strokeWidth: strokeWidthProp,
-  ringGap: ringGapProp,
-  baseInnerRadius: baseInnerRadiusProp,
-  children,
-  containerRef,
-  hoveredIndexProp,
-  onHoverChange,
-  startAngle,
-  endAngle,
-  enterTransition,
-  enterStaggerScale,
-  geometryScrubbing,
-}: RingChartInnerProps) {
-  const [internalHoveredIndex, setInternalHoveredIndex] = useState<
-    number | null
-  >(null);
-  const [animationKey] = useState(0);
-  const { isLoaded } = useRevealReplay({
-    delayMs: 100,
-    hold: geometryScrubbing,
-    replayKey: [enterTransition, enterStaggerScale, geometryScrubbing],
-  });
-
-  // Use controlled or uncontrolled hover state
-  const isControlled = hoveredIndexProp !== undefined;
-  const hoveredIndex = isControlled ? hoveredIndexProp : internalHoveredIndex;
-  const setHoveredIndex = useCallback(
-    (index: number | null) => {
-      if (isControlled) {
-        onHoverChange?.(index);
-      } else {
-        setInternalHoveredIndex(index);
-      }
-    },
-    [isControlled, onHoverChange]
-  );
-
-  // Use the smaller dimension to ensure the chart fits
-  const size = Math.min(width, height);
-  const center = size / 2;
-
-  // Calculate scaled dimensions to fit within the available space
-  // The outermost ring needs to fit within the chart with some padding
-  const ringCount = data.length;
-  const padding = 8; // Padding from edge
-  const availableRadius = center - padding;
-
-  // Calculate the "design" outer radius (what we'd need at 1:1 scale)
-  const designOuterRadius =
-    baseInnerRadiusProp +
-    (ringCount - 1) * (strokeWidthProp + ringGapProp) +
-    strokeWidthProp;
-
-  // Scale factor to fit within available space
-  const scale = Math.min(1, availableRadius / designOuterRadius);
-
-  // Apply scaling to all dimensions
-  const strokeWidth = strokeWidthProp * scale;
-  const ringGap = ringGapProp * scale;
-  const baseInnerRadius = baseInnerRadiusProp * scale;
-
-  // Calculate total value
-  const totalValue = useMemo(
-    () => data.reduce((sum, d) => sum + d.value, 0),
-    [data]
-  );
-
-  // Get color for a ring index
-  const getColor = useCallback(
-    (index: number) => {
-      const item = data[index];
-      if (item?.color) {
-        return item.color;
-      }
-      return defaultRingColors[index % defaultRingColors.length] as string;
-    },
-    [data]
-  );
-
-  // Get ring radii for an index
-  const getRingRadii = useCallback(
-    (index: number) => {
-      const innerRadius = baseInnerRadius + index * (strokeWidth + ringGap);
-      const outerRadius = innerRadius + strokeWidth;
-      return { innerRadius, outerRadius };
-    },
-    [baseInnerRadius, strokeWidth, ringGap]
-  );
-
-  const arcRange = endAngle - startAngle;
-  const scrubRingLayers = useMemo((): readonly ScrubRingLayer[] | null => {
-    if (!geometryScrubbing) {
-      return null;
-    }
-    return data.map((ringData, index) => {
-      const { innerRadius, outerRadius } = getRingRadii(index);
-      const cornerRadius = (outerRadius - innerRadius) / 2;
-      const progress = ringData.value / ringData.maxValue;
-      const progressEndAngle = startAngle + arcRange * progress;
-      return {
-        bgPath: arcPath(
-          innerRadius,
-          outerRadius,
-          startAngle,
-          endAngle,
-          cornerRadius
-        ),
-        color: getColor(index),
-        progressPath:
-          progressEndAngle <= startAngle + 0.01
-            ? ""
-            : arcPath(
-                innerRadius,
-                outerRadius,
-                startAngle,
-                progressEndAngle,
-                cornerRadius
-              ),
-      };
-    });
-  }, [
-    geometryScrubbing,
-    data,
-    getRingRadii,
-    getColor,
-    startAngle,
-    endAngle,
-    arcRange,
-  ]);
-
-  const effectiveIsLoaded = geometryScrubbing || isLoaded;
-
-  // Separate SVG children (rings) from HTML children (RingCenter)
-  // This avoids Safari's foreignObject positioning bugs (WebKit #23113)
-  const { svgChildren, centerChildren } = useMemo(() => {
-    const svgNodes: ReactNode[] = [];
-    const centerNodes: ReactNode[] = [];
-
-    Children.forEach(children, (child) => {
-      if (isRingCenter(child)) {
-        centerNodes.push(child);
-      } else if (geometryScrubbing && isRing(child)) {
-      } else {
-        svgNodes.push(child);
-      }
-    });
-
-    return { centerChildren: centerNodes, svgChildren: svgNodes };
-  }, [children, geometryScrubbing]);
-
-  const contextValue: RingContextValue = {
-    animationKey,
-    baseInnerRadius,
-    center,
-    containerRef,
-    data,
-    endAngle,
-    enterStaggerScale,
-    enterTransition,
-    geometryScrubbing,
-    getColor,
-    getRingRadii,
-    hoveredIndex,
-    isLoaded: effectiveIsLoaded,
-    ringGap,
-    setHoveredIndex,
-    size,
-    startAngle,
-    strokeWidth,
-    totalValue,
-  };
-
-  // Use CSS Grid stacking to layer SVG and HTML content
-  // This avoids Safari's foreignObject rendering bugs where HTML content
-  // inside SVG foreignObject renders at wrong positions when it has a RenderLayer
-  return (
-    <RingProvider value={contextValue}>
-      <div
-        className="grid"
-        style={{
-          gridTemplateColumns: "1fr",
-          gridTemplateRows: "1fr",
-          height: size,
-          width: size,
-        }}
-      >
-        {/* SVG layer with rings */}
-        <svg
-          aria-hidden="true"
-          height={size}
-          style={{
-            // No `paint` containment: it clips hover glow at the svg box.
-            contain: "layout style",
-            gridArea: "1 / 1",
-            overflow: "visible",
-          }}
-          width={size}
-        >
-          <g transform={`translate(${center}, ${center})`}>
-            {scrubRingLayers
-              ? scrubRingLayers.map((layer, index) => (
-                  <g key={data[index]?.label ?? index}>
-                    <path d={layer.bgPath} fill={ringCssVars.ringBackground} />
-                    {layer.progressPath ? (
-                      <path d={layer.progressPath} fill={layer.color} />
-                    ) : null}
-                  </g>
-                ))
-              : null}
-            {svgChildren}
-          </g>
-        </svg>
-
-        {/* HTML layer with center content - stacked on top via grid */}
-        {centerChildren.length > 0 && (
-          <div
-            className="pointer-events-none flex items-center justify-center"
-            style={{ gridArea: "1 / 1" }}
-          >
-            {centerChildren}
-          </div>
-        )}
-      </div>
-    </RingProvider>
-  );
-}, ringChartCorePropsEqual);
 
 function ringChartCorePropsEqual(
   prev: RingChartInnerProps,
   next: RingChartInnerProps
-): boolean {
+) {
   return (
     prev.width === next.width &&
     prev.height === next.height &&
@@ -370,6 +101,244 @@ function ringChartCorePropsEqual(
   );
 }
 
+const RingChartCore = memo(
+  ({
+    width,
+    height,
+    data,
+    strokeWidth: strokeWidthProp,
+    ringGap: ringGapProp,
+    baseInnerRadius: baseInnerRadiusProp,
+    children,
+    containerRef,
+    hoveredIndexProp,
+    onHoverChange,
+    startAngle,
+    endAngle,
+    enterTransition,
+    enterStaggerScale,
+    geometryScrubbing,
+  }: RingChartInnerProps) => {
+    const [internalHoveredIndex, setInternalHoveredIndex] = useState<
+      number | null
+    >(null);
+
+    const { isLoaded } = useRevealReplay({
+      delayMs: 100,
+      hold: geometryScrubbing,
+      replayKey: [enterTransition, enterStaggerScale, geometryScrubbing],
+    });
+
+    const isControlled = hoveredIndexProp !== undefined;
+    const hoveredIndex = isControlled ? hoveredIndexProp : internalHoveredIndex;
+
+    const setHoveredIndex = useCallback(
+      (index: number | null) => {
+        if (isControlled) {
+          onHoverChange?.(index);
+        } else {
+          setInternalHoveredIndex(index);
+        }
+      },
+      [isControlled, onHoverChange]
+    );
+
+    const size = Math.min(width, height);
+    const center = size / 2;
+
+    const ringCount = data.length;
+    const padding = 8;
+    const availableRadius = center - padding;
+
+    const designOuterRadius =
+      baseInnerRadiusProp +
+      (ringCount - 1) * (strokeWidthProp + ringGapProp) +
+      strokeWidthProp;
+
+    const scale = Math.min(1, availableRadius / designOuterRadius);
+
+    const strokeWidth = strokeWidthProp * scale;
+    const ringGap = ringGapProp * scale;
+    const baseInnerRadius = baseInnerRadiusProp * scale;
+
+    const totalValue = useMemo(
+      () => data.reduce((sum, d) => sum + d.value, 0),
+      [data]
+    );
+
+    const getColor = useCallback(
+      (index: number) => {
+        const item = data[index];
+
+        if (item?.color !== undefined && item.color !== "") {
+          return item.color;
+        }
+
+        return (
+          defaultRingColors[index % defaultRingColors.length] ??
+          defaultRingColors[0]
+        );
+      },
+      [data]
+    );
+
+    const getRingRadii = useCallback(
+      (index: number) => {
+        const innerRadius = baseInnerRadius + index * (strokeWidth + ringGap);
+        const outerRadius = innerRadius + strokeWidth;
+
+        return { innerRadius, outerRadius };
+      },
+      [baseInnerRadius, strokeWidth, ringGap]
+    );
+
+    const arcRange = endAngle - startAngle;
+
+    const scrubRingLayers = useMemo(() => {
+      if (!geometryScrubbing) {
+        return null;
+      }
+
+      return data.map((ringData, index) => {
+        const { innerRadius, outerRadius } = getRingRadii(index);
+        const cornerRadius = (outerRadius - innerRadius) / 2;
+        const progress = ringData.value / ringData.maxValue;
+        const progressEndAngle = startAngle + arcRange * progress;
+
+        return {
+          bgPath: arcPath(
+            innerRadius,
+            outerRadius,
+            startAngle,
+            endAngle,
+            cornerRadius
+          ),
+          color: getColor(index),
+          progressPath:
+            progressEndAngle <= startAngle + 0.01
+              ? ""
+              : arcPath(
+                  innerRadius,
+                  outerRadius,
+                  startAngle,
+                  progressEndAngle,
+                  cornerRadius
+                ),
+        };
+      });
+    }, [
+      geometryScrubbing,
+      data,
+      getRingRadii,
+      getColor,
+      startAngle,
+      endAngle,
+      arcRange,
+    ]);
+
+    const effectiveIsLoaded = geometryScrubbing || isLoaded;
+
+    const { svgChildren, centerChildren } = useMemo(() => {
+      const svgNodes: ReactNode[] = [];
+      const centerNodes: ReactNode[] = [];
+
+      for (const child of toChildList(children)) {
+        if (isRingCenter(child)) {
+          centerNodes.push(child);
+        } else if (!(geometryScrubbing && isRing(child))) {
+          svgNodes.push(child);
+        }
+      }
+
+      return { centerChildren: centerNodes, svgChildren: svgNodes };
+    }, [children, geometryScrubbing]);
+
+    const contextValue: RingContextValue = {
+      animationKey: 0,
+      baseInnerRadius,
+      center,
+      containerRef,
+      data,
+      endAngle,
+      enterStaggerScale,
+      enterTransition,
+      geometryScrubbing,
+      getColor,
+      getRingRadii,
+      hoveredIndex,
+      isLoaded: effectiveIsLoaded,
+      ringGap,
+      setHoveredIndex,
+      size,
+      startAngle,
+      strokeWidth,
+      totalValue,
+    };
+
+    // WARNING: stack HTML over the SVG with grid; Safari misplaces positioned content inside `foreignObject`.
+    const sizeStyle: React.CSSProperties &
+      Record<`--${string}`, string | number> = {
+      "--chart-height": `${size}px`,
+      "--chart-width": `${size}px`,
+    };
+
+    return (
+      <RingProvider value={contextValue}>
+        <div
+          className="grid h-(--chart-height) w-(--chart-width) grid-cols-[1fr] grid-rows-[1fr]"
+          style={sizeStyle}
+        >
+          <svg
+            aria-hidden="true"
+            height={size}
+            className="col-start-1 row-start-1 overflow-visible contain-layout contain-style"
+            width={size}
+          >
+            <g transform={`translate(${center}, ${center})`}>
+              {scrubRingLayers
+                ? scrubRingLayers.map((layer, index) => (
+                    <g key={data[index]?.label ?? index}>
+                      <path
+                        d={layer.bgPath}
+                        fill={ringCssVars.ringBackground}
+                      />
+                      {layer.progressPath ? (
+                        <path d={layer.progressPath} fill={layer.color} />
+                      ) : null}
+                    </g>
+                  ))
+                : null}
+              {svgChildren}
+            </g>
+          </svg>
+
+          {centerChildren.length > 0 && (
+            <div className="pointer-events-none col-start-1 row-start-1 flex items-center justify-center">
+              {centerChildren}
+            </div>
+          )}
+        </div>
+      </RingProvider>
+    );
+  },
+  ringChartCorePropsEqual
+);
+
+RingChartCore.displayName = "RingChartCore";
+
+function RingChartInner(props: RingChartInnerProps) {
+  const size = Math.min(props.width, props.height);
+
+  if (size < 10) {
+    return null;
+  }
+
+  return <RingChartCore {...props} />;
+}
+
+const DEFAULT_START_ANGLE = -Math.PI / 2;
+const DEFAULT_END_ANGLE = (3 * Math.PI) / 2;
+
 export function RingChart({
   data,
   size: fixedSize,
@@ -379,8 +348,8 @@ export function RingChart({
   className = "",
   hoveredIndex,
   onHoverChange,
-  startAngle = -Math.PI / 2,
-  endAngle = (3 * Math.PI) / 2,
+  startAngle = DEFAULT_START_ANGLE,
+  endAngle = DEFAULT_END_ANGLE,
   enterTransition,
   enterStaggerScale = 1,
   geometryScrubbing = false,
@@ -388,13 +357,21 @@ export function RingChart({
 }: RingChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // If fixed size is provided, use it directly
-  if (fixedSize) {
+  if (fixedSize !== undefined && fixedSize !== 0) {
+    const sizeStyle2: React.CSSProperties &
+      Record<`--${string}`, string | number> = {
+      "--chart-height": `${fixedSize}px`,
+      "--chart-width": `${fixedSize}px`,
+    };
+
     return (
       <div
-        className={cn("relative flex items-center justify-center", className)}
+        className={cn(
+          "relative flex h-(--chart-height) w-(--chart-width) items-center justify-center",
+          className
+        )}
         ref={containerRef}
-        style={{ height: fixedSize, width: fixedSize }}
+        style={sizeStyle2}
       >
         <RingChartInner
           baseInnerRadius={baseInnerRadius}
@@ -418,7 +395,6 @@ export function RingChart({
     );
   }
 
-  // Otherwise use ParentSize for responsive sizing
   return (
     <div
       className={cn("relative aspect-square w-full", className)}

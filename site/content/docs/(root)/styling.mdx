@@ -42,9 +42,9 @@ Each status color comes in four tokens:
 | `destructive`, `info`, `success`, `warning` | Solid fills and icons |
 | `*-foreground` | Text on a tinted surface, such as alert and badge text |
 | `*-background` | Tinted surfaces, such as alerts and destructive menu items |
-| `*-subtel` | Stronger tints, such as badges, alert frames and the focus ring of invalid fields |
+| `*-subtle` | Stronger tints, such as badges, alert frames and the focus ring of invalid fields |
 
-For example, a destructive badge uses `bg-destructive-subtel text-destructive-foreground`.
+For example, a destructive badge uses `bg-destructive-subtle text-destructive-foreground`.
 
 ### Charts
 
@@ -76,22 +76,22 @@ New projects created with `npx time2code create` already include the tokens. In 
   --color-destructive: oklch(0.58 0.22 25);
   --color-destructive-foreground: oklch(0.48 0.18 25);
   --color-destructive-background: oklch(0.96 0.018 25);
-  --color-destructive-subtel: oklch(0.91 0.042 25);
+  --color-destructive-subtle: oklch(0.91 0.042 25);
 
   --color-info: oklch(0.58 0.16 250);
   --color-info-foreground: oklch(0.48 0.13 250);
   --color-info-background: oklch(0.96 0.018 250);
-  --color-info-subtel: oklch(0.91 0.04 250);
+  --color-info-subtle: oklch(0.91 0.04 250);
 
   --color-success: oklch(0.58 0.16 145);
   --color-success-foreground: oklch(0.48 0.13 145);
   --color-success-background: oklch(0.96 0.028 145);
-  --color-success-subtel: oklch(0.91 0.06 145);
+  --color-success-subtle: oklch(0.91 0.06 145);
 
   --color-warning: oklch(0.58 0.12 75);
   --color-warning-foreground: oklch(0.48 0.09 75);
   --color-warning-background: oklch(0.96 0.03 75);
-  --color-warning-subtel: oklch(0.91 0.065 75);
+  --color-warning-subtle: oklch(0.91 0.065 75);
 }
 
 .dark {
@@ -106,22 +106,22 @@ New projects created with `npx time2code create` already include the tokens. In 
   --color-destructive: oklch(0.58 0.22 25);
   --color-destructive-foreground: oklch(0.7 0.19 25);
   --color-destructive-background: oklch(0.23 0.045 25);
-  --color-destructive-subtel: oklch(0.32 0.085 25);
+  --color-destructive-subtle: oklch(0.32 0.085 25);
 
   --color-info: oklch(0.58 0.16 250);
   --color-info-foreground: oklch(0.78 0.115 250);
   --color-info-background: oklch(0.23 0.04 250);
-  --color-info-subtel: oklch(0.32 0.075 250);
+  --color-info-subtle: oklch(0.32 0.075 250);
 
   --color-success: oklch(0.58 0.16 145);
   --color-success-foreground: oklch(0.78 0.115 145);
   --color-success-background: oklch(0.23 0.04 145);
-  --color-success-subtel: oklch(0.32 0.075 145);
+  --color-success-subtle: oklch(0.32 0.075 145);
 
   --color-warning: oklch(0.58 0.12 75);
   --color-warning-foreground: oklch(0.78 0.105 75);
   --color-warning-background: oklch(0.23 0.035 75);
-  --color-warning-subtel: oklch(0.32 0.06 75);
+  --color-warning-subtle: oklch(0.32 0.06 75);
 }
 
 @theme inline {
@@ -151,7 +151,7 @@ The `@layer base` block sets the default border color and a thin scrollbar that 
 
 ## Customizing Colors
 
-To change a color, edit its value in both the `@theme` block and the `.dark` block. Keep the lightness relationships between tokens, so that `foreground-muted` stays readable on `background` and the `*-subtel` tints stay visible next to their `*-background` tints.
+To change a color, edit its value in both the `@theme` block and the `.dark` block. Keep the lightness relationships between tokens, so that `foreground-muted` stays readable on `background` and the `*-subtle` tints stay visible next to their `*-background` tints.
 
 To try palettes on this site, open the palette menu in the header, shown as colored dots next to the theme toggle. **Edit** changes the base and chart colors, and **Export** shows the CSS to paste into your stylesheet. It contains only the base and chart tokens, so your status colors stay as they are.
 
@@ -205,14 +205,14 @@ Apply the font variables to `<html>` and the `font-sans` class to `<body>`, so b
 
 If you've used shadcn/ui, these are the equivalents of its tokens:
 
-| shadcn/ui | time2code/ui |
-| --- | --- |
-| `bg-card`, `bg-popover` | `bg-background` |
-| `bg-muted` | `bg-background-muted` |
-| `text-muted-foreground` | `text-foreground-muted` |
+| shadcn/ui                               | time2code/ui                       |
+| --------------------------------------- | ---------------------------------- |
+| `bg-card`, `bg-popover`                 | `bg-background`                    |
+| `bg-muted`                              | `bg-background-muted`              |
+| `text-muted-foreground`                 | `text-foreground-muted`            |
 | `bg-primary`, `text-primary-foreground` | `bg-foreground`, `text-background` |
-| `border-border`, `border-input` | `border-foreground/10` |
-| `ring-ring` | `ring-foreground` |
-| `var(--foreground)` | `var(--color-foreground)` |
+| `border-border`, `border-input`         | `border-foreground/10`             |
+| `ring-ring`                             | `ring-foreground`                  |
+| `var(--foreground)`                     | `var(--color-foreground)`          |
 
 shadcn/ui's `primary` is the dark, neutral color of default buttons. In time2code/ui, that role is `foreground`, and `primary` is free for your brand color.

@@ -1,26 +1,22 @@
 "use client";
 
 import type { SankeyLink, SankeyNode } from "d3-sankey";
+import type { TooltipRow } from "../chart-tooltip/tooltip-content";
+import type { SankeyLinkDatum, SankeyNodeDatum } from "./sankey-context";
 
 import { TooltipBox } from "../chart-tooltip/tooltip-box";
-import {
-  TooltipContent,
-  type TooltipRow,
-} from "../chart-tooltip/tooltip-content";
+import { TooltipContent } from "../chart-tooltip/tooltip-content";
 import { intFmt } from "../chart-utils/formatters";
-import {
-  type SankeyLinkDatum,
-  type SankeyNodeDatum,
-  useSankey,
-} from "./sankey-context";
+import { isNumber } from "../chart-utils/type-guards";
+import { useSankey } from "./sankey-context";
 
-// Helper to get node name from link source/target
 type NodeOrIndex = SankeyNode<SankeyNodeDatum, SankeyLinkDatum> | number;
 
-function getNodeName(nodeOrIndex: NodeOrIndex, fallbackIndex: number): string {
-  if (typeof nodeOrIndex === "number") {
+function getNodeName(nodeOrIndex: NodeOrIndex, fallbackIndex: number) {
+  if (isNumber(nodeOrIndex)) {
     return `Node ${nodeOrIndex}`;
   }
+
   return nodeOrIndex.name ?? `Node ${fallbackIndex}`;
 }
 
@@ -45,6 +41,63 @@ export interface SankeyTooltipProps {
   panelStyle?: React.CSSProperties;
 }
 
+type SankeyChart = ReturnType<typeof useSankey>;
+
+function resolveTooltipPosition(
+  tooltipData: SankeyChart["tooltipData"],
+  mousePos: SankeyChart["mousePos"],
+  margin: SankeyChart["margin"]
+) {
+  if (!tooltipData) {
+    return { x: 0, y: 0 };
+  }
+
+  return mousePos
+    ? { x: mousePos.x, y: mousePos.y }
+    : { x: tooltipData.x + margin.left, y: tooltipData.y + margin.top };
+}
+
+function SankeyNodeContent({
+  formatValue,
+  node,
+}: {
+  formatValue: (value: number) => string;
+  node: SankeyNode<SankeyNodeDatum, SankeyLinkDatum>;
+}) {
+  const rows: TooltipRow[] = [
+    {
+      color: "var(--color-chart-1)",
+      label: "Sessions",
+      value: formatValue(node.value ?? 0),
+    },
+  ];
+
+  return <TooltipContent rows={rows} title={node.name} />;
+}
+
+function SankeyLinkContent({
+  formatValue,
+  index,
+  link,
+}: {
+  formatValue: (value: number) => string;
+  index: number;
+  link: SankeyLink<SankeyNodeDatum, SankeyLinkDatum>;
+}) {
+  const sourceName = getNodeName(link.source, index);
+  const targetName = getNodeName(link.target, index);
+
+  const rows: TooltipRow[] = [
+    {
+      color: "var(--color-foreground-muted)",
+      label: "Flow",
+      value: formatValue(link.value),
+    },
+  ];
+
+  return <TooltipContent rows={rows} title={`${sourceName} → ${targetName}`} />;
+}
+
 export function SankeyTooltip({
   nodeContent,
   linkContent,
@@ -64,20 +117,14 @@ export function SankeyTooltip({
     mousePos,
   } = useSankey();
 
-  let x = 0;
-  let y = 0;
-  if (tooltipData) {
-    // Use mouse position if available, otherwise fallback to anchor point
-    x = mousePos ? mousePos.x : tooltipData.x + margin.left;
-    y = mousePos ? mousePos.y : tooltipData.y + margin.top;
-  }
-
+  const position = resolveTooltipPosition(tooltipData, mousePos, margin);
   let body: React.ReactNode = null;
 
   const node =
     tooltipData?.type === "node" && tooltipData.nodeIndex !== undefined
       ? nodes[tooltipData.nodeIndex]
       : undefined;
+
   const link =
     tooltipData?.type === "link" && tooltipData.linkIndex !== undefined
       ? links[tooltipData.linkIndex]
@@ -87,38 +134,18 @@ export function SankeyTooltip({
     body = nodeContent ? (
       nodeContent({ index: tooltipData.nodeIndex, node })
     ) : (
-      <TooltipContent
-        rows={[
-          {
-            color: "var(--color-chart-1)",
-            label: "Sessions",
-            value: formatValue(node.value ?? 0),
-          },
-        ]}
-        title={node.name}
-      />
+      <SankeyNodeContent formatValue={formatValue} node={node} />
     );
   } else if (link && tooltipData?.linkIndex !== undefined) {
     const index = tooltipData.linkIndex;
-    if (linkContent) {
-      body = linkContent({ index, link });
-    } else {
-      const sourceName = getNodeName(link.source as NodeOrIndex, index);
-      const targetName = getNodeName(link.target as NodeOrIndex, index);
-      const rows: TooltipRow[] = [
-        {
-          color: "var(--color-foreground-muted)",
-          label: "Flow",
-          value: formatValue(link.value),
-        },
-      ];
-      body = (
-        <TooltipContent rows={rows} title={`${sourceName} → ${targetName}`} />
-      );
-    }
+
+    body = linkContent ? (
+      linkContent({ index, link })
+    ) : (
+      <SankeyLinkContent formatValue={formatValue} index={index} link={link} />
+    );
   }
 
-  // Always mounted so the panel can fade out; `visible` drives presence.
   return (
     <TooltipBox
       className={className}
@@ -128,8 +155,7 @@ export function SankeyTooltip({
       exit={exit}
       panelStyle={panelStyle}
       visible={body !== null}
-      x={x}
-      y={y}
+      {...position}
     >
       {body}
     </TooltipBox>

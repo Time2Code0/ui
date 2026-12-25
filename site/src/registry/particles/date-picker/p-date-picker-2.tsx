@@ -12,6 +12,16 @@ import { Calendar } from "@/registry/ui/calendar";
 import { Icon } from "@/registry/ui/icon";
 import { Popover, PopoverPopup, PopoverTrigger } from "@/registry/ui/popover";
 
+function formatRange(range: DateRange | undefined) {
+  if (!range?.from) {
+    return "Pick a date range";
+  }
+
+  const start = format(range.from, "LLL dd, y");
+
+  return range.to ? `${start} - ${format(range.to, "LLL dd, y")}` : start;
+}
+
 export function Particle() {
   const [date, setDate] = useState<DateRange | undefined>();
 
@@ -21,18 +31,7 @@ export function Particle() {
         render={
           <Button className="w-full justify-start" variant="outline">
             <Icon aria-hidden="true" icon={CalendarIcon} />
-            {date?.from ? (
-              date.to ? (
-                <>
-                  {format(date.from, "LLL dd, y")} -{" "}
-                  {format(date.to, "LLL dd, y")}
-                </>
-              ) : (
-                format(date.from, "LLL dd, y")
-              )
-            ) : (
-              <span>Pick a date range</span>
-            )}
+            {formatRange(date)}
           </Button>
         }
       />

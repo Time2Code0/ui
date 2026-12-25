@@ -16,12 +16,12 @@ export function Table({
   variant = "default",
   render,
   ...props
-}: TableProps): React.ReactElement {
+}: TableProps) {
   const defaultProps = {
     children: (
       <table
         className={cn(
-          "w-full caption-bottom in-data-[variant=card]:border-separate in-data-[variant=card]:border-spacing-0 text-sm",
+          "w-full caption-bottom text-sm in-data-[variant=card]:border-separate in-data-[variant=card]:border-spacing-0",
           className
         )}
         data-slot="table"
@@ -43,7 +43,7 @@ export function Table({
 export function TableHeader({
   className,
   ...props
-}: React.ComponentProps<"thead">): React.ReactElement {
+}: React.ComponentProps<"thead">) {
   return (
     <thead
       className={cn("[&_tr]:border-b", className)}
@@ -56,7 +56,7 @@ export function TableHeader({
 export function TableBody({
   className,
   ...props
-}: React.ComponentProps<"tbody">): React.ReactElement {
+}: React.ComponentProps<"tbody">) {
   return (
     <tbody
       className={cn(
@@ -79,11 +79,11 @@ export function TableBody({
 export function TableFooter({
   className,
   ...props
-}: React.ComponentProps<"tfoot">): React.ReactElement {
+}: React.ComponentProps<"tfoot">) {
   return (
     <tfoot
       className={cn(
-        "border-t in-data-[variant=card]:border-none bg-transparent font-medium [&>tr]:last:border-b-0",
+        "border-t bg-transparent font-medium in-data-[variant=card]:border-none [&>tr]:last:border-b-0",
         "not-in-data-[variant=card]:bg-[color-mix(in_srgb,var(--color-background),var(--color-foreground)_2%)]",
         className
       )}
@@ -93,10 +93,7 @@ export function TableFooter({
   );
 }
 
-export function TableRow({
-  className,
-  ...props
-}: React.ComponentProps<"tr">): React.ReactElement {
+export function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return (
     <tr
       className={cn(
@@ -111,14 +108,11 @@ export function TableRow({
   );
 }
 
-export function TableHead({
-  className,
-  ...props
-}: React.ComponentProps<"th">): React.ReactElement {
+export function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
       className={cn(
-        "h-10 whitespace-nowrap px-2.5 text-left align-middle font-medium text-foreground-muted leading-none has-[[role=checkbox]]:w-px last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0",
+        "h-10 px-2.5 text-start align-middle leading-none font-medium whitespace-nowrap text-foreground-muted has-[[role=checkbox]]:w-px first:has-[[role=checkbox]]:pe-0 last:has-[[role=checkbox]]:ps-0",
         className
       )}
       data-slot="table-head"
@@ -127,14 +121,11 @@ export function TableHead({
   );
 }
 
-export function TableCell({
-  className,
-  ...props
-}: React.ComponentProps<"td">): React.ReactElement {
+export function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
       className={cn(
-        "whitespace-nowrap bg-clip-padding p-2.5 in-data-[slot=table-footer]:py-3.5 align-middle leading-none in-data-[variant=card]:first:ps-[calc(--spacing(2.5)-1px)] in-data-[variant=card]:last:pe-[calc(--spacing(2.5)-1px)] has-[[role=checkbox]]:w-px last:has-[[role=checkbox]]:ps-0 first:has-[[role=checkbox]]:pe-0",
+        "bg-clip-padding p-2.5 align-middle leading-none whitespace-nowrap in-data-[slot=table-footer]:py-3.5 in-data-[variant=card]:first:ps-[calc(--spacing(2.5)-1px)] in-data-[variant=card]:last:pe-[calc(--spacing(2.5)-1px)] has-[[role=checkbox]]:w-px first:has-[[role=checkbox]]:pe-0 last:has-[[role=checkbox]]:ps-0",
         className
       )}
       data-slot="table-cell"
@@ -146,11 +137,11 @@ export function TableCell({
 export function TableCaption({
   className,
   ...props
-}: React.ComponentProps<"caption">): React.ReactElement {
+}: React.ComponentProps<"caption">) {
   return (
     <caption
       className={cn(
-        "in-data-[variant=card]:my-4 mt-4 text-foreground-muted text-sm",
+        "mt-4 text-sm text-foreground-muted in-data-[variant=card]:my-4",
         className
       )}
       data-slot="table-caption"

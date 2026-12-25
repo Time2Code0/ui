@@ -10,7 +10,7 @@ import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
 
 const START = { day: 1, month: 9, year: 2026 };
 
-function dayDate(index: number): Date {
+function dayDate(index: number) {
   return new Date(START.year, START.month, START.day + index);
 }
 
@@ -22,7 +22,6 @@ const barDailyData = Array.from({ length: 21 }, (_, index) => ({
   ),
 }));
 
-/** Due date: Oct 15, 2026. */
 const PROJECT_DUE_DATE = dayDate(14);
 
 export function Particle() {

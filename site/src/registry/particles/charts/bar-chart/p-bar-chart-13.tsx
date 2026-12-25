@@ -18,12 +18,12 @@ const barStackedData = [
   { desktop: 5500, mobile: 3800, month: "Jun" },
 ];
 
-const barShapeTrackPatternColor =
+const barTrackPatternColor =
   "color-mix(in oklab, var(--color-foreground) 10%, transparent)";
 
-const barShapePatternColor = "var(--color-chart-5)";
+const barPatternColor = "var(--color-chart-5)";
 
-const barShapeGradientStops = [
+const barGradientStops = [
   { color: "var(--color-chart-1)", offset: 0 },
   { color: "var(--color-chart-2)", offset: 25 },
   { color: "var(--color-chart-3)", offset: 50 },
@@ -40,7 +40,7 @@ export function Particle() {
       xDataKey="month"
     >
       {renderPatternPreset("diagonal", "bar-shape-track-pattern", {
-        color: barShapeTrackPatternColor,
+        color: barTrackPatternColor,
       })}
       <BarColumnTrack
         fill="url(#bar-shape-track-pattern)"
@@ -50,7 +50,7 @@ export function Particle() {
         squareRadius={0.25}
       />
       {renderPatternPreset("diagonal", "bar-shape-desktop-pattern", {
-        color: barShapePatternColor,
+        color: barPatternColor,
       })}
       <BarSquares
         dataKey="desktop"
@@ -58,12 +58,12 @@ export function Particle() {
         groupGap={4}
         squareGap={3}
         squareRadius={0.25}
-        stroke={barShapePatternColor}
+        stroke={barPatternColor}
       />
       <BarSquares
         dataKey="mobile"
         fill="var(--color-chart-1)"
-        gradientStops={barShapeGradientStops}
+        gradientStops={barGradientStops}
         groupGap={4}
         squareGap={3}
         squareRadius={0.25}

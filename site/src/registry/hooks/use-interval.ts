@@ -10,19 +10,17 @@ import { useEffect, useRef } from "react";
 export function useInterval(callback: () => void, delay: number | null) {
   const savedCallback = useRef(callback);
 
-  // Remember the latest callback if it changes.
   useEffect(() => {
     savedCallback.current = callback;
   }, [callback]);
 
   useEffect(() => {
-    if (delay === null) {
-      return;
-    }
-
-    const interval = setInterval(() => {
-      savedCallback.current();
-    }, delay);
+    const interval =
+      delay === null
+        ? undefined
+        : setInterval(() => {
+            savedCallback.current();
+          }, delay);
 
     return () => {
       clearInterval(interval);

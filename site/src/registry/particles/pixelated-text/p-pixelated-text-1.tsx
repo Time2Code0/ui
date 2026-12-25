@@ -2,7 +2,7 @@ import { PixelatedText } from "@/registry/marketing/pixelated-text";
 
 export function Particle() {
   return (
-    <p className="font-black text-7xl tracking-tight">
+    <p className="text-7xl font-black tracking-tight">
       <PixelatedText>PIXEL</PixelatedText>
     </p>
   );

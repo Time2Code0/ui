@@ -15,13 +15,12 @@ interface SparklineGalleryPoint {
   value: number;
 }
 
-/** Deterministic wavy series so SSR and client render the same paths. */
 function sparklineGalleryData(
   seed: number,
   length = 24,
   base = 100,
   trend = 1.5
-): SparklineGalleryPoint[] {
+) {
   return Array.from({ length }, (_, i) => ({
     day: `Day ${i + 1}`,
     value: Math.round(
@@ -52,11 +51,12 @@ function GalleryShell({
 export function Particle() {
   const hover = useSparklineHover<SparklineGalleryPoint>();
   const shown = hover.datum ?? visitors.at(-1);
+
   return (
     <GalleryShell className="flex max-w-md flex-col gap-3">
       <div className="flex items-baseline justify-between">
-        <span className="text-foreground-muted text-xs">Visitors</span>
-        <span className="font-semibold text-lg tabular-nums">
+        <span className="text-xs text-foreground-muted">Visitors</span>
+        <span className="text-lg font-semibold tabular-nums">
           {shown?.value.toLocaleString("en")}
         </span>
       </div>

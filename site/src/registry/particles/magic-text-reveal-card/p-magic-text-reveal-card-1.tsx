@@ -7,7 +7,7 @@ export function Particle() {
       revealText="Here's the secret"
       text="Hover over me"
     >
-      <p className="text-foreground-muted text-sm">
+      <p className="text-sm text-pretty text-foreground-muted">
         Move your cursor across the card
       </p>
     </MagicTextRevealCard>

@@ -1,5 +1,7 @@
+import type { NextRequest } from "next/server";
+
 import { notFound } from "next/navigation";
-import { type NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 import { docsLlms } from "@/lib/llms";
 import { source } from "@/lib/source";

@@ -9,15 +9,14 @@ export function Particle() {
         max={35}
         min={5}
       />
-      <div
+      <ul
         aria-label="Storage size reference values"
-        className="mt-4 flex w-full items-center justify-between gap-1 font-medium text-foreground-muted text-xs"
-        role="group"
+        className="mt-4 flex w-full items-center justify-between gap-1 text-xs font-medium text-foreground-muted"
       >
-        <span>5 GB</span>
-        <span>20 GB</span>
-        <span>35 GB</span>
-      </div>
+        <li>5 GB</li>
+        <li>20 GB</li>
+        <li>35 GB</li>
+      </ul>
     </div>
   );
 }

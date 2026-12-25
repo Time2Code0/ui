@@ -24,22 +24,72 @@
   --color-destructive: oklch(0.58 0.22 25);
   --color-destructive-foreground: oklch(0.48 0.18 25);
   --color-destructive-background: oklch(0.96 0.018 25);
-  --color-destructive-subtel: oklch(0.91 0.042 25);
+  --color-destructive-subtle: oklch(0.91 0.042 25);
 
   --color-info: oklch(0.58 0.16 250);
   --color-info-foreground: oklch(0.48 0.13 250);
   --color-info-background: oklch(0.96 0.018 250);
-  --color-info-subtel: oklch(0.91 0.04 250);
+  --color-info-subtle: oklch(0.91 0.04 250);
 
   --color-success: oklch(0.58 0.16 145);
   --color-success-foreground: oklch(0.48 0.13 145);
   --color-success-background: oklch(0.96 0.028 145);
-  --color-success-subtel: oklch(0.91 0.06 145);
+  --color-success-subtle: oklch(0.91 0.06 145);
 
   --color-warning: oklch(0.58 0.12 75);
   --color-warning-foreground: oklch(0.48 0.09 75);
   --color-warning-background: oklch(0.96 0.03 75);
-  --color-warning-subtel: oklch(0.91 0.065 75);
+  --color-warning-subtle: oklch(0.91 0.065 75);
+
+  --color-logo: var(--color-blue-400);
+  --color-stage: oklch(1 0 0);
+  --color-canvas: color-mix(in oklab, var(--color-background), black 4%);
+  --color-thumbnail: color-mix(
+    in oklab,
+    var(--color-background-muted),
+    var(--color-accent) 30%
+  );
+
+  --color-claude: #d97757;
+  --color-claude-light: #e0876a;
+  --color-codex: #ededed;
+  --color-cursor: #262626;
+
+  --ease-glide: cubic-bezier(0.31, 0.1, 0.08, 0.96);
+
+  --transition-property-box: translate, width, height;
+  --transition-property-handle: height, background-color;
+
+  --transition-property-width: width;
+
+  --spacing-corner: 3.5px;
+  --spacing-corner-inset: 2.5px;
+
+  --radius-glow: 1.375rem;
+
+  --text-hero: clamp(2.25rem, 11.5vw, 2.75rem);
+  --text-2xs: 0.6875rem;
+  --text-2sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-code: 0.9em;
+  --text-title: 1.375rem;
+  --text-quote: 1.0625rem;
+
+  --leading-display: 1.05;
+  --tracking-display: -0.03em;
+  --tracking-heading: -0.02em;
+  --tracking-quote: -0.01em;
+
+  --shadow-bubble:
+    inset 0 0.5px 0 0 rgb(255 255 255 / 0.7), 0 0 0 0.5px rgb(0 0 0 / 0.22),
+    0 1px 2px -1px rgb(0 0 0 / 0.45);
+  --shadow-bubble-dark:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.2), 0 0 0 0.5px rgb(0 0 0 / 0.9),
+    0 1px 2px -1px rgb(0 0 0 / 0.6);
+  --shadow-float:
+    0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -12px rgb(0 0 0 / 0.12);
+  --shadow-switcher:
+    0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.18);
 
   --color-chart-1: oklch(0.585 0.233 277.117);
   --color-chart-2: oklch(0.852 0.199 91.936);
@@ -48,7 +98,17 @@
   --color-chart-5: oklch(0 0 0);
 }
 
+@media (width >= 40rem) {
+  :root {
+    --text-hero: 3.5rem;
+  }
+}
+
 .dark {
+  --color-stage: oklch(0.159 0 0);
+  --color-canvas: color-mix(in oklab, var(--color-background), black 50%);
+  --color-thumbnail: var(--color-background);
+
   --color-background: oklch(0.191 0 0);
   --color-background-muted: oklch(0.218 0 0);
 
@@ -63,27 +123,35 @@
   --color-destructive: oklch(0.58 0.22 25);
   --color-destructive-foreground: oklch(0.7 0.19 25);
   --color-destructive-background: oklch(0.23 0.045 25);
-  --color-destructive-subtel: oklch(0.32 0.085 25);
+  --color-destructive-subtle: oklch(0.32 0.085 25);
 
   --color-info: oklch(0.58 0.16 250);
   --color-info-foreground: oklch(0.78 0.115 250);
   --color-info-background: oklch(0.23 0.04 250);
-  --color-info-subtel: oklch(0.32 0.075 250);
+  --color-info-subtle: oklch(0.32 0.075 250);
 
   --color-success: oklch(0.58 0.16 145);
   --color-success-foreground: oklch(0.78 0.115 145);
   --color-success-background: oklch(0.23 0.04 145);
-  --color-success-subtel: oklch(0.32 0.075 145);
+  --color-success-subtle: oklch(0.32 0.075 145);
 
   --color-warning: oklch(0.58 0.12 75);
   --color-warning-foreground: oklch(0.78 0.105 75);
   --color-warning-background: oklch(0.23 0.035 75);
-  --color-warning-subtel: oklch(0.32 0.06 75);
+  --color-warning-subtle: oklch(0.32 0.06 75);
 
   --color-chart-5: oklch(1 0 0);
 }
 
 @theme inline {
+  --radius-outline: calc(var(--radius-2xl) + 5px);
+
+  --color-border-solid: color-mix(
+    in oklab,
+    var(--color-foreground) 10%,
+    var(--color-background)
+  );
+
   --font-sans:
     var(--font-geist-sans), "Apple Color Emoji", "Segoe UI Emoji",
     "Segoe UI Symbol";
@@ -101,6 +169,18 @@
 @utility full-width {
   width: 100cqi;
   margin-inline: calc(50% - 50cqi);
+}
+
+@utility rounded-inherit {
+  border-radius: inherit;
+}
+
+@utility pause-animations {
+  & *,
+  & *::after,
+  & *::before {
+    animation-play-state: paused !important;
+  }
 }
 
 @utility no-scrollbar {

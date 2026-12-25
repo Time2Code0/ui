@@ -49,7 +49,7 @@ Fieldset grouping related fields:
 </Fieldset>
 ```
 
-Always include `FieldsetLegend` as the accessible group heading.
+Always include `FieldsetLegend` as the accessible group heading. Use `variant="label"` when it names one group of controls (a set of checkboxes or radios) and should look like a `FieldLabel`.
 
 `FieldsetSeparator` divides groups of fields. Children render as a centered label on the line:
 

@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import type { ChartDatum } from "@/registry/charts/chart-utils/chart-data";
+
+import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 import { motion, useSpring } from "motion/react";
 
@@ -11,9 +14,13 @@ import {
   BarDepthFront,
 } from "@/registry/charts/bar-chart/bar-depth";
 import { BarXAxis } from "@/registry/charts/bar-chart/bar-x-axis";
-import { useChart } from "@/registry/charts/chart-core/chart-context";
+import {
+  useChart,
+  useChartPortalContainer,
+} from "@/registry/charts/chart-core/chart-context";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
+import { isNumber, isObject } from "@/registry/charts/chart-utils/type-guards";
 
 const barData = [
   { desktop: 186, month: "Jan" },
@@ -63,7 +70,7 @@ function BarLineIndicator({
   xKey,
   stacked = false,
 }: {
-  data: Record<string, unknown>[];
+  data: ChartDatum[];
   valueKey?: string;
   valueKeys?: string[];
   xKey: string;
@@ -78,23 +85,19 @@ function BarLineIndicator({
     hoveredBarIndex,
     yScale,
   } = useChart();
-  const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const container = useChartPortalContainer(containerRef);
 
-  const container = containerRef.current;
-  if (!(mounted && container && bandWidth && barScale)) {
+  if (!(container && bandWidth !== undefined && bandWidth !== 0 && barScale)) {
     return null;
   }
 
-  const keys = valueKeys ?? (valueKey ? [valueKey] : []);
+  const keys =
+    valueKeys ?? (valueKey !== undefined && valueKey !== "" ? [valueKey] : []);
+
   if (keys.length === 0) {
     return null;
   }
-
-  const { createPortal } = require("react-dom") as typeof import("react-dom");
 
   return createPortal(
     <svg
@@ -105,8 +108,9 @@ function BarLineIndicator({
     >
       <g transform={`translate(${margin.left},${margin.top})`}>
         {data.flatMap((d, i) => {
-          const xVal = d[xKey];
-          const groupX = barScale(String(xVal)) ?? 0;
+          const xValue = d[xKey];
+          const category = isObject(xValue) ? "" : String(xValue);
+          const groupX = barScale(category) ?? 0;
           const isHovered = hoveredBarIndex === i;
 
           if (stacked) {
@@ -121,7 +125,7 @@ function BarLineIndicator({
                 barTopY={yScale(total) ?? innerHeight}
                 barX={groupX}
                 isHovered={isHovered}
-                key={String(xVal)}
+                key={category}
                 width={bandWidth}
               />,
             ];
@@ -132,10 +136,10 @@ function BarLineIndicator({
 
           return keys.map((key, barIndex) => {
             const yVal = d[key];
-            const barTopY =
-              typeof yVal === "number"
-                ? (yScale(yVal) ?? innerHeight)
-                : innerHeight;
+
+            const barTopY = isNumber(yVal)
+              ? (yScale(yVal) ?? innerHeight)
+              : innerHeight;
 
             return (
               <AnimatedBarLine
@@ -143,7 +147,7 @@ function BarLineIndicator({
                 barTopY={barTopY}
                 barX={groupX + barIndex * individualBarWidth}
                 isHovered={isHovered}
-                key={`${String(xVal)}-${key}`}
+                key={`${category}-${key}`}
                 width={individualBarWidth}
               />
             );

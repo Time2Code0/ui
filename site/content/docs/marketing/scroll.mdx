@@ -69,11 +69,11 @@ Renders a `div` and remaps `progress` to the time this element spends in view. `
 
 With these values, progress is `0` when the top of the section reaches the bottom of the viewport and `1` when its bottom leaves the top.
 
-| Prop   | Type                                              | Default                                  | Description                      |
-| ------ | ------------------------------------------------- | ---------------------------------------- | -------------------------------- |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
 | `zero` | `{ container: Edge \| number; target: Edge \| number }` | `{ container: "start", target: "start" }` | Intersection where progress is `0` |
-| `one`  | `{ container: Edge \| number; target: Edge \| number }` | `{ container: "end", target: "end" }`     | Intersection where progress is `1` |
-| `axis` | `"x" \| "y"`                                      | `"y"`                                    | Scroll axis                      |
+| `one` | `{ container: Edge \| number; target: Edge \| number }` | `{ container: "end", target: "end" }` | Intersection where progress is `1` |
+| `axis` | `"x" \| "y"` | `"y"` | Scroll axis |
 
 `Edge` is `"start"`, `"center"` or `"end"`. Numbers are fractions from `0` to `1`.
 
@@ -106,12 +106,12 @@ Wraps `position`, `progress` or `velocity` of the parent in springs. Only the va
 
 Returns the values of the nearest provider. Throws outside of one.
 
-| Property    | Type                                      | Description                               |
-| ----------- | ----------------------------------------- | ----------------------------------------- |
-| `position`  | `{ x: MotionValue; y: MotionValue }`      | Scroll offset in pixels                   |
-| `progress`  | `{ x: MotionValue; y: MotionValue }`      | Scroll progress from `0` to `1`           |
-| `velocity`  | `{ x: MotionValue; y: MotionValue }`      | Scroll velocity                           |
-| `container` | `RefObject<HTMLElement \| null>`          | The scrolling element                     |
+| Property | Type | Description |
+| --- | --- | --- |
+| `position` | `{ x: MotionValue; y: MotionValue }` | Scroll offset in pixels |
+| `progress` | `{ x: MotionValue; y: MotionValue }` | Scroll progress from `0` to `1` |
+| `velocity` | `{ x: MotionValue; y: MotionValue }` | Scroll velocity |
+| `container` | `RefObject<HTMLElement \| null>` | The scrolling element |
 
 ### useScrollDirection
 

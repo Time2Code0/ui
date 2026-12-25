@@ -1,10 +1,11 @@
 "use client";
 
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useMemo } from "react";
 import { createPortal } from "react-dom";
 
 import { cn } from "cn";
 
+import { useChartPortalContainer } from "../chart-core/chart-context";
 import { useHeatmap } from "./heatmap-context";
 import { getHeatmapColumnMonthAnchor } from "./heatmap-utils";
 
@@ -15,32 +16,28 @@ export interface HeatmapXAxisProps {
 
 const monthFmt = new Intl.DateTimeFormat("en-US", { month: "short" });
 
-export const HeatmapXAxis = memo(function HeatmapXAxis({
-  className,
-}: HeatmapXAxisProps) {
+export const HeatmapXAxis = memo(({ className }: HeatmapXAxisProps) => {
   const { containerRef, data, margin, xScale } = useHeatmap();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const labels = useMemo(() => {
     const ticks: { label: string; x: number; key: string }[] = [];
     let lastMonthKey = "";
 
-    for (let columnIndex = 0; columnIndex < data.length; columnIndex++) {
+    for (let columnIndex = 0; columnIndex < data.length; columnIndex += 1) {
       const column = data[columnIndex];
+
       if (!column) {
         continue;
       }
 
       const monthAnchor = getHeatmapColumnMonthAnchor(column);
+
       if (!monthAnchor) {
         continue;
       }
 
       const monthKey = `${monthAnchor.getFullYear()}-${monthAnchor.getMonth()}`;
+
       if (monthKey === lastMonthKey) {
         continue;
       }
@@ -56,34 +53,36 @@ export const HeatmapXAxis = memo(function HeatmapXAxis({
     return ticks;
   }, [data, margin.left, xScale]);
 
-  const container = containerRef.current;
-  if (!(mounted && container)) {
+  const container = useChartPortalContainer(containerRef);
+
+  if (!container) {
     return null;
   }
 
   return createPortal(
-    labels.map((tick) => (
-      <div
-        className="pointer-events-none absolute"
-        key={tick.key}
-        style={{
-          display: "flex",
-          justifyContent: "flex-start",
-          left: tick.x,
-          top: 0,
-          width: 0,
-        }}
-      >
-        <span
-          className={cn(
-            "whitespace-nowrap text-foreground-muted text-xs",
-            className
-          )}
+    labels.map((tick) => {
+      const positionStyle: React.CSSProperties &
+        Record<`--${string}`, string | number> = {
+        "--chart-left": `${tick.x}px`,
+      };
+
+      return (
+        <div
+          className="pointer-events-none absolute top-0 left-(--chart-left) flex w-0 justify-start"
+          key={tick.key}
+          style={positionStyle}
         >
-          {tick.label}
-        </span>
-      </div>
-    )),
+          <span
+            className={cn(
+              "text-xs whitespace-nowrap text-foreground-muted",
+              className
+            )}
+          >
+            {tick.label}
+          </span>
+        </div>
+      );
+    }),
     container
   );
 });

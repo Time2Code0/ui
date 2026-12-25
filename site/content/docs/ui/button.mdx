@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button"
 
 ## Link
 
-Links should stay links. To make one look like a button, apply `buttonVariants()` to the link directly instead of rendering it through `Button`. It accepts the same `variant`, `shape` and `size` options.
+Links should stay links. To make one look like a button, apply `buttonVariants()` to the link directly instead of rendering it through `Button`. It accepts the same `variant`, `radius` and `size` options.
 
 ```tsx
 import { buttonVariants } from "@/components/ui/button"
@@ -40,15 +40,15 @@ export function LinkAsButton() {
 
 ### Button
 
-A button component with variant, shape, size, and loading states. Styled wrapper for `Button` from Base UI.
+A button component with variant, radius, size, and loading states. Styled wrapper for `Button` from Base UI.
 
-| Prop      | Type                                                                                                                    | Default     | Description                                                       |
-| --------- | ----------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------- |
-| `variant` | `"default" \| "destructive" \| "ghost" \| "link" \| "animated-link" \| "outline" \| "secondary" \| "unstyled"` | `"default"` | Controls the button styling                                       |
-| `size`    | `"default" \| "icon" \| "icon-lg" \| "icon-sm" \| "icon-xl" \| "icon-xs" \| "lg" \| "sm" \| "xl" \| "xs"`           | `"default"` | Controls the button size                                          |
-| `shape`   | `"default" \| "full" \| "none"`                                                                                         | `"default"` | Controls the border radius                                        |
-| `loading` | `boolean`                                                                                                               | `false`     | Shows a spinner and disables the button while loading             |
-| `render`  | `React.ReactElement`                                                                                                    | -           | Render as a different element (e.g., Link)                        |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `variant` | `"default" \| "destructive" \| "ghost" \| "link" \| "animated-link" \| "outline" \| "secondary" \| "unstyled"` | `"default"` | Controls the button styling |
+| `size` | `"default" \| "icon" \| "icon-lg" \| "icon-sm" \| "icon-xl" \| "icon-xs" \| "lg" \| "sm" \| "xl" \| "xs"` | `"default"` | Controls the button size |
+| `radius` | `"default" \| "full" \| "none"` | `"default"` | Controls the border radius |
+| `loading` | `boolean` | `false` | Shows a spinner and disables the button while loading |
+| `render` | `React.ReactElement` | - | Render as a different element (e.g., Link) |
 
 When `loading` is `true`, the component:
 

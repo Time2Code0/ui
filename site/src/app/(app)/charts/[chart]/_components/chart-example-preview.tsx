@@ -15,75 +15,63 @@ export const chartExamplePreviewLayouts = [
 export type ChartExamplePreviewLayout =
   (typeof chartExamplePreviewLayouts)[number];
 
-/** Override inline chart aspect on narrow viewports so demos aren't paper-thin. */
 const cartesianChartMobileAspectClassName =
+  // oxlint-disable-next-line outtrue/no-important -- the gallery overrides the aspect ratio that an example sets on its own chart
   "max-lg:[&_.relative.w-full]:!aspect-[3/2]";
 
-/**
- * One height for every time-series gallery preview (area, bar, line,
- * candlestick, composed, live line…): the featured area/bar charts' 4:1 on
- * desktop. Demos with a fixed inline height (candlestick, live line) drop it
- * so the shared aspect wins.
- */
 const timeSeriesChartAspectClassName =
-  "lg:[&_.relative.w-full]:!aspect-[4/1] [&_.relative.w-full[style*=height]]:!h-auto";
+  // oxlint-disable-next-line outtrue/no-important -- the gallery overrides the aspect ratio that an example sets on its own chart
+  "lg:[&_.relative.w-full]:!aspect-[4/1] [&_.relative.w-full.touch-none]:!h-auto";
 
-export function getChartExamplePreviewFrameClassName(
-  layout: ChartExamplePreviewLayout = "cartesian",
-  previewRole: "hero" | "example" = "example"
-): string {
-  switch (layout) {
-    case "compact":
-      // No min-height: the square / gauge shell sets the height, so the frame
-      // hugs the chart instead of leaving dead space under short charts
-      // (funnel, gauge).
-      return cn(
-        "flex w-full items-center justify-center",
-        "[&_.relative.aspect-square]:mx-auto [&_.relative.aspect-square]:w-full",
-        previewRole === "hero"
-          ? "[&_.relative.aspect-square]:max-w-[min(100%,480px)] sm:[&_.relative.aspect-square]:max-w-[440px]"
-          : "[&_.relative.aspect-square]:max-w-[min(100%,300px)] sm:[&_.relative.aspect-square]:max-w-[260px]"
-      );
-    case "funnel":
-      // Phone: value labels reach the top-right corner, so clear the Replay
-      // overlay with symmetric padding (keeps the funnel centered).
-      return cn(
-        getChartExamplePreviewFrameClassName("compact", previewRole),
-        "max-sm:py-6"
-      );
-    case "wide":
-      // Sankey / choropleth demos set their own aspect ratio, so the frame
-      // hugs them (a fixed min-height left dead space under short charts).
-      return "flex w-full flex-col justify-center";
-    case "inline":
-      // Sparklines: short rows sized by their own content, so the frame hugs
-      // them instead of reserving a chart-sized box.
-      return "flex w-full flex-col justify-center";
-    case "heatmap":
-      return cn(
-        "flex min-h-0 w-full items-center justify-center",
-        // Month / quarter labels run to the top-right corner (scrolled grids
-        // end at the latest month): symmetric padding clears the Replay
-        // overlay while keeping the grid centered.
-        "py-6 sm:py-3"
-      );
-    default:
-      return cn(
-        // Column flex centers the chart if a min-height ever exceeds it.
-        "flex w-full flex-col justify-center",
-        // Time-series height comes from the shared aspect alone; a min-height
-        // would leave a gap under the 4:1 / 3:2 chart.
-        layout !== "time-series" &&
-          previewRole === "hero" &&
-          "min-h-[220px] sm:min-h-[260px] lg:min-h-[300px]",
-        layout !== "time-series" &&
-          previewRole === "example" &&
-          "min-h-[200px] sm:min-h-[220px] lg:min-h-0",
-        cartesianChartMobileAspectClassName,
-        layout === "time-series" && timeSeriesChartAspectClassName
-      );
-  }
-}
+const cartesianFrame = cn(
+  "flex w-full flex-col justify-center",
+  cartesianChartMobileAspectClassName
+);
+
+const compactFrame = cn(
+  "flex w-full items-center justify-center",
+  "[&_.relative.aspect-square]:mx-auto [&_.relative.aspect-square]:w-full"
+);
+
+const compactHero =
+  "[&_.relative.aspect-square]:max-w-[min(100%,480px)] sm:[&_.relative.aspect-square]:max-w-110";
+
+const compactExample =
+  "[&_.relative.aspect-square]:max-w-[min(100%,300px)] sm:[&_.relative.aspect-square]:max-w-65";
+
+const frameClassNames = {
+  cartesian: {
+    example: cn(cartesianFrame, "min-h-50 sm:min-h-55 lg:min-h-0"),
+    hero: cn(cartesianFrame, "min-h-55 sm:min-h-65 lg:min-h-75"),
+  },
+  compact: {
+    example: cn(compactFrame, compactExample),
+    hero: cn(compactFrame, compactHero),
+  },
+  funnel: {
+    example: cn(compactFrame, compactExample, "max-sm:py-6"),
+    hero: cn(compactFrame, compactHero, "max-sm:py-6"),
+  },
+  heatmap: {
+    example: "flex min-h-0 w-full items-center justify-center py-6 sm:py-3",
+    hero: "flex min-h-0 w-full items-center justify-center py-6 sm:py-3",
+  },
+  inline: {
+    example: "flex w-full flex-col justify-center",
+    hero: "flex w-full flex-col justify-center",
+  },
+  "time-series": {
+    example: cn(cartesianFrame, timeSeriesChartAspectClassName),
+    hero: cn(cartesianFrame, timeSeriesChartAspectClassName),
+  },
+  wide: {
+    example: "flex w-full flex-col justify-center",
+    hero: "flex w-full flex-col justify-center",
+  },
+} satisfies Record<
+  ChartExamplePreviewLayout,
+  Record<"example" | "hero", string>
+>;
 
 /** Let chart SVGs paint 3D lids, dots, and markers outside the plot box. */
 export const chartExamplePreviewOverflowClassName =
@@ -105,7 +93,7 @@ export function ChartExamplePreviewFrame({
   return (
     <div
       className={cn(
-        getChartExamplePreviewFrameClassName(layout, previewRole),
+        frameClassNames[layout][previewRole],
         chartExamplePreviewOverflowClassName,
         className
       )}

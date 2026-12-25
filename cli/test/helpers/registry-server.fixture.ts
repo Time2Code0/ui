@@ -1,13 +1,10 @@
 import type { AddressInfo } from "node:net";
 
+import { once } from "node:events";
 import { createServer } from "node:http";
 
-const itemPathRegex = /^\/r\/(.+)\.json$/;
+const itemPathRegex = /^\/r\/(?<name>.+)\.json$/u;
 
-/**
- * A small registry in the shape of `site/public/r`, with dependencies in the
- * `@time2code` namespace like the site.
- */
 const ITEMS = [
   {
     dependencies: ["cn"],
@@ -111,46 +108,64 @@ export interface RegistryServer {
   url: string;
 }
 
-export async function startRegistryServer(): Promise<RegistryServer> {
+function isAddressInfo(
+  address: AddressInfo | string | null
+): address is AddressInfo {
+  return typeof address === "object" && address !== null;
+}
+
+export async function startRegistryServer() {
   let url = "";
 
   const server = createServer((request, response) => {
     const name = request.url?.match(itemPathRegex)?.[1];
-    const json = (body: unknown) => {
-      response.setHeader("content-type", "application/json");
-      response.end(JSON.stringify(body));
-    };
+
+    response.setHeader("content-type", "application/json");
 
     if (name === "registry") {
-      json({
+      const index = {
         homepage: url,
         items: ITEMS.map(({ files, ...rest }) => ({
           ...rest,
           files: files.map(({ content: _, ...file }) => file),
         })),
         name: "time2code",
-      });
+      };
+
+      response.end(JSON.stringify(index));
+
       return;
     }
 
     const item = ITEMS.find((candidate) => candidate.name === name);
+
     if (item) {
-      json(item);
+      response.end(JSON.stringify(item));
+
       return;
     }
 
     response.statusCode = 404;
+    response.setHeader("content-type", "text/plain");
     response.end("Not found");
   });
 
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/r`;
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+
+  const address = server.address();
+
+  if (!isAddressInfo(address)) {
+    throw new Error("The registry server has no port");
+  }
+
+  url = `http://127.0.0.1:${address.port}/r`;
 
   return {
-    close: () =>
-      new Promise((resolve, reject) =>
-        server.close((error) => (error ? reject(error) : resolve()))
-      ),
+    close: async () => {
+      server.close();
+      await once(server, "close");
+    },
     url,
   };
 }

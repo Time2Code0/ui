@@ -19,7 +19,7 @@ export function Particle() {
             <TableHead>Project</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Team</TableHead>
-            <TableHead className="text-right">Budget</TableHead>
+            <TableHead className="text-end">Budget</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -35,7 +35,7 @@ export function Particle() {
               </Badge>
             </TableCell>
             <TableCell>Frontend Team</TableCell>
-            <TableCell className="text-right">$12,500</TableCell>
+            <TableCell className="text-end">$12,500</TableCell>
           </TableRow>
           <TableRow>
             <TableCell className="font-medium">Mobile App</TableCell>
@@ -49,7 +49,7 @@ export function Particle() {
               </Badge>
             </TableCell>
             <TableCell>Mobile Team</TableCell>
-            <TableCell className="text-right">$8,750</TableCell>
+            <TableCell className="text-end">$8,750</TableCell>
           </TableRow>
           <TableRow>
             <TableCell className="font-medium">API Integration</TableCell>
@@ -63,7 +63,7 @@ export function Particle() {
               </Badge>
             </TableCell>
             <TableCell>Backend Team</TableCell>
-            <TableCell className="text-right">$5,200</TableCell>
+            <TableCell className="text-end">$5,200</TableCell>
           </TableRow>
           <TableRow>
             <TableCell className="font-medium">Database Migration</TableCell>
@@ -77,7 +77,7 @@ export function Particle() {
               </Badge>
             </TableCell>
             <TableCell>DevOps Team</TableCell>
-            <TableCell className="text-right">$3,800</TableCell>
+            <TableCell className="text-end">$3,800</TableCell>
           </TableRow>
           <TableRow>
             <TableCell className="font-medium">User Dashboard</TableCell>
@@ -91,7 +91,7 @@ export function Particle() {
               </Badge>
             </TableCell>
             <TableCell>UX Team</TableCell>
-            <TableCell className="text-right">$7,200</TableCell>
+            <TableCell className="text-end">$7,200</TableCell>
           </TableRow>
           <TableRow>
             <TableCell className="font-medium">Security Audit</TableCell>
@@ -105,13 +105,13 @@ export function Particle() {
               </Badge>
             </TableCell>
             <TableCell>Security Team</TableCell>
-            <TableCell className="text-right">$2,100</TableCell>
+            <TableCell className="text-end">$2,100</TableCell>
           </TableRow>
         </TableBody>
         <TableFooter>
           <TableRow>
             <TableCell colSpan={3}>Total Budget</TableCell>
-            <TableCell className="text-right">$39,550</TableCell>
+            <TableCell className="text-end">$39,550</TableCell>
           </TableRow>
         </TableFooter>
       </Table>

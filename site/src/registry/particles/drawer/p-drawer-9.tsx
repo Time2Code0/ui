@@ -14,19 +14,14 @@ import {
 } from "@/registry/ui/drawer";
 
 export function Particle() {
-  const snapPoints = ["300px", 1] as const;
-  const [snapPoint, setSnapPoint] = useState<
-    (typeof snapPoints)[number] | null
-  >(snapPoints[0]);
+  const [snapPoint, setSnapPoint] = useState<number | string | null>("300px");
 
   return (
     <Drawer
-      onSnapPointChange={(point) =>
-        setSnapPoint(point as (typeof snapPoints)[number] | null)
-      }
+      onSnapPointChange={setSnapPoint}
       position="bottom"
       snapPoint={snapPoint}
-      snapPoints={[...snapPoints]}
+      snapPoints={["300px", 1]}
       snapToSequentialPoints
     >
       <DrawerTrigger

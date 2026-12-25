@@ -2,6 +2,7 @@
 
 import type { ScaleLinear, ScaleTime } from "d3-scale";
 import type { Transition } from "motion/react";
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import type { Margin } from "../chart-core/chart-context";
 import type { ChartPhase, ChartStatus } from "../chart-core/chart-phase";
 import type { HeatmapLevelStyles } from "./heatmap-colors";
@@ -10,21 +11,12 @@ import type {
   HeatmapWeekStartDay,
 } from "./heatmap-utils";
 
-import {
-  createContext,
-  type Dispatch,
-  type ReactNode,
-  type RefObject,
-  type SetStateAction,
-  use,
-  useCallback,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, use, useCallback, useMemo, useState } from "react";
 
 import { cn } from "cn";
 
 type HeatmapTimeScale = ScaleTime<number, number>;
+
 type HeatmapLinearScale = ScaleLinear<number, number>;
 
 export interface HeatmapBin {
@@ -99,6 +91,7 @@ export interface HeatmapContextValue {
 export type HeatmapRevealMode = "enter" | "fromLoading" | null;
 
 const HeatmapContext = createContext<HeatmapContextValue | null>(null);
+
 const HeatmapInteractionContext =
   createContext<HeatmapInteractionContextValue | null>(null);
 
@@ -111,9 +104,11 @@ export function HeatmapInteractionProvider({
     column: number;
     row: number;
   } | null>(null);
+
   const [hoveredLegendLevel, setHoveredLegendLevel] = useState<number | null>(
     null
   );
+
   const [tooltipData, setTooltipData] = useState<HeatmapTooltipData | null>(
     null
   );
@@ -156,25 +151,29 @@ export function HeatmapProvider({
   );
 }
 
-export function useHeatmap(): HeatmapContextValue {
+export function useHeatmap() {
   const context = use(HeatmapContext);
+
   if (!context) {
     throw new Error("useHeatmap must be used within a HeatmapProvider");
   }
+
   return context;
 }
 
-export function useHeatmapInteraction(): HeatmapInteractionContextValue {
+export function useHeatmapInteraction() {
   const context = use(HeatmapInteractionContext);
+
   if (!context) {
     throw new Error(
       "useHeatmapInteraction must be used within a HeatmapInteractionProvider"
     );
   }
+
   return context;
 }
 
-export function useHeatmapInteractionOptional(): HeatmapInteractionContextValue | null {
+export function useHeatmapInteractionOptional() {
   return use(HeatmapInteractionContext);
 }
 
@@ -201,8 +200,12 @@ export function HeatmapInteractionBoundary({
 /** Nests a provider only when one is not already present upstream. */
 export function HeatmapInteractionRoot({ children }: { children: ReactNode }) {
   const existing = use(HeatmapInteractionContext);
-  if (existing) {
-    return children;
-  }
-  return <HeatmapInteractionProvider>{children}</HeatmapInteractionProvider>;
+
+  return existing ? (
+    <HeatmapInteractionContext.Provider value={existing}>
+      {children}
+    </HeatmapInteractionContext.Provider>
+  ) : (
+    <HeatmapInteractionProvider>{children}</HeatmapInteractionProvider>
+  );
 }

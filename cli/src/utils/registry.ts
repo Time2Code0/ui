@@ -11,26 +11,20 @@ export const REGISTRY_NAMESPACE = "@time2code";
 
 const NAME_PLACEHOLDER = "{name}";
 
-const itemReferenceRegex = /^(?:@|https?:\/\/|\.{0,2}\/)|\.json$/;
-const trailingWildcardRegex = /\/*\*?$/;
-const whitespaceRegex = /\s+/;
+const itemReferenceRegex = /^(?:@|https?:\/\/|\.{0,2}\/)|\.json$/u;
+const trailingWildcardRegex = /\/*\*?$/u;
+const whitespaceRegex = /\s+/u;
 
-export type ItemKind =
-  | "block"
-  | "component"
-  | "example"
-  | "hook"
-  | "style"
-  | "ui";
-
-export const ITEM_KINDS: ItemKind[] = [
+export const ITEM_KINDS = [
   "ui",
   "component",
   "hook",
   "block",
   "style",
   "example",
-];
+] as const;
+
+export type ItemKind = (typeof ITEM_KINDS)[number];
 
 /**
  * The URL template of the registry items, e.g.
@@ -63,15 +57,13 @@ export function resolveItem(item: string) {
 
 /** Particles are usage examples of other items, not installed on their own. */
 export function getItemKind(item: Pick<RegistryItem, "files" | "type">) {
-  if (item.files?.some((file) => file.path.includes("/particles/"))) {
+  if (item.files?.some((file) => file.path.includes("/particles/")) === true) {
     return "example";
   }
 
-  const kind = item.type.replace("registry:", "");
+  const type = item.type.replace("registry:", "");
 
-  return ITEM_KINDS.includes(kind as ItemKind)
-    ? (kind as ItemKind)
-    : "component";
+  return ITEM_KINDS.find((kind) => kind === type) ?? "component";
 }
 
 const indexCache = new Map<string, Promise<RegistryItem[]>>();
@@ -98,18 +90,18 @@ async function fetchJson(url: string) {
 }
 
 /** All items of the registry, without file contents. */
-export function fetchRegistryIndex(template = getRegistryTemplate()) {
+export async function fetchRegistryIndex(template = getRegistryTemplate()) {
   let index = indexCache.get(template);
 
   if (!index) {
     index = fetchJson(getItemUrl("registry", template)).then(
-      (json) => registrySchema.parse(json).items as RegistryItem[]
+      (json) => registrySchema.parse(json).items
     );
     index.catch(() => indexCache.delete(template));
     indexCache.set(template, index);
   }
 
-  return index;
+  return await index;
 }
 
 /** A single item, including the contents of its files. */
@@ -134,11 +126,13 @@ export function searchItems(items: RegistryItem[], options: SearchOptions) {
     options.query?.toLowerCase().split(whitespaceRegex).filter(Boolean) ?? [];
 
   return items
-    .filter(
-      (item) => !options.kinds || options.kinds.includes(getItemKind(item))
-    )
-    .map((item) => {
+    .flatMap((item) => {
+      if (options.kinds && !options.kinds.includes(getItemKind(item))) {
+        return [];
+      }
+
       const name = item.name.toLowerCase();
+
       const haystack = [
         name,
         item.title,
@@ -149,10 +143,11 @@ export function searchItems(items: RegistryItem[], options: SearchOptions) {
         .toLowerCase();
 
       if (!terms.every((term) => haystack.includes(term))) {
-        return null;
+        return [];
       }
 
       let score = 0;
+
       for (const term of terms) {
         if (name === term) {
           score += 3;
@@ -163,9 +158,8 @@ export function searchItems(items: RegistryItem[], options: SearchOptions) {
         }
       }
 
-      return { item, score };
+      return [{ item, score }];
     })
-    .filter((result) => result !== null)
-    .sort((a, b) => b.score - a.score)
+    .toSorted((a, b) => b.score - a.score)
     .map((result) => result.item);
 }

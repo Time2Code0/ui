@@ -25,17 +25,25 @@ export function From({
   const variants = {
     hide: () => {
       switch (direction) {
-        case "top":
+        case "top": {
           return { y: -200 };
-        case "bottom":
+        }
+
+        case "bottom": {
           return { y: 200 };
-        case "left":
+        }
+
+        case "left": {
           return { x: -200 };
-        case "right":
+        }
+
+        case "right": {
           return { x: 200 };
-        // defaults to bottom
-        default:
+        }
+
+        default: {
           return { y: 200 };
+        }
       }
     },
     show: {

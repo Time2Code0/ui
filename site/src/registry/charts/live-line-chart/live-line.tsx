@@ -1,12 +1,17 @@
 "use client";
 
+import type { CurveFactory } from "d3-shape";
+import type { ChartDatum } from "../chart-utils/chart-data";
+
 import { useCallback, useId, useMemo } from "react";
 
-import { type CurveFactory, curveMonotoneX } from "d3-shape";
+import { curveMonotoneX } from "d3-shape";
 import { motion } from "motion/react";
 
 import { chartCssVars, useChart } from "../chart-core/chart-context";
 import { areaPath, linePath } from "../chart-core/line-path";
+import { readNumber } from "../chart-utils/chart-data";
+import { isNumber } from "../chart-utils/type-guards";
 
 export type Momentum = "up" | "down" | "flat";
 
@@ -17,42 +22,52 @@ export interface MomentumColors {
 }
 
 export function detectMomentum(
-  data: Record<string, unknown>[],
+  data: ChartDatum[],
   dataKey: string,
   lookback = 20
-): Momentum {
+) {
   if (data.length < 5) {
     return "flat";
   }
+
   const start = Math.max(0, data.length - lookback);
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
-  for (let i = start; i < data.length; i++) {
+
+  for (let i = start; i < data.length; i += 1) {
     const v = data[i]?.[dataKey];
-    if (typeof v === "number") {
+
+    if (isNumber(v)) {
       if (v < min) {
         min = v;
       }
+
       if (v > max) {
         max = v;
       }
     }
   }
+
   const range = max - min;
+
   if (range === 0) {
     return "flat";
   }
+
   const tailStart = Math.max(start, data.length - 5);
-  const first = (data[tailStart]?.[dataKey] as number) ?? 0;
-  const last = (data.at(-1)?.[dataKey] as number) ?? 0;
+  const first = readNumber(data[tailStart], dataKey) ?? 0;
+  const last = readNumber(data.at(-1), dataKey) ?? 0;
   const delta = last - first;
   const threshold = range * 0.12;
+
   if (delta > threshold) {
     return "up";
   }
+
   if (delta < -threshold) {
     return "down";
   }
+
   return "flat";
 }
 
@@ -82,7 +97,123 @@ export interface LiveLineProps {
   strokeWidth?: number;
 }
 
-LiveLine.displayName = "LiveLine";
+const formatTwoDecimals = (value: number) => value.toFixed(2);
+
+function LiveFadeMask({ fadeFrom, id }: { fadeFrom: number; id: string }) {
+  const { innerHeight, innerWidth } = useChart();
+  const gradientId = `${id}-gradient`;
+
+  return (
+    <>
+      <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0%" stopColor="var(--color-white)" stopOpacity={0} />
+        <stop offset="4%" stopColor="var(--color-white)" stopOpacity={1} />
+        {fadeFrom < innerWidth - 1 ? (
+          <>
+            <stop
+              offset={`${(fadeFrom / innerWidth) * 100}%`}
+              stopColor="var(--color-white)"
+              stopOpacity={1}
+            />
+            <stop
+              offset="100%"
+              stopColor="var(--color-white)"
+              stopOpacity={0}
+            />
+          </>
+        ) : (
+          <stop offset="100%" stopColor="var(--color-white)" stopOpacity={1} />
+        )}
+      </linearGradient>
+      <mask id={id}>
+        <rect
+          fill={`url(#${gradientId})`}
+          height={innerHeight + 40}
+          width={innerWidth}
+          x={0}
+          y={-20}
+        />
+      </mask>
+    </>
+  );
+}
+
+function LivePulse({
+  color,
+  radius,
+  x,
+  y,
+}: {
+  color: string;
+  radius: number;
+  x: number;
+  y: number;
+}) {
+  return (
+    <circle
+      cx={x}
+      cy={y}
+      fill="none"
+      opacity={0.4}
+      r={radius * 2}
+      stroke={color}
+      strokeWidth={1.5}
+    >
+      <animate
+        attributeName="r"
+        dur="1.5s"
+        from={String(radius)}
+        repeatCount="indefinite"
+        to={String(radius * 3.5)}
+      />
+      <animate
+        attributeName="opacity"
+        dur="1.5s"
+        from="0.5"
+        repeatCount="indefinite"
+        to="0"
+      />
+    </circle>
+  );
+}
+
+function LiveBadge({ text, x, y }: { text: string; x: number; y: number }) {
+  return (
+    <g transform={`translate(${x + 12},${y})`}>
+      <rect
+        fill="var(--color-background)"
+        height={24}
+        opacity={0.95}
+        rx={6}
+        width={text.length * 7.5 + 16}
+        x={0}
+        y={-12}
+      />
+      <text
+        fill="var(--color-foreground)"
+        fontFamily="SF Mono, Menlo, Monaco, monospace"
+        fontSize={11}
+        fontWeight={500}
+        x={8}
+        y={4}
+      >
+        {text}
+      </text>
+    </g>
+  );
+}
+
+function useLivePoint(dataKey: string) {
+  const { data, innerWidth, xAccessor, xScale, yScale } = useChart();
+  const point = data.at(-2) ?? data.at(-1);
+  const value = point ? (readNumber(point, dataKey) ?? 0) : 0;
+
+  return {
+    value,
+    x: point ? (xScale(xAccessor(point)) ?? 0) : innerWidth,
+    y: yScale(value) ?? 0,
+  };
+}
 
 export function LiveLine({
   dataKey,
@@ -93,66 +224,48 @@ export function LiveLine({
   pulse = true,
   dotSize = 4,
   badge = true,
-  formatValue = (v: number) => v.toFixed(2),
+  formatValue = formatTwoDecimals,
   momentumColors,
 }: LiveLineProps) {
-  const {
-    data,
-    xScale,
-    yScale,
-    innerWidth,
-    innerHeight,
-    xAccessor,
-    lines,
-    tooltipData,
-  } = useChart();
+  const { data, xScale, yScale, innerWidth, xAccessor, lines, tooltipData } =
+    useChart();
 
   const isScrubbing = tooltipData !== null;
 
   const uid = useId();
   const gradientId = `live-line-grad-${uid}`;
   const areaGradientId = `live-area-grad-${uid}`;
-  const fadeId = `live-fade-${uid}`;
   const fadeMaskId = `live-fade-mask-${uid}`;
 
   const getX = useCallback(
-    (d: Record<string, unknown>) => xScale(xAccessor(d)) ?? 0,
+    (d: ChartDatum) => xScale(xAccessor(d)) ?? 0,
     [xScale, xAccessor]
   );
 
   const getY = useCallback(
-    (d: Record<string, unknown>) => {
+    (d: ChartDatum) => {
       const v = d[dataKey];
-      return typeof v === "number" ? (yScale(v) ?? 0) : 0;
+
+      return isNumber(v) ? (yScale(v) ?? 0) : 0;
     },
     [dataKey, yScale]
   );
 
-  // The second-to-last point is the "now" position (live tip).
-  // The last point is the queued future point for the fade-out zone.
-  const nowPoint = data.length >= 2 ? data.at(-2) : data.at(-1);
-  const liveValue =
-    nowPoint && typeof nowPoint[dataKey] === "number"
-      ? (nowPoint[dataKey] as number)
-      : 0;
-
-  const liveDotX = nowPoint ? (xScale(xAccessor(nowPoint)) ?? 0) : innerWidth;
-  const liveDotY = yScale(liveValue) ?? 0;
+  const { value: liveValue, x: liveDotX, y: liveDotY } = useLivePoint(dataKey);
 
   const momentum = useMemo(
     () => detectMomentum(data, dataKey),
     [data, dataKey]
   );
 
-  const defaultMomentumColors: MomentumColors = {
+  const dotMomentumColors = momentumColors ?? {
     down: "var(--color-chart-5)",
     flat: stroke,
     up: "var(--color-chart-1)",
   };
-  const dotMomentumColors = momentumColors ?? defaultMomentumColors;
+
   const dotColor = dotMomentumColors[momentum];
 
-  // Find the line config for this dataKey to get the resolved stroke
   const lineConfig = lines.find((l) => l.dataKey === dataKey);
   const baseStroke = lineConfig?.stroke ?? stroke;
   const resolvedStroke = momentumColors ? momentumColors[momentum] : baseStroke;
@@ -168,34 +281,9 @@ export function LiveLine({
           <stop offset="0%" stopColor={resolvedStroke} stopOpacity={0.1} />
           <stop offset="100%" stopColor={resolvedStroke} stopOpacity={0} />
         </linearGradient>
-        <linearGradient id={fadeId} x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0%" stopColor="white" stopOpacity={0} />
-          <stop offset="4%" stopColor="white" stopOpacity={1} />
-          {liveDotX < innerWidth - 1 ? (
-            <>
-              <stop
-                offset={`${(liveDotX / innerWidth) * 100}%`}
-                stopColor="white"
-                stopOpacity={1}
-              />
-              <stop offset="100%" stopColor="white" stopOpacity={0} />
-            </>
-          ) : (
-            <stop offset="100%" stopColor="white" stopOpacity={1} />
-          )}
-        </linearGradient>
-        <mask id={fadeMaskId}>
-          <rect
-            fill={`url(#${fadeId})`}
-            height={innerHeight + 40}
-            width={innerWidth}
-            x={0}
-            y={-20}
-          />
-        </mask>
+        <LiveFadeMask fadeFrom={liveDotX} id={fadeMaskId} />
       </defs>
 
-      {/* Area fill */}
       {fill && data.length > 1 && (
         <g mask={`url(#${fadeMaskId})`}>
           <path
@@ -206,7 +294,6 @@ export function LiveLine({
         </g>
       )}
 
-      {/* Line */}
       {data.length > 1 && (
         <g mask={`url(#${fadeMaskId})`}>
           <path
@@ -220,7 +307,6 @@ export function LiveLine({
         </g>
       )}
 
-      {/* Dashed horizontal line at current value */}
       <line
         opacity={0.25}
         stroke={resolvedStroke}
@@ -232,42 +318,21 @@ export function LiveLine({
         y2={liveDotY}
       />
 
-      {/* Live indicator (dot + badge) — dims when crosshair is active */}
       <motion.g
         animate={{ opacity: isScrubbing ? 0.25 : 1 }}
-        // Start at the target: an SVG <g> has no readable opacity, so without
-        // this Motion tries to animate from `undefined` on mount.
+        // WARNING: an SVG <g> has no readable opacity, so without `initial={false}` Motion animates from `undefined`.
         initial={false}
         transition={{ duration: 0.3, ease: "easeInOut" }}
       >
-        {/* Pulsing dot */}
         <g>
-          {pulse && (
-            <circle
-              cx={liveDotX}
-              cy={liveDotY}
-              fill="none"
-              opacity={0.4}
-              r={dotSize * 2}
-              stroke={dotColor}
-              strokeWidth={1.5}
-            >
-              <animate
-                attributeName="r"
-                dur="1.5s"
-                from={String(dotSize)}
-                repeatCount="indefinite"
-                to={String(dotSize * 3.5)}
-              />
-              <animate
-                attributeName="opacity"
-                dur="1.5s"
-                from="0.5"
-                repeatCount="indefinite"
-                to="0"
-              />
-            </circle>
-          )}
+          {pulse ? (
+            <LivePulse
+              color={dotColor}
+              radius={dotSize}
+              x={liveDotX}
+              y={liveDotY}
+            />
+          ) : null}
           <circle
             cx={liveDotX}
             cy={liveDotY}
@@ -285,31 +350,12 @@ export function LiveLine({
           />
         </g>
 
-        {/* Badge — use popover vars so text is never white-on-white */}
-        {badge && (
-          <g transform={`translate(${liveDotX + 12},${liveDotY})`}>
-            <rect
-              fill="var(--color-background)"
-              height={24}
-              opacity={0.95}
-              rx={6}
-              width={formatValue(liveValue).length * 7.5 + 16}
-              x={0}
-              y={-12}
-            />
-            <text
-              fill="var(--color-foreground)"
-              fontFamily="SF Mono, Menlo, Monaco, monospace"
-              fontSize={11}
-              fontWeight={500}
-              x={8}
-              y={4}
-            >
-              {formatValue(liveValue)}
-            </text>
-          </g>
-        )}
+        {badge ? (
+          <LiveBadge text={formatValue(liveValue)} x={liveDotX} y={liveDotY} />
+        ) : null}
       </motion.g>
     </>
   );
 }
+
+LiveLine.displayName = "LiveLine";

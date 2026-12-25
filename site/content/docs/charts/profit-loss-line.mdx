@@ -3,7 +3,10 @@ title: Profit/Loss Line
 description: Sign-colored line segments for profit and loss on a shared zero baseline
 ---
 
-<ComponentPreview name="p-line-chart-26" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-line-chart-26"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -70,13 +73,21 @@ export function ProfitLossChart() {
 
 Renders linear segments colored by sign. Values ≥ 0 use `--color-success-foreground`; values &lt; 0 use `--color-destructive-foreground`.
 
-<auto-type-table cwd path="src/registry/charts/line-chart/profit-loss-line.tsx" name="ProfitLossLineProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/line-chart/profit-loss-line.tsx"
+  name="ProfitLossLineProps"
+/>
 
 ### ProfitLossLegend
 
 Optional legend with Profit/Loss items. Hover dims the opposite segment when wrapped with `ProfitLossLegendHoverProvider`.
 
-<auto-type-table cwd path="src/registry/charts/line-chart/profit-loss-legend.tsx" name="ProfitLossLegendProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/line-chart/profit-loss-legend.tsx"
+  name="ProfitLossLegendProps"
+/>
 
 ### Grid zero line
 

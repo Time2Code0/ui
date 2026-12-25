@@ -15,7 +15,12 @@ import {
 } from "@/registry/ui/autocomplete";
 import { Spinner } from "@/registry/ui/loading";
 
-type Movie = { id: string; title: string; year: number };
+interface Movie {
+  id: string;
+  title: string;
+  year: number;
+}
+
 const top100Movies: Movie[] = [
   { id: "1", title: "The Shawshank Redemption", year: 1994 },
   { id: "2", title: "The Godfather", year: 1972 },
@@ -30,78 +35,90 @@ const top100Movies: Movie[] = [
 async function searchMovies(
   query: string,
   filter: (item: string, query: string) => boolean
-): Promise<Movie[]> {
-  await new Promise((resolve) =>
-    setTimeout(resolve, Math.random() * 500 + 100)
-  );
+) {
+  const response = Promise.withResolvers<null>();
+  setTimeout(response.resolve, Math.random() * 500 + 100, null);
+  await response.promise;
+
   if (Math.random() < 0.01 || query === "will_error") {
     throw new Error("Network error");
   }
+
   return top100Movies.filter(
     (movie) =>
       filter(movie.title, query) || filter(movie.year.toString(), query)
   );
 }
 
+interface MovieResponse {
+  error: string | null;
+  movies: Movie[];
+  query: string;
+}
+
+const NO_RESPONSE: MovieResponse = { error: null, movies: [], query: "" };
+
 export function Particle() {
   const [searchValue, setSearchValue] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [searchResults, setSearchResults] = useState<Movie[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [response, setResponse] = useState<MovieResponse>(NO_RESPONSE);
 
   const { contains } = useAutocompleteFilter({ sensitivity: "base" });
 
-  useEffect(() => {
-    if (!searchValue) {
-      setSearchResults([]);
-      setIsLoading(false);
-      return;
-    }
+  const isLoading = searchValue !== response.query;
+  const { error, movies: searchResults } = response;
 
-    setIsLoading(true);
-    setError(null);
+  useEffect(() => {
     let ignore = false;
 
-    const timeoutId = setTimeout(async () => {
+    const search = async () => {
+      let next: MovieResponse;
+
       try {
-        const results = await searchMovies(searchValue, contains);
-        if (!ignore) {
-          setSearchResults(results);
-        }
+        const movies = await searchMovies(searchValue, contains);
+        next = { error: null, movies, query: searchValue };
       } catch {
-        if (!ignore) {
-          setError("Failed to fetch movies. Please try again.");
-          setSearchResults([]);
-        }
-      } finally {
-        if (!ignore) {
-          setIsLoading(false);
-        }
+        next = {
+          error: "Failed to fetch movies. Please try again.",
+          movies: [],
+          query: searchValue,
+        };
       }
-    }, 300);
+
+      if (!ignore) {
+        setResponse(next);
+      }
+    };
+
+    const timeout = searchValue
+      ? setTimeout(() => {
+          void search();
+        }, 300)
+      : undefined;
 
     return () => {
-      clearTimeout(timeoutId);
+      clearTimeout(timeout);
       ignore = true;
     };
   }, [searchValue, contains]);
 
   let status: ReactNode = `${searchResults.length} result${searchResults.length === 1 ? "" : "s"} found`;
+
   if (isLoading) {
     status = (
       <span className="flex items-center justify-between gap-2 text-foreground-muted">
-        Searching...
+        Searching…
         <Spinner className="size-4.5 sm:size-4" />
       </span>
     );
-  } else if (error) {
+  } else if (error !== null && error !== "") {
     status = (
-      <span className="font-normal text-destructive text-sm">{error}</span>
+      <span className="text-sm font-normal text-destructive">{error}</span>
     );
   } else if (searchResults.length === 0 && searchValue) {
     status = (
-      <span className="font-normal text-foreground-muted text-sm">
-        Movie or year "{searchValue}" does not exist in the Top 100 IMDb movies
+      <span className="text-sm font-normal text-foreground-muted">
+        Movie or year &ldquo;{searchValue}&rdquo; does not exist in the Top 100
+        IMDb movies
       </span>
     );
   }
@@ -112,22 +129,20 @@ export function Particle() {
     <Autocomplete
       filter={null}
       items={searchResults}
-      itemToStringValue={(item: unknown) => (item as Movie).title}
+      itemToStringValue={(item: Movie) => item.title}
       onValueChange={setSearchValue}
       value={searchValue}
     >
       <AutocompleteInput placeholder="e.g. Pulp Fiction or 1994" />
       {shouldRenderPopup && (
         <AutocompletePopup aria-busy={isLoading || undefined}>
-          <AutocompleteStatus className="text-foreground-muted">
-            {status}
-          </AutocompleteStatus>
+          <AutocompleteStatus>{status}</AutocompleteStatus>
           <AutocompleteList>
             {(movie: Movie) => (
               <AutocompleteItem key={movie.id} value={movie}>
                 <div className="flex w-full flex-col gap-1">
                   <div className="font-medium">{movie.title}</div>
-                  <div className="text-foreground-muted text-xs">
+                  <div className="text-xs text-foreground-muted">
                     {movie.year}
                   </div>
                 </div>

@@ -20,7 +20,7 @@ const popoverHandle = PopoverCreateHandle<ComponentType>();
 
 const NotificationsContent = () => (
   <>
-    <PopoverTitle className="text-base">Notifications</PopoverTitle>
+    <PopoverTitle size="sm">Notifications</PopoverTitle>
     <PopoverDescription>
       You have no new notifications at this time.
     </PopoverDescription>
@@ -38,8 +38,8 @@ const ProfileContent = () => (
         <AvatarFallback>MA</AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
-        <h4 className="line-clamp-1 font-medium text-sm">Mark Andersson</h4>
-        <div className="flex items-center gap-3 text-foreground-muted text-xs">
+        <h4 className="line-clamp-1 text-sm font-medium">Mark Andersson</h4>
+        <div className="flex items-center gap-3 text-xs text-foreground-muted">
           Product Designer
         </div>
       </div>
@@ -73,9 +73,7 @@ export function Particle() {
       />
       <Popover handle={popoverHandle}>
         {({ payload: Payload }) => (
-          <PopoverPopup className="min-w-none">
-            {Payload !== undefined && <Payload />}
-          </PopoverPopup>
+          <PopoverPopup>{Payload !== undefined && <Payload />}</PopoverPopup>
         )}
       </Popover>
     </div>

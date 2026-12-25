@@ -1,8 +1,15 @@
 "use client";
 
-import type { MotionStyle, MotionValue } from "motion/react";
+import type { MotionValue } from "motion/react";
 
-import { createContext, use, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { cn } from "cn";
 import { motion, useScroll, useTransform } from "motion/react";
@@ -32,10 +39,12 @@ const useStickyStackedCards = () => {
 
 function Root(props: React.ComponentPropsWithoutRef<"div">) {
   const ref = useRef<React.ComponentRef<"div">>(null);
+
   const { scrollYProgress } = useScroll({
     offset: ["start end", "end start"],
     target: ref,
   });
+
   const [childrenLength, setChildrenLength] = useState(0);
 
   useEffect(() => {
@@ -44,13 +53,15 @@ function Root(props: React.ComponentPropsWithoutRef<"div">) {
     }
   }, []);
 
+  const context = useMemo(
+    () => ({ count: childrenLength, scrollYProgress }),
+    [childrenLength, scrollYProgress]
+  );
+
   return (
-    <StickyStackedCardsContext.Provider
-      value={{ count: childrenLength, scrollYProgress }}
-    >
+    <StickyStackedCardsContext.Provider value={context}>
       <div ref={ref} {...props}>
         {props.children}
-        {/* Workarround because otherwise the cards dont scale correctly */}
         <div className="sr-only relative">L</div>
       </div>
     </StickyStackedCardsContext.Provider>
@@ -82,12 +93,10 @@ function StackedCard({
             "sticky top-0 mb-20 flex size-full p-24 pb-16",
             className
           )}
-          style={
-            {
-              scale: index === count ? undefined : scale,
-              top: `calc(10vh + (2vh * ${index}))`,
-            } as MotionStyle
-          }
+          style={{
+            scale: index === count ? undefined : scale,
+            top: `calc(10vh + (2vh * ${index}))`,
+          }}
         />
       }
     >

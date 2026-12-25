@@ -11,26 +11,48 @@ import { Icon } from "@/registry/ui/icon";
 
 const cache = new Map<string, string>();
 
+async function fetchMarkdown(url: string) {
+  const cached = cache.get(url);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  try {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`The server responded with ${response.status}`);
+    }
+
+    const markdown = await response.text();
+    cache.set(url, markdown);
+
+    return markdown;
+  } catch (error) {
+    console.error(error);
+
+    return null;
+  }
+}
+
 export function CopyMarkdownButton({ markdownUrl }: { markdownUrl: string }) {
   const { copied, copyToClipboard } = useCopyToClipboard();
-  const [isLoading, setLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleCopy = useCallback(async () => {
-    const cached = cache.get(markdownUrl);
-    if (cached) {
-      return navigator.clipboard.writeText(await cached);
-    }
+  const copyMarkdown = useCallback(async () => {
+    setIsLoading(!cache.has(markdownUrl));
+    const markdown = await fetchMarkdown(markdownUrl);
+    setIsLoading(false);
 
-    setLoading(true);
-
-    try {
-      const markdown = await fetch(markdownUrl).then((res) => res.text());
-      cache.set(markdownUrl, markdown);
-      copyToClipboard(markdown);
-    } finally {
-      setLoading(false);
+    if (markdown !== null) {
+      await copyToClipboard(markdown);
     }
   }, [markdownUrl, copyToClipboard]);
+
+  const handleCopy = useCallback(() => {
+    void copyMarkdown();
+  }, [copyMarkdown]);
 
   return (
     <Button disabled={isLoading} onClick={handleCopy} variant="secondary">

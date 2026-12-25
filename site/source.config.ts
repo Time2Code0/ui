@@ -7,9 +7,28 @@ import {
   remarkAutoTypeTable,
 } from "fumadocs-typescript";
 
-const generator = createGenerator({
+const INTERNAL_PROPS = new Set([
+  "geometryScrubbing",
+  "loadingPulseMode",
+  "motionReplayKey",
+  "revealSignature",
+]);
+
+const baseGenerator = createGenerator({
   cache: createFileSystemGeneratorCache(".next/fumadocs-typescript"),
 });
+
+const generator: typeof baseGenerator = {
+  ...baseGenerator,
+  generateTypeTable: async (props, options) => {
+    const docs = await baseGenerator.generateTypeTable(props, options);
+
+    return docs.map((doc) => ({
+      ...doc,
+      entries: doc.entries.filter(({ name }) => !INTERNAL_PROPS.has(name)),
+    }));
+  },
+};
 
 export default defineConfig({
   mdxOptions: {

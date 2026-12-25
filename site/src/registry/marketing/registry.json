@@ -22,7 +22,7 @@
       "description": "Animated beam, shine, and gradient border primitives.",
       "cssVars": {
         "theme": {
-          "animate-border-beam": "border-beam var(--duration) linear infinite",
+          "animate-border-beam": "border-beam var(--duration) linear var(--delay, 0s) infinite",
           "animate-border-full": "border-full var(--duration) linear infinite",
           "animate-border-shiny": "border-shiny var(--duration) linear infinite"
         }
@@ -37,7 +37,8 @@
         "@keyframes border-shiny": {
           "0%, 100%": { "background-position": "0% 0%" },
           "50%": { "background-position": "100% 100%" }
-        }
+        },
+        "@utility rounded-inherit": { "border-radius": "inherit" }
       },
       "dependencies": ["@base-ui/react", "cn"],
       "files": [
@@ -68,7 +69,7 @@
       "type": "registry:component",
       "title": "Arc Text",
       "description": "Text arranged and animated along an arc.",
-      "dependencies": ["cn", "motion"],
+      "dependencies": ["motion"],
       "files": [
         {
           "path": "arc-text.tsx",
@@ -254,13 +255,10 @@
       "type": "registry:component",
       "title": "Image Zoom",
       "description": "An image that expands into an animated fullscreen view.",
-      "dependencies": [
-        "@radix-ui/react-use-controllable-state",
-        "cn",
-        "motion"
-      ],
+      "dependencies": ["cn", "motion"],
       "registryDependencies": [
         "@time2code/portal",
+        "@time2code/use-controllable-state",
         "@time2code/use-event-listener"
       ],
       "files": [
@@ -353,8 +351,8 @@
       "description": "An infinitely scrolling horizontal or vertical marquee.",
       "cssVars": {
         "theme": {
-          "animate-marquee": "marquee var(--duration) linear infinite",
-          "animate-marquee-vertical": "marquee-vertical var(--duration) linear infinite"
+          "animate-marquee": "marquee var(--duration) linear infinite var(--marquee-direction, normal) var(--marquee-play-state, running)",
+          "animate-marquee-vertical": "marquee-vertical var(--duration) linear infinite var(--marquee-direction, normal) var(--marquee-play-state, running)"
         }
       },
       "css": {
@@ -381,7 +379,7 @@
       "type": "registry:component",
       "title": "Mask",
       "description": "Reusable directional gradient mask primitives.",
-      "dependencies": ["motion"],
+      "dependencies": ["cn", "motion"],
       "files": [
         {
           "path": "mask.tsx",
@@ -410,6 +408,7 @@
       "type": "registry:component",
       "title": "Noise",
       "description": "A configurable visual noise overlay.",
+      "css": { "@utility rounded-inherit": { "border-radius": "inherit" } },
       "dependencies": ["cn"],
       "files": [
         {
@@ -424,6 +423,17 @@
       "type": "registry:component",
       "title": "Northern Lights",
       "description": "A layered aurora-inspired background effect.",
+      "cssVars": {
+        "theme": {
+          "animate-northern-lights": "northern-lights var(--duration) cubic-bezier(0.15, 0, 0.85, 1) infinite alternate"
+        }
+      },
+      "css": {
+        "@keyframes northern-lights": {
+          "from": { "transform": "translateX(0)" },
+          "to": { "transform": "translateX(-50%)" }
+        }
+      },
       "dependencies": ["cn"],
       "files": [
         {
@@ -438,6 +448,7 @@
       "type": "registry:component",
       "title": "Orbit",
       "description": "Composable elements animated around an orbital path.",
+      "css": { "@utility rounded-inherit": { "border-radius": "inherit" } },
       "dependencies": ["cn", "motion"],
       "registryDependencies": ["@time2code/use-coerce-to-motion-value"],
       "files": [
@@ -538,6 +549,7 @@
       "type": "registry:component",
       "title": "Progressive Blur",
       "description": "A layered directional blur effect.",
+      "css": { "@utility rounded-inherit": { "border-radius": "inherit" } },
       "dependencies": ["cn", "motion"],
       "registryDependencies": ["@time2code/mask"],
       "files": [
@@ -607,7 +619,7 @@
       "type": "registry:component",
       "title": "Scroll",
       "description": "Scroll progress, direction, and velocity primitives.",
-      "dependencies": ["motion"],
+      "dependencies": ["cn", "motion"],
       "files": [
         {
           "path": "scroll.tsx",
@@ -664,6 +676,11 @@
       "type": "registry:component",
       "title": "Spotlight",
       "description": "An animated spotlight background effect.",
+      "cssVars": {
+        "theme": {
+          "shadow-spotlight": "rgba(var(--light-blub-color),0.19) 0px 13.4368px 8.0621px -0.34375px, rgba(var(--light-blub-color),0.19) 0px 31.8477px 19.1086px -0.6875px, rgba(var(--light-blub-color),0.19) 0px 58.0934px 34.8561px -1.03125px, rgba(var(--light-blub-color),0.19) 0px 96.5803px 57.9481px -1.375px, rgba(var(--light-blub-color),0.18) 0px 155.969px 93.5815px -1.71875px, rgba(var(--light-blub-color),0.18) 0px 255.306px 153.184px -2.0625px, rgba(var(--light-blub-color),0.17) 0px 439.62px 263.772px -2.40625px, rgba(var(--light-blub-color),0.15) 0px 800px 480px -2.75px"
+        }
+      },
       "dependencies": ["cn", "motion"],
       "files": [
         {

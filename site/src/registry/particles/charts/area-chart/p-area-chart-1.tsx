@@ -5,6 +5,7 @@ import { AreaChart } from "@/registry/charts/area-chart/area-chart";
 import { XAxis } from "@/registry/charts/chart-axis/x-axis";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
+import { readNumber } from "@/registry/charts/chart-utils/chart-data";
 
 const revenue = [
   12_000, 13_500, 11_000, 14_500, 13_800, 15_200, 16_000, 14_800, 15_500,
@@ -33,12 +34,12 @@ function AreaTooltipDemo() {
         {
           color: "var(--color-chart-1)",
           label: "Revenue",
-          value: `$${(point.revenue as number)?.toLocaleString() ?? 0}`,
+          value: `$${readNumber(point, "revenue")?.toLocaleString() ?? 0}`,
         },
         {
           color: "var(--color-chart-2)",
           label: "Costs",
-          value: `$${(point.costs as number)?.toLocaleString() ?? 0}`,
+          value: `$${readNumber(point, "costs")?.toLocaleString() ?? 0}`,
         },
       ]}
     />

@@ -2,7 +2,7 @@
 
 import type { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { cn } from "cn";
 
@@ -64,12 +64,16 @@ const EXAMPLES: {
   { label: "Fits as-is", value: "sidebar.tsx" },
 ];
 
-// Only show the full value when part of it is hidden.
 function openWhenTruncated(
   open: boolean,
   details: TooltipPrimitive.Root.ChangeEventDetails
 ) {
-  if (open && !details.trigger?.hasAttribute("data-truncated")) {
+  const { trigger } = details;
+
+  const isTruncated =
+    trigger instanceof HTMLElement && trigger.dataset.truncated !== undefined;
+
+  if (open && !isTruncated) {
     details.cancel();
   }
 }
@@ -77,28 +81,25 @@ function openWhenTruncated(
 export function Particle() {
   const [width, setWidth] = useState(320);
   const [animating, setAnimating] = useState(false);
-  const handleWidthChange = useCallback(
-    (value: number | readonly number[]) => setWidth(value as number),
-    []
-  );
 
-  // Ping-pong the width between 0 and MAX_WIDTH.
   useEffect(() => {
-    if (!animating) {
-      return;
-    }
-
     let frame = 0;
     const start = performance.now();
+
     const tick = (now: number) => {
       const progress = ((now - start) / ANIMATION_DURATION) % 2;
       const eased = progress < 1 ? progress : 2 - progress;
       setWidth(Math.round(eased * MAX_WIDTH));
       frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
 
-    return () => cancelAnimationFrame(frame);
+    if (animating) {
+      frame = requestAnimationFrame(tick);
+    }
+
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, [animating]);
 
   return (
@@ -117,43 +118,56 @@ export function Particle() {
           className="max-w-64"
           disabled={animating}
           max={MAX_WIDTH}
-          onValueChange={handleWidthChange}
+          onValueChange={(value) => {
+            const [next = 0] = [value].flat();
+            setWidth(next);
+          }}
           value={width}
         />
-        <span className="w-12 text-end font-mono text-foreground-muted text-xs tabular-nums">
+        <span className="w-12 text-end font-mono text-xs text-foreground-muted tabular-nums">
           {width}px
         </span>
       </div>
       <TooltipProvider>
         <dl className="flex flex-col gap-3">
-          {EXAMPLES.map((example) => (
-            <div className="flex flex-col gap-1" key={example.label}>
-              <dt>
-                <Label render={<span />}>{example.label}</Label>
-              </dt>
-              <dd className="text-foreground-muted text-sm" style={{ width }}>
-                <Tooltip onOpenChange={openWhenTruncated}>
-                  <TooltipTrigger
-                    render={
-                      <MiddleTruncate
-                        className={cn(
-                          "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-foreground",
-                          example.className
-                        )}
-                        style={example.style}
-                        tabIndex={0}
-                        title={undefined}
-                        value={example.value}
-                      />
-                    }
-                  />
-                  <TooltipPopup className="max-w-80 break-all">
-                    {example.value}
-                  </TooltipPopup>
-                </Tooltip>
-              </dd>
-            </div>
-          ))}
+          {EXAMPLES.map((example) => {
+            const sizeStyle: React.CSSProperties &
+              Record<`--${string}`, string | number> = {
+              "--width": `${width}px`,
+            };
+
+            return (
+              <div className="flex flex-col gap-1" key={example.label}>
+                <dt>
+                  <Label render={<span />}>{example.label}</Label>
+                </dt>
+                <dd
+                  className="w-(--width) text-sm text-foreground-muted"
+                  style={sizeStyle}
+                >
+                  <Tooltip onOpenChange={openWhenTruncated}>
+                    <TooltipTrigger
+                      render={
+                        <MiddleTruncate
+                          className={cn(
+                            "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-foreground",
+                            example.className
+                          )}
+                          style={example.style}
+                          tabIndex={0}
+                          title={undefined}
+                          value={example.value}
+                        />
+                      }
+                    />
+                    <TooltipPopup className="max-w-80 break-all">
+                      {example.value}
+                    </TooltipPopup>
+                  </Tooltip>
+                </dd>
+              </div>
+            );
+          })}
         </dl>
       </TooltipProvider>
     </div>

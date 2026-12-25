@@ -1,6 +1,9 @@
 "use client";
 
+import type { ScaleTime } from "d3-scale";
 import type { CurveFactory } from "d3-shape";
+import type { ChartDatum } from "../chart-utils/chart-data";
+import type { BandSegment } from "./band-geometry";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -8,7 +11,6 @@ import { animate, useReducedMotion } from "motion/react";
 
 import { LINE_LOADING_PULSE_EASE } from "../chart-core/chart-phase";
 import {
-  type BandSegment,
   bandDataSignature,
   computeBandSegments,
   flattenBandEdges,
@@ -23,10 +25,10 @@ export interface UseAnimatedBandOptions {
   enabled: boolean;
   innerWidth: number;
   lowerKey: string;
-  renderData: Record<string, unknown>[];
+  renderData: ChartDatum[];
   upperKey: string;
-  xAccessor: (datum: Record<string, unknown>) => Date;
-  xScale: (value: Date) => number | undefined;
+  xAccessor: (datum: ChartDatum) => Date;
+  xScale: ScaleTime<number, number>;
   yScale: (value: number) => number | undefined;
 }
 
@@ -47,7 +49,7 @@ type LatestBandInputs = Pick<
   | "curve"
 >;
 
-function segmentsFor(inputs: LatestBandInputs): BandSegment[] {
+function segmentsFor(inputs: LatestBandInputs) {
   return computeBandSegments(
     inputs.renderData,
     inputs.xAccessor,
@@ -75,15 +77,16 @@ export function useAnimatedBand({
   durationMs,
   innerWidth,
   enabled,
-}: UseAnimatedBandOptions): DisplayedBand {
+}: UseAnimatedBandOptions) {
   const reducedMotion = useReducedMotion();
   const [animatedBand, setAnimatedBand] = useState<DisplayedBand | null>(null);
   const displayedRef = useRef<DisplayedBand | null>(null);
   const animatingRef = useRef(false);
 
   const xScaleDomain = useMemo(() => {
-    const scaleWithDomain = xScale as { domain?: () => [Date, Date] };
-    return scaleWithDomain.domain?.() ?? [new Date(0), new Date(0)];
+    const [start = new Date(0), end = new Date(0)] = xScale.domain();
+
+    return [start, end] satisfies [Date, Date];
   }, [xScale]);
 
   const dataSignature = useMemo(
@@ -110,8 +113,7 @@ export function useAnimatedBand({
   const prevTransitionSignatureRef = useRef(transitionSignature);
   const prevDataSignatureRef = useRef(dataSignature);
 
-  // Live inputs for the running tween — the y-domain tween rebuilds `yScale`
-  // every frame, so these must not be effect deps (see useAnimatedSeriesPath).
+  // WARNING: the y-domain tween rebuilds `yScale` every frame, so read these through the ref; as effect deps they would stop the band tween.
   const latestRef = useRef<LatestBandInputs>({
     curve,
     lowerKey,
@@ -121,9 +123,8 @@ export function useAnimatedBand({
     xScale,
     yScale,
   });
-  // Synced in a layout effect declared before the tween effect (not during
-  // render) so `renderFrame(0)` and every animation frame see this commit's
-  // inputs.
+
+  // WARNING: declare this before the tween effect, layout effects run in order and the tween reads the ref.
   useLayoutEffect(() => {
     latestRef.current = {
       curve,
@@ -138,19 +139,15 @@ export function useAnimatedBand({
 
   const shouldAnimate =
     enabled &&
-    !reducedMotion &&
+    reducedMotion !== true &&
     chartPhase === "ready" &&
     durationMs > 0 &&
     renderData.length > 0;
 
-  // Drop a stale tween frame as soon as animation is no longer allowed —
-  // adjusted during render rather than via setState in the effect below.
   if (!shouldAnimate && animatedBand !== null) {
     setAnimatedBand(null);
   }
 
-  // Scales / targets are read live via latestRef: only a new signature should
-  // restart the tween (a dep on per-frame `yScale` would stop it each frame).
   useLayoutEffect(() => {
     const computeLatestTarget = () => segmentsFor(latestRef.current);
 
@@ -163,89 +160,84 @@ export function useAnimatedBand({
         polyline: false,
         segments: computeLatestTarget(),
       };
-      prevTransitionSignatureRef.current = transitionSignature;
-      return;
     }
 
-    if (prevTransitionSignatureRef.current === transitionSignature) {
-      return;
-    }
+    const transitionChanged =
+      prevTransitionSignatureRef.current !== transitionSignature;
+
     prevTransitionSignatureRef.current = transitionSignature;
 
     const from = displayedRef.current ?? {
       polyline: false,
       segments: computeLatestTarget(),
     };
-    if (from.segments.length === 0) {
-      displayedRef.current = {
-        polyline: false,
-        segments: computeLatestTarget(),
+
+    const tween = () => {
+      animatingRef.current = true;
+      const morph = dataChanged || from.polyline;
+
+      const fromPolylines = morph
+        ? flattenBandEdges(
+            from.segments,
+            latestRef.current.curve,
+            from.polyline
+          )
+        : null;
+
+      const renderFrame = (progress: number) => {
+        const currentTarget = computeLatestTarget();
+
+        const next: DisplayedBand = fromPolylines
+          ? {
+              polyline: true,
+              segments: morphBandSegments(
+                fromPolylines,
+                currentTarget,
+                latestRef.current.curve,
+                progress
+              ),
+            }
+          : {
+              polyline: false,
+              segments: interpolateBandSegments(
+                from.segments,
+                currentTarget,
+                progress
+              ),
+            };
+
+        displayedRef.current = next;
+        setAnimatedBand(next);
       };
-      return;
-    }
 
-    animatingRef.current = true;
-    const morph = dataChanged || from.polyline;
-    const fromPolylines = morph
-      ? flattenBandEdges(from.segments, latestRef.current.curve, from.polyline)
-      : null;
+      renderFrame(0);
 
-    const renderFrame = (progress: number) => {
-      const currentTarget = computeLatestTarget();
-      const next: DisplayedBand = fromPolylines
-        ? {
-            polyline: true,
-            segments: morphBandSegments(
-              fromPolylines,
-              currentTarget,
-              latestRef.current.curve,
-              progress
-            ),
-          }
-        : {
+      const control = animate(0, 1, {
+        duration: durationMs / 1000,
+        ease: [...LINE_LOADING_PULSE_EASE],
+        onComplete: () => {
+          animatingRef.current = false;
+          displayedRef.current = {
             polyline: false,
-            segments: interpolateBandSegments(
-              from.segments,
-              currentTarget,
-              progress
-            ),
+            segments: computeLatestTarget(),
           };
-      displayedRef.current = next;
-      setAnimatedBand(next);
-    };
-    renderFrame(0);
+          setAnimatedBand(null);
+        },
+        onUpdate: renderFrame,
+      });
 
-    const control = animate(0, 1, {
-      duration: durationMs / 1000,
-      ease: [...LINE_LOADING_PULSE_EASE],
-      onComplete: () => {
+      return () => {
+        control.stop();
         animatingRef.current = false;
-        displayedRef.current = {
-          polyline: false,
-          segments: computeLatestTarget(),
-        };
-        setAnimatedBand(null);
-      },
-      onUpdate: renderFrame,
-    });
-
-    return () => {
-      control.stop();
-      animatingRef.current = false;
+      };
     };
-  }, [
-    transitionSignature,
-    dataSignature,
-    shouldAnimate,
-    chartPhase,
-    durationMs,
-    enabled,
-    reducedMotion,
-    renderData.length,
-  ]);
 
-  // After the tween effect: a data change needs the previously displayed
-  // segments as its `from`, not the new target.
+    return shouldAnimate && transitionChanged && from.segments.length > 0
+      ? tween()
+      : undefined;
+  }, [transitionSignature, dataSignature, shouldAnimate, durationMs]);
+
+  // WARNING: declare this after the tween effect, which needs the previously displayed segments as its start.
   useEffect(() => {
     if (!animatingRef.current) {
       displayedRef.current = { polyline: false, segments: targetSegments };

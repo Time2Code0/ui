@@ -1,21 +1,16 @@
 "use client";
 
+import type { SpringConfig } from "../chart-core/chart-config-context";
+
 import { useEffect } from "react";
 
 import { motion, useSpring } from "motion/react";
 
-import {
-  type SpringConfig,
-  useChartConfig,
-} from "../chart-core/chart-config-context";
+import { useChartConfig } from "../chart-core/chart-config-context";
 import { chartCssVars } from "../chart-core/chart-context";
+import { isNumber } from "../chart-utils/type-guards";
 
-export type IndicatorWidth =
-  | number // Pixel width
-  | "line" // 1px line (default)
-  | "thin" // 2px
-  | "medium" // 4px
-  | "thick"; // 8px
+export type IndicatorWidth = number | "line" | "thin" | "medium" | "thick";
 
 export interface TooltipIndicatorProps {
   /** Animate position with a spring. @default true */
@@ -54,36 +49,88 @@ export interface TooltipIndicatorProps {
   x: number;
 }
 
-function resolveWidth(width: IndicatorWidth): number {
-  if (typeof width === "number") {
+function resolveWidth(width: IndicatorWidth) {
+  if (isNumber(width)) {
     return width;
   }
+
   switch (width) {
-    case "line":
+    case "line": {
       return 1;
-    case "thin":
+    }
+
+    case "thin": {
       return 2;
-    case "medium":
+    }
+
+    case "medium": {
       return 4;
-    case "thick":
+    }
+
+    case "thick": {
       return 8;
-    default:
+    }
+
+    default: {
       return 1;
+    }
   }
 }
 
-// Inner-only-on-visible so `useSpring` initializes at the real cursor x
-// instead of 0 on first hover.
-export function TooltipIndicator(props: TooltipIndicatorProps) {
-  if (!props.visible) {
-    return null;
+function resolveVerticalFadeSides(fade: IndicatorFadeEdges | boolean) {
+  if (fade === false || fade === "none") {
+    return { any: false, bottom: false, top: false };
   }
-  return <TooltipIndicatorInner {...props} />;
+
+  if (fade === true || fade === "both") {
+    return { any: true, bottom: true, top: true };
+  }
+
+  if (fade === "top") {
+    return { any: true, bottom: false, top: true };
+  }
+
+  return { any: true, bottom: true, top: false };
+}
+
+function indicatorFadeGradientStops(
+  sides: VerticalFadeSides,
+  fadeLengthPercent = 10
+) {
+  const fade = Math.min(40, Math.max(2, fadeLengthPercent));
+  const innerEnd = 100 - fade;
+
+  if (!sides.any) {
+    return [{ offset: "0%", opacity: 1 }];
+  }
+
+  if (sides.top && sides.bottom) {
+    return [
+      { offset: "0%", opacity: 0 },
+      { offset: `${fade}%`, opacity: 1 },
+      { offset: "50%", opacity: 1 },
+      { offset: `${innerEnd}%`, opacity: 1 },
+      { offset: "100%", opacity: 0 },
+    ];
+  }
+
+  if (sides.top) {
+    return [
+      { offset: "0%", opacity: 0 },
+      { offset: `${fade}%`, opacity: 1 },
+      { offset: "100%", opacity: 1 },
+    ];
+  }
+
+  return [
+    { offset: "0%", opacity: 1 },
+    { offset: `${innerEnd}%`, opacity: 1 },
+    { offset: "100%", opacity: 0 },
+  ];
 }
 
 function TooltipIndicatorInner({
   x,
-  visible,
   height,
   width = "line",
   span,
@@ -115,11 +162,10 @@ function TooltipIndicatorInner({
     animatedLineX.set(lineX);
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: we need to jump the animatedX when the visible prop changes
   useEffect(() => {
     animatedX.set(rectX);
     animatedLineX.set(lineX);
-  }, [animatedLineX, animatedX, lineX, rectX, visible]);
+  }, [animatedLineX, animatedX, lineX, rectX]);
 
   const indicatorFill = colorMid || colorEdge;
   const fadeSides = resolveVerticalFadeSides(fadeEdges);
@@ -127,6 +173,7 @@ function TooltipIndicatorInner({
 
   if (dashed) {
     const strokeWidth = Math.max(1, pixelWidth);
+
     return animate ? (
       <motion.line
         stroke={indicatorFill}
@@ -180,7 +227,8 @@ function TooltipIndicatorInner({
             <stop
               key={stop.offset}
               offset={stop.offset}
-              style={{ stopColor: indicatorFill, stopOpacity: stop.opacity }}
+              stopColor={indicatorFill}
+              stopOpacity={stop.opacity}
             />
           ))}
         </linearGradient>
@@ -206,6 +254,15 @@ function TooltipIndicatorInner({
   );
 }
 
+// WARNING: mount the inner component only while visible, or its spring starts at 0 instead of the cursor.
+export function TooltipIndicator(props: TooltipIndicatorProps) {
+  if (!props.visible) {
+    return null;
+  }
+
+  return <TooltipIndicatorInner {...props} />;
+}
+
 TooltipIndicator.displayName = "TooltipIndicator";
 
 export type IndicatorFadeEdges = "both" | "none" | "top" | "bottom";
@@ -214,61 +271,4 @@ interface VerticalFadeSides {
   any: boolean;
   bottom: boolean;
   top: boolean;
-}
-
-function resolveVerticalFadeSides(
-  fade: IndicatorFadeEdges | boolean
-): VerticalFadeSides {
-  if (fade === false || fade === "none") {
-    return { any: false, bottom: false, top: false };
-  }
-  if (fade === true || fade === "both") {
-    return { any: true, bottom: true, top: true };
-  }
-  if (fade === "top") {
-    return { any: true, bottom: false, top: true };
-  }
-  return { any: true, bottom: true, top: false };
-}
-
-interface IndicatorFadeGradientStop {
-  offset: string;
-  opacity: number;
-}
-
-/** Opacity stops for the crosshair vertical gradient. */
-function indicatorFadeGradientStops(
-  sides: VerticalFadeSides,
-  fadeLengthPercent = 10
-): IndicatorFadeGradientStop[] {
-  const fade = Math.min(40, Math.max(2, fadeLengthPercent));
-  const innerEnd = 100 - fade;
-
-  if (!sides.any) {
-    return [{ offset: "0%", opacity: 1 }];
-  }
-
-  if (sides.top && sides.bottom) {
-    return [
-      { offset: "0%", opacity: 0 },
-      { offset: `${fade}%`, opacity: 1 },
-      { offset: "50%", opacity: 1 },
-      { offset: `${innerEnd}%`, opacity: 1 },
-      { offset: "100%", opacity: 0 },
-    ];
-  }
-
-  if (sides.top) {
-    return [
-      { offset: "0%", opacity: 0 },
-      { offset: `${fade}%`, opacity: 1 },
-      { offset: "100%", opacity: 1 },
-    ];
-  }
-
-  return [
-    { offset: "0%", opacity: 1 },
-    { offset: `${innerEnd}%`, opacity: 1 },
-    { offset: "100%", opacity: 0 },
-  ];
 }

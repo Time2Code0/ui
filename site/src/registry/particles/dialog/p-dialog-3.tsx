@@ -26,12 +26,12 @@ export function Particle() {
         </DialogHeader>
         <DialogPanel className="grid gap-4">
           <div className="grid gap-1">
-            <p className="text-foreground-muted text-sm">Name</p>
-            <p className="font-medium text-sm">Bora Baloglu</p>
+            <p className="text-sm text-foreground-muted">Name</p>
+            <p className="text-sm font-medium">Bora Baloglu</p>
           </div>
           <div className="grid gap-1">
-            <p className="text-foreground-muted text-sm">Email</p>
-            <p className="font-medium text-sm">bora@example.com</p>
+            <p className="text-sm text-foreground-muted">Email</p>
+            <p className="text-sm font-medium">bora@example.com</p>
           </div>
         </DialogPanel>
         <DialogFooter>

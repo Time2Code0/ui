@@ -1,17 +1,18 @@
 "use client";
 
+import type { PieCenterProps } from "../pie-chart/pie-center";
+import type {
+  PieArcData,
+  PieContextValue,
+  PieData,
+} from "../pie-chart/pie-context";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { pie as d3Pie } from "d3-shape";
 
-import { PieCenter, type PieCenterProps } from "../pie-chart/pie-center";
-import {
-  defaultPieColors,
-  type PieArcData,
-  type PieContextValue,
-  type PieData,
-  PieProvider,
-} from "../pie-chart/pie-context";
+import { PieCenter } from "../pie-chart/pie-center";
+import { defaultPieColors, PieProvider } from "../pie-chart/pie-context";
 
 const SHELL_HOVER_OFFSET = 10;
 
@@ -42,28 +43,27 @@ export function PieCenterShell({
   ...pieCenterProps
 }: PieCenterShellProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  // Value the entrance has counted up to. `null` until the intro frame has
-  // painted at 0, so NumberFlow animates 0 → value; any change to
-  // `centerValue` replays the count-up from 0 (as before). `flowTotal` is
-  // derived instead of being synced with setState in an effect.
   const [introValue, setIntroValue] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!animateEntrance) {
-      return;
+    let frame = 0;
+
+    if (animateEntrance) {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          setIntroValue(centerValue);
+        });
+      });
     }
-    let innerRaf = 0;
-    const outerRaf = requestAnimationFrame(() => {
-      innerRaf = requestAnimationFrame(() => setIntroValue(centerValue));
-    });
+
     return () => {
-      cancelAnimationFrame(outerRaf);
-      cancelAnimationFrame(innerRaf);
+      cancelAnimationFrame(frame);
       setIntroValue(null);
     };
   }, [animateEntrance, centerValue]);
 
   let flowTotal = centerValue;
+
   if (animateEntrance && introValue !== centerValue) {
     flowTotal = 0;
   }
@@ -75,29 +75,35 @@ export function PieCenterShell({
 
   const totalValue = flowTotal;
 
-  const arcs = useMemo((): PieArcData[] => {
+  const arcs = useMemo(() => {
     const v = data[0]?.value ?? 0;
+
     if (v > 0) {
       const pieGenerator = d3Pie<PieData>()
         .value((d) => d.value)
         .startAngle(-Math.PI / 2)
         .endAngle((3 * Math.PI) / 2)
         .padAngle(0)
-        .sort(null);
+        .sortValues(null);
+
       const computed = pieGenerator(data);
-      return computed.map((arc, index) => ({
+
+      return computed.map<PieArcData>((arc, index) => ({
         data: arc.data,
         endAngle: arc.endAngle,
         index,
         padAngle: arc.padAngle,
         startAngle: arc.startAngle,
         value: arc.value,
-      })) as PieArcData[];
+      }));
     }
-    const d0 = data[0];
+
+    const [d0] = data;
+
     if (!d0) {
       return [];
     }
+
     return [
       {
         data: d0,
@@ -112,16 +118,18 @@ export function PieCenterShell({
 
   const getColor = useCallback(
     (index: number) =>
-      defaultPieColors[index % defaultPieColors.length] as string,
+      defaultPieColors[index % defaultPieColors.length] ?? defaultPieColors[0],
     []
   );
 
   const getFill = useCallback(
     (index: number) => {
       const item = data[index];
-      if (item?.fill) {
+
+      if (item?.fill !== undefined && item.fill !== "") {
         return item.fill;
       }
+
       return getColor(index);
     },
     [data, getColor]
@@ -149,7 +157,8 @@ export function PieCenterShell({
       outerRadius,
       padAngle: 0,
       scrubSlicePaths: null,
-      setHoveredIndex: () => undefined,
+      // oxlint-disable-next-line eslint/no-empty-function -- a gauge has no slices to hover
+      setHoveredIndex: () => {},
       size: contextSize,
       totalValue,
     }),

@@ -6,18 +6,7 @@ import {
   LineSparkline,
 } from "@/registry/charts/sparkline/sparkline";
 
-interface SparkPoint {
-  day: string;
-  value: number;
-}
-
-/** Deterministic wavy series so SSR and client render the same paths. */
-function makeSparkData(
-  seed: number,
-  length = 24,
-  base = 100,
-  trend = 1.5
-): SparkPoint[] {
+function makeSparkData(seed: number, length = 24, base = 100, trend = 1.5) {
   return Array.from({ length }, (_, i) => ({
     day: `Day ${i + 1}`,
     value: Math.round(
@@ -38,6 +27,7 @@ export function Particle() {
       {Array.from({ length: 200 }, (_, i) => {
         const data = makeSparkData(i, 20, 100, (i % 7) - 3);
         const Component = gridVariants[i % 3] ?? LineSparkline;
+
         return (
           <Component
             color={`var(--color-chart-${(i % 5) + 1})`}

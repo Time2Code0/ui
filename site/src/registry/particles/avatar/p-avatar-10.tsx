@@ -11,12 +11,11 @@ export function Particle() {
         />
         <AvatarFallback>LT</AvatarFallback>
       </Avatar>
-      <Badge
-        className="absolute -end-1 -top-1 rounded-full outline-2 outline-background outline-solid"
-        size="sm"
-      >
-        6
-      </Badge>
+      <span className="absolute -end-1 -top-1 flex rounded-full outline-2 outline-background">
+        <Badge radius="full" size="sm">
+          6
+        </Badge>
+      </span>
     </div>
   );
 }

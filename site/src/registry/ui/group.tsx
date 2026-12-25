@@ -1,14 +1,16 @@
 "use client";
 
+import type { VariantProps } from "class-variance-authority";
+
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { cva, type VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
 import { cn } from "cn";
 
 import { Separator } from "./separator";
 
 export const groupVariants = cva(
-  "flex w-fit *:focus-visible:z-1 has-[>[data-slot=group]]:gap-2 *:has-focus-visible:z-1",
+  "flex w-fit *:focus-visible:z-1 *:has-focus-visible:z-1 has-[>[data-slot=group]]:gap-2",
   {
     defaultVariants: {
       orientation: "horizontal",
@@ -39,7 +41,7 @@ export function Group({
   className?: string;
   orientation?: VariantProps<typeof groupVariants>["orientation"];
   children: React.ReactNode;
-} & React.ComponentProps<"fieldset">): React.ReactElement {
+} & React.ComponentProps<"fieldset">) {
   return (
     <fieldset
       className={cn(groupVariants({ orientation }), className)}
@@ -56,15 +58,16 @@ export function GroupText({
   className,
   render,
   ...props
-}: useRender.ComponentProps<"div">): React.ReactElement {
+}: useRender.ComponentProps<"div">) {
   const defaultProps = {
     className: cn(
-      "relative inline-flex items-center gap-2 whitespace-nowrap rounded-lg border bg-background-muted px-[calc(--spacing(3)-1px)] text-foreground-muted text-sm outline-none",
-      "[&_svg:not([class*='size-'])]:size-4 [&_svg]:-mx-0.5 [&_svg]:shrink-0",
+      "relative inline-flex items-center gap-2 rounded-lg border bg-background-muted px-[calc(--spacing(3)-1px)] text-sm whitespace-nowrap text-foreground-muted outline-none",
+      "[&_svg]:-mx-0.5 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
       className
     ),
     "data-slot": "group-text",
   };
+
   return useRender({
     defaultTagName: "div",
     props: mergeProps(defaultProps, props),
@@ -75,14 +78,17 @@ export function GroupText({
 export function GroupSeparator({
   className,
   orientation = "vertical",
+  variant = "default",
   ...props
 }: {
   className?: string;
-} & React.ComponentProps<typeof Separator>): React.ReactElement {
+  variant?: "default" | "solid";
+} & React.ComponentProps<typeof Separator>) {
   return (
     <Separator
       className={cn(
-        "pointer-events-none relative z-2 bg-foreground/10",
+        "pointer-events-none relative z-2",
+        variant === "solid" ? "bg-foreground/70" : "bg-foreground/10",
         "before:absolute before:inset-0",
         "has-[+[data-slot=input-control]:focus-within,+[data-slot=input-group]:focus-within,+[data-slot=select-trigger]:focus-visible+*,+[data-slot=number-field]:focus-within]:translate-x-px",
         "has-[+[data-slot=input-control]:focus-within,+[data-slot=input-group]:focus-within,+[data-slot=select-trigger]:focus-visible+*,+[data-slot=number-field]:focus-within]:bg-foreground",

@@ -16,23 +16,17 @@ export function Particle() {
       return;
     }
 
-    if (toastIdRef.current) {
+    if (toastIdRef.current !== null && toastIdRef.current !== "") {
       anchoredToastManager.close(toastIdRef.current);
       toastIdRef.current = null;
     }
 
     setIsSubmitting(true);
 
-    new Promise<void>((_, reject) => {
-      setTimeout(() => {
-        setIsSubmitting(false);
-        reject(
-          new Error("The server is not responding. Please try again later.")
-        );
-      }, 2000);
-    }).catch((error: Error) => {
+    setTimeout(() => {
+      setIsSubmitting(false);
       toastIdRef.current = anchoredToastManager.add({
-        description: error.message,
+        description: "The server is not responding. Please try again later.",
         positionerProps: {
           anchor: submitRef.current,
           sideOffset: 4,
@@ -40,7 +34,7 @@ export function Particle() {
         title: "Error submitting form",
         type: "error",
       });
-    });
+    }, 2000);
   }
 
   return (

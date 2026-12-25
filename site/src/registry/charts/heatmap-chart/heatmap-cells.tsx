@@ -1,16 +1,13 @@
 "use client";
 
+import type { MotionValue, Transition } from "motion/react";
 import type { ChartStatus } from "../chart-core/chart-phase";
+import type { HeatmapBin } from "./heatmap-context";
 
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 
-import {
-  animate,
-  type MotionValue,
-  motion,
-  type Transition,
-  useMotionValue,
-} from "motion/react";
+import { cn } from "cn";
+import { animate, motion, useMotionValue } from "motion/react";
 
 import { transitionWithDelay } from "../chart-utils/animation";
 import {
@@ -23,11 +20,7 @@ import {
   resolveHeatmapEnterFadeDurationSec,
 } from "./heatmap-animation";
 import { heatmapLevelCellFillOpacity } from "./heatmap-colors";
-import {
-  type HeatmapBin,
-  useHeatmap,
-  useHeatmapInteraction,
-} from "./heatmap-context";
+import { useHeatmap, useHeatmapInteraction } from "./heatmap-context";
 import {
   getHeatmapContributionLevel,
   isHeatmapGhostBin,
@@ -38,7 +31,7 @@ import {
 } from "./heatmap-utils";
 
 const HEATMAP_INACTIVE_OPACITY = 0.3;
-/** Smooth tween for inactive opacity + scale on hover. */
+
 const HEATMAP_CONCEAL_TRANSITION = {
   duration: HEATMAP_LOADING_CONCEAL_MS / 1000,
   ease: HEATMAP_DEFAULT_ENTER_EASE,
@@ -51,17 +44,21 @@ function computeHeatmapCellFaded(
   hoveredLegendLevel: number | null,
   cell: { column: number; row: number },
   count: number
-): { isHighlighted: boolean; isDimmed: boolean } {
+) {
   if (isCellHovering && hoveredCell) {
     const isHighlighted =
       hoveredCell.column === cell.column && hoveredCell.row === cell.row;
+
     return { isDimmed: !isHighlighted, isHighlighted };
   }
+
   if (isLevelHovering && hoveredLegendLevel !== null) {
     const isHighlighted =
       getHeatmapContributionLevel(count) === hoveredLegendLevel;
+
     return { isDimmed: !isHighlighted, isHighlighted };
   }
+
   return { isDimmed: false, isHighlighted: false };
 }
 
@@ -116,16 +113,19 @@ function syncHeatmapCellLayerOpacities(params: SyncCellLayerParams) {
           : HEATMAP_LOADING_BASE_CELL_OPACITY
       );
     }
+
     return;
   }
 
   if (isLoadingResting) {
     animate(dataOpacity, 0, { duration: 0 });
+
     if (!showShimmerPulse) {
       animate(shimmerOpacity, HEATMAP_LOADING_BASE_CELL_OPACITY, {
         duration: 0,
       });
     }
+
     return;
   }
 
@@ -133,12 +133,14 @@ function syncHeatmapCellLayerOpacities(params: SyncCellLayerParams) {
     pulseOpacity.set(0);
     shimmerOpacity.set(0);
     animate(dataOpacity, readyDataOpacity, staggeredTransition);
+
     return;
   }
 
   if (isAwaitingLoadingConceal || isExitingToLoading) {
     animate(dataOpacity, 0, HEATMAP_CONCEAL_TRANSITION);
     animate(shimmerOpacity, 0, { duration: 0 });
+
     return;
   }
 
@@ -193,155 +195,172 @@ interface HeatmapCellRectProps {
   rowOpacity: number | readonly number[] | undefined;
 }
 
-const HeatmapMotionCell = memo(function HeatmapMotionCell({
-  cell,
-  bin,
-  cornerRadius,
-  fillScale,
-  interactive,
-  inactiveOpacity,
-  inactiveScale,
-  activeScale,
-  rowOpacity,
-  hoverState,
-  onEnter,
-  onLeave,
-}: HeatmapCellRectProps & {
-  fillScale: (count: number | null | undefined) => string;
-}) {
-  const {
-    chartStatus,
-    chartPhase,
-    isLoaded,
-    revealMode,
-    revealEpoch,
-    animationDuration,
-    enterTransition,
-    enterStaggerScale,
-    animateCells,
-    showLoadingCells: showLoadingCellsLayer,
-    loadingCellMaxOpacity,
-    loadingCellRandomness,
-    levelStyles,
-  } = useHeatmap();
+const HeatmapMotionCell = memo(
+  ({
+    cell,
+    bin,
+    cornerRadius,
+    fillScale,
+    interactive,
+    inactiveOpacity,
+    inactiveScale,
+    activeScale,
+    rowOpacity,
+    hoverState,
+    onEnter,
+    onLeave,
+  }: HeatmapCellRectProps & {
+    fillScale: (count: number | null | undefined) => string;
+  }) => {
+    const {
+      chartStatus,
+      chartPhase,
+      isLoaded,
+      revealMode,
+      revealEpoch,
+      animationDuration,
+      enterTransition,
+      enterStaggerScale,
+      animateCells,
+      showLoadingCells: showLoadingCellsLayer,
+      loadingCellMaxOpacity,
+      loadingCellRandomness,
+      levelStyles,
+    } = useHeatmap();
 
-  const levelStyle =
-    levelStyles[getHeatmapContributionLevel(bin.count ?? 0)] ?? levelStyles[0];
-  const targetFill = fillScale(bin.count);
-  const emptyFill = fillScale(0);
-  const patternFillOpacity = heatmapLevelCellFillOpacity(levelStyle);
-  const dataOpacity = useMotionValue(0);
-  /** Orchestration layer: conceal, static loading base. */
-  const shimmerOpacity = useMotionValue(0);
-  /** Pulse loop only — kept separate so stagger tweens don't break re-entry. */
-  const pulseOpacity = useMotionValue(0);
-  const wasShimmerPulsingRef = useRef(false);
+    const levelStyle =
+      levelStyles[getHeatmapContributionLevel(bin.count ?? 0)] ??
+      levelStyles[0];
 
-  const isLoadingResting =
-    chartStatus === "loading" && chartPhase === "loading";
-  const isAwaitingLoadingConceal =
-    chartStatus === "loading" && chartPhase === "ready";
-  const isExitingToLoading = chartPhase === "exitingReady";
-  const isRevealActive =
-    chartPhase === "revealing" &&
-    !isLoaded &&
-    (revealMode === "fromLoading" || revealMode === "enter");
-  const isReadyResting =
-    chartStatus === "ready" && chartPhase === "ready" && isLoaded;
+    const targetFill = fillScale(bin.count);
+    const emptyFill = fillScale(0);
+    const patternFillOpacity = heatmapLevelCellFillOpacity(levelStyle);
+    const dataOpacity = useMotionValue(0);
+    const shimmerOpacity = useMotionValue(0);
+    const pulseOpacity = useMotionValue(0);
+    const wasShimmerPulsingRef = useRef(false);
 
-  const participates = useMemo(
-    () =>
-      heatmapLoadingCellParticipates(
-        cell.column,
-        cell.row,
-        loadingCellRandomness
-      ),
-    [cell.column, cell.row, loadingCellRandomness]
-  );
+    const isLoadingResting =
+      chartStatus === "loading" && chartPhase === "loading";
 
-  const showShimmerPulse =
-    animateCells && showLoadingCellsLayer && participates && isLoadingResting;
+    const isAwaitingLoadingConceal =
+      chartStatus === "loading" && chartPhase === "ready";
 
-  const fadeDurationSec = resolveHeatmapEnterFadeDurationSec(
-    enterTransition,
-    animationDuration
-  );
-  const delayMs = computeHeatmapEnterFadeDelayMs({
-    animationDurationMs: animationDuration,
-    column: cell.column,
-    enterStaggerScale,
-    fadeDurationSec,
-    revealEpoch,
-    row: cell.row,
-  });
-  const staggeredTransition = transitionWithDelay(
-    enterTransition,
-    delayMs / 1000
-  );
+    const isExitingToLoading = chartPhase === "exitingReady";
 
-  const readyHoverStyle = resolveHeatmapHoverStyle(
-    hoverState.isHighlighted,
-    hoverState.isDimmed,
-    { activeScale, inactiveOpacity, inactiveScale }
-  );
-  const rowOpacityMultiplier = resolveHeatmapRowOpacity(cell.row, rowOpacity);
-  const readyDataOpacity = readyHoverStyle.opacity;
-  const readyScale = isReadyResting ? readyHoverStyle.scale : 1;
-  const transformOrigin = `${cell.x + cell.width / 2}px ${cell.y + cell.height / 2}px`;
+    const isRevealActive =
+      chartPhase === "revealing" &&
+      !isLoaded &&
+      (revealMode === "fromLoading" || revealMode === "enter");
 
-  useEffect(() => {
-    if (!showShimmerPulse) {
-      wasShimmerPulsingRef.current = false;
-      pulseOpacity.set(0);
-      return;
-    }
+    const isReadyResting =
+      chartStatus === "ready" && chartPhase === "ready" && isLoaded;
 
-    const isFreshLoadingPulse =
-      isLoadingResting && !wasShimmerPulsingRef.current;
-    wasShimmerPulsingRef.current = true;
+    const participates = useMemo(
+      () =>
+        heatmapLoadingCellParticipates(
+          cell.column,
+          cell.row,
+          loadingCellRandomness
+        ),
+      [cell.column, cell.row, loadingCellRandomness]
+    );
 
-    if (isFreshLoadingPulse) {
-      pulseOpacity.set(0);
-    }
+    const showShimmerPulse =
+      animateCells && showLoadingCellsLayer && participates && isLoadingResting;
 
-    let cancelled = false;
-    let current: ReturnType<typeof animate> | undefined;
+    const fadeDurationSec = resolveHeatmapEnterFadeDurationSec(
+      enterTransition,
+      animationDuration
+    );
 
-    const pulse = async () => {
-      while (!cancelled) {
-        const target = Math.random() * loadingCellMaxOpacity;
-        const duration = 0.35 + Math.random() * 0.85;
-        current = animate(pulseOpacity, target, {
-          duration,
-          ease: [0.45, 0, 0.55, 1],
-        });
+    const delayMs = computeHeatmapEnterFadeDelayMs({
+      animationDurationMs: animationDuration,
+      column: cell.column,
+      enterStaggerScale,
+      fadeDurationSec,
+      revealEpoch,
+      row: cell.row,
+    });
 
-        try {
-          await current;
-        } catch {
-          break;
+    const staggeredTransition = transitionWithDelay(
+      enterTransition,
+      delayMs / 1000
+    );
+
+    const readyHoverStyle = resolveHeatmapHoverStyle(
+      hoverState.isHighlighted,
+      hoverState.isDimmed,
+      { activeScale, inactiveOpacity, inactiveScale }
+    );
+
+    const rowOpacityMultiplier = resolveHeatmapRowOpacity(cell.row, rowOpacity);
+    const readyDataOpacity = readyHoverStyle.opacity;
+    const readyScale = isReadyResting ? readyHoverStyle.scale : 1;
+    const transformOrigin = `${cell.x + cell.width / 2}px ${cell.y + cell.height / 2}px`;
+
+    useEffect(() => {
+      if (showShimmerPulse) {
+        if (isLoadingResting && !wasShimmerPulsingRef.current) {
+          pulseOpacity.set(0);
         }
 
-        if (cancelled) {
-          break;
-        }
-
-        await new Promise<void>((resolve) => {
-          window.setTimeout(resolve, 80 + Math.random() * 420);
-        });
+        wasShimmerPulsingRef.current = true;
+      } else {
+        wasShimmerPulsingRef.current = false;
+        pulseOpacity.set(0);
       }
-    };
 
-    pulse().catch(() => undefined);
+      let cancelled = false;
+      let current: ReturnType<typeof animate> | undefined;
 
-    return () => {
-      cancelled = true;
-      current?.stop();
-    };
-  }, [isLoadingResting, loadingCellMaxOpacity, pulseOpacity, showShimmerPulse]);
+      const pulse = (delay = 0) => {
+        current = animate(pulseOpacity, Math.random() * loadingCellMaxOpacity, {
+          delay,
+          duration: 0.35 + Math.random() * 0.85,
+          ease: [0.45, 0, 0.55, 1],
+          onComplete: () => {
+            if (!cancelled) {
+              pulse(0.08 + Math.random() * 0.42);
+            }
+          },
+        });
+      };
 
-  useEffect(() => {
-    syncHeatmapCellLayerOpacities({
+      if (showShimmerPulse) {
+        pulse();
+      }
+
+      return () => {
+        cancelled = true;
+        current?.stop();
+      };
+    }, [
+      isLoadingResting,
+      loadingCellMaxOpacity,
+      pulseOpacity,
+      showShimmerPulse,
+    ]);
+
+    useEffect(() => {
+      syncHeatmapCellLayerOpacities({
+        animateCells,
+        chartStatus,
+        dataOpacity,
+        isAwaitingLoadingConceal,
+        isExitingToLoading,
+        isLoadingResting,
+        isReadyResting,
+        isRevealActive,
+        participates,
+        pulseOpacity,
+        readyDataOpacity,
+        shimmerOpacity,
+        showLoadingCellsLayer,
+        showShimmerPulse,
+        staggeredTransition,
+      });
+    }, [
       animateCells,
       chartStatus,
       dataOpacity,
@@ -357,196 +376,186 @@ const HeatmapMotionCell = memo(function HeatmapMotionCell({
       showLoadingCellsLayer,
       showShimmerPulse,
       staggeredTransition,
-    });
-  }, [
-    animateCells,
-    chartStatus,
-    dataOpacity,
-    isAwaitingLoadingConceal,
-    isExitingToLoading,
-    isLoadingResting,
-    isReadyResting,
-    isRevealActive,
-    participates,
-    pulseOpacity,
-    readyDataOpacity,
-    shimmerOpacity,
-    showLoadingCellsLayer,
-    showShimmerPulse,
-    staggeredTransition,
-  ]);
+    ]);
 
-  const cellProps = {
-    height: cell.height,
-    rx: cornerRadius,
-    ry: cornerRadius,
-    width: cell.width,
-    x: cell.x,
-    y: cell.y,
-  };
+    const cellProps = {
+      height: cell.height,
+      rx: cornerRadius,
+      ry: cornerRadius,
+      width: cell.width,
+      x: cell.x,
+      y: cell.y,
+    };
 
-  return (
-    <motion.g
-      animate={{ scale: readyScale }}
-      style={{ transformOrigin }}
-      transition={HEATMAP_INACTIVE_TRANSITION}
-    >
-      <motion.rect
-        {...cellProps}
-        fill={targetFill}
-        fillOpacity={patternFillOpacity * rowOpacityMultiplier}
-        onPointerEnter={() =>
-          onEnter(cell.column, cell.row, bin, cell.x, cell.y)
+    return (
+      <motion.g
+        animate={{ scale: readyScale }}
+        style={{ transformOrigin }}
+        transition={HEATMAP_INACTIVE_TRANSITION}
+      >
+        <motion.rect
+          {...cellProps}
+          fill={targetFill}
+          fillOpacity={patternFillOpacity * rowOpacityMultiplier}
+          onPointerEnter={() => {
+            onEnter(cell.column, cell.row, bin, cell.x, cell.y);
+          }}
+          onPointerLeave={onLeave}
+          className={cn(interactive && "cursor-pointer")}
+          style={{ opacity: dataOpacity }}
+        />
+        <motion.rect
+          {...cellProps}
+          fill={emptyFill}
+          pointerEvents="none"
+          style={{
+            opacity: showShimmerPulse ? pulseOpacity : shimmerOpacity,
+          }}
+        />
+      </motion.g>
+    );
+  }
+);
+
+HeatmapMotionCell.displayName = "HeatmapMotionCell";
+
+export const HeatmapCells = memo(
+  ({
+    cornerRadius = 2,
+    inactiveOpacity = HEATMAP_INACTIVE_OPACITY,
+    inactiveScale = 1,
+    activeScale = 1,
+    rowOpacity,
+    interactive = true,
+    hideGhostCells = true,
+  }: HeatmapCellsProps) => {
+    const {
+      data,
+      binWidth,
+      binHeight,
+      gap,
+      margin,
+      xScale,
+      yScale,
+      chartStatus,
+      fillScale,
+    } = useHeatmap();
+
+    const cellsInteractive = interactive && chartStatus !== "loading";
+
+    const {
+      hoveredCell,
+      hoveredLegendLevel,
+      setHoveredCell,
+      setHoveredLegendLevel,
+      setTooltipData,
+    } = useHeatmapInteraction();
+
+    const handleCellEnter = useCallback(
+      (column: number, row: number, bin: HeatmapBin, x: number, y: number) => {
+        if (!cellsInteractive) {
+          return;
         }
-        onPointerLeave={onLeave}
-        style={{
-          cursor: interactive ? "pointer" : undefined,
-          opacity: dataOpacity,
-        }}
-      />
-      <motion.rect
-        {...cellProps}
-        fill={emptyFill}
-        pointerEvents="none"
-        style={{
-          opacity: showShimmerPulse ? pulseOpacity : shimmerOpacity,
-        }}
-      />
-    </motion.g>
-  );
-});
 
-export const HeatmapCells = memo(function HeatmapCells({
-  cornerRadius = 2,
-  inactiveOpacity = HEATMAP_INACTIVE_OPACITY,
-  inactiveScale = 1,
-  activeScale = 1,
-  rowOpacity,
-  interactive = true,
-  hideGhostCells = true,
-}: HeatmapCellsProps) {
-  const {
-    data,
-    binWidth,
-    binHeight,
-    gap,
-    margin,
-    xScale,
-    yScale,
-    chartStatus,
-    fillScale,
-  } = useHeatmap();
-  const cellsInteractive = interactive && chartStatus !== "loading";
-  const {
-    hoveredCell,
-    hoveredLegendLevel,
-    setHoveredCell,
-    setHoveredLegendLevel,
-    setTooltipData,
-  } = useHeatmapInteraction();
+        setHoveredLegendLevel(null);
+        setHoveredCell({ column, row });
+        setTooltipData({
+          column,
+          count: bin.count,
+          date: bin.date,
+          row,
+          x: margin.left + x + binWidth / 2,
+          y: margin.top + y + binHeight / 2,
+        });
+      },
+      [
+        binHeight,
+        binWidth,
+        cellsInteractive,
+        margin.left,
+        margin.top,
+        setHoveredCell,
+        setHoveredLegendLevel,
+        setTooltipData,
+      ]
+    );
 
-  const handleCellEnter = useCallback(
-    (column: number, row: number, bin: HeatmapBin, x: number, y: number) => {
+    const handleCellLeave = useCallback(() => {
       if (!cellsInteractive) {
         return;
       }
 
-      setHoveredLegendLevel(null);
-      setHoveredCell({ column, row });
-      setTooltipData({
-        column,
-        count: bin.count,
-        date: bin.date,
-        row,
-        x: margin.left + x + binWidth / 2,
-        y: margin.top + y + binHeight / 2,
-      });
-    },
-    [
-      binHeight,
-      binWidth,
-      cellsInteractive,
-      margin.left,
-      margin.top,
-      setHoveredCell,
-      setHoveredLegendLevel,
-      setTooltipData,
-    ]
-  );
+      setHoveredCell(null);
+      setTooltipData(null);
+    }, [cellsInteractive, setHoveredCell, setTooltipData]);
 
-  const handleCellLeave = useCallback(() => {
-    if (!cellsInteractive) {
-      return;
-    }
+    const inactiveEnabled = isHeatmapHoverEffectEnabled({
+      activeScale,
+      inactiveOpacity,
+      inactiveScale,
+    });
 
-    setHoveredCell(null);
-    setTooltipData(null);
-  }, [cellsInteractive, setHoveredCell, setTooltipData]);
+    const isCellHovering =
+      cellsInteractive && hoveredCell !== null && inactiveEnabled;
 
-  const inactiveEnabled = isHeatmapHoverEffectEnabled({
-    activeScale,
-    inactiveOpacity,
-    inactiveScale,
-  });
-  const isCellHovering =
-    cellsInteractive && hoveredCell !== null && inactiveEnabled;
-  const isLevelHovering =
-    cellsInteractive && hoveredLegendLevel !== null && inactiveEnabled;
+    const isLevelHovering =
+      cellsInteractive && hoveredLegendLevel !== null && inactiveEnabled;
 
-  const displayRange = useMemo(
-    () => (hideGhostCells ? resolveHeatmapDisplayRange(data) : null),
-    [data, hideGhostCells]
-  );
+    const displayRange = useMemo(
+      () => (hideGhostCells ? resolveHeatmapDisplayRange(data) : null),
+      [data, hideGhostCells]
+    );
 
-  return (
-    <g>
-      {data.flatMap((datum, column) => {
-        const x = xScale(column);
-        return datum.bins.map((bin, row) => {
-          if (displayRange && isHeatmapGhostBin(bin, displayRange)) {
-            return null;
-          }
+    return (
+      <g>
+        {data.flatMap((datum, column) => {
+          const x = xScale(column);
 
-          // Cells are a bin minus the gap; the gap sits above and right of each.
-          const cell = {
-            column,
-            height: binHeight - gap,
-            row,
-            width: binWidth - gap,
-            x,
-            y: yScale(row) + gap,
-          };
+          return datum.bins.map((bin, row) => {
+            if (displayRange && isHeatmapGhostBin(bin, displayRange)) {
+              return null;
+            }
 
-          const hoverState = computeHeatmapCellFaded(
-            isCellHovering,
-            isLevelHovering,
-            hoveredCell,
-            hoveredLegendLevel,
-            cell,
-            bin.count
-          );
+            const cell = {
+              column,
+              height: binHeight - gap,
+              row,
+              width: binWidth - gap,
+              x,
+              y: yScale(row) + gap,
+            };
 
-          return (
-            <HeatmapMotionCell
-              activeScale={activeScale}
-              bin={bin}
-              cell={cell}
-              cornerRadius={cornerRadius}
-              fillScale={fillScale}
-              hoverState={hoverState}
-              inactiveOpacity={inactiveOpacity}
-              inactiveScale={inactiveScale}
-              interactive={cellsInteractive}
-              key={`heatmap-cell-${cell.column}-${cell.row}`}
-              onEnter={handleCellEnter}
-              onLeave={handleCellLeave}
-              rowOpacity={rowOpacity}
-            />
-          );
-        });
-      })}
-    </g>
-  );
-});
+            const hoverState = computeHeatmapCellFaded(
+              isCellHovering,
+              isLevelHovering,
+              hoveredCell,
+              hoveredLegendLevel,
+              cell,
+              bin.count
+            );
+
+            return (
+              <HeatmapMotionCell
+                activeScale={activeScale}
+                bin={bin}
+                cell={cell}
+                cornerRadius={cornerRadius}
+                fillScale={fillScale}
+                hoverState={hoverState}
+                inactiveOpacity={inactiveOpacity}
+                inactiveScale={inactiveScale}
+                interactive={cellsInteractive}
+                key={`heatmap-cell-${cell.column}-${cell.row}`}
+                onEnter={handleCellEnter}
+                onLeave={handleCellLeave}
+                rowOpacity={rowOpacity}
+              />
+            );
+          });
+        })}
+      </g>
+    );
+  }
+);
 
 HeatmapCells.displayName = "HeatmapCells";

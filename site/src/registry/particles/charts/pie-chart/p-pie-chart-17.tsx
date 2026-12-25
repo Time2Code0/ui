@@ -8,7 +8,6 @@ import { PieCenter } from "@/registry/charts/pie-chart/pie-center";
 import { PieChart } from "@/registry/charts/pie-chart/pie-chart";
 import { PieSlice } from "@/registry/charts/pie-chart/pie-slice";
 
-// Sample data for pie charts
 const salesData: PieData[] = [
   { color: "#0ea5e9", label: "Electronics", value: 4250 },
   { color: "#a855f7", label: "Clothing", value: 3120 },
@@ -35,26 +34,33 @@ export function Particle() {
         <PieSlice index={index} key={item.label} />
       ))}
       <PieCenter>
-        {({ value, label, isHovered, data }) => (
-          <div className="text-center">
-            <div
-              className="font-bold text-3xl"
-              style={{ color: isHovered ? data.color : undefined }}
-            >
-              {value.toLocaleString()}
-            </div>
-            <div className="text-foreground-muted text-sm">{label}</div>
-            {isHovered && (
-              <div className="mt-1 text-foreground-muted text-xs">
-                {(
-                  (data.value / salesData.reduce((s, d) => s + d.value, 0)) *
-                  100
-                ).toFixed(1)}
-                % of total
+        {({ value, label, isHovered, data }) => {
+          const valueStyle: React.CSSProperties &
+            Record<`--${string}`, string | number> = {
+            "--value-color": (isHovered ? data.color : undefined) ?? "inherit",
+          };
+
+          return (
+            <div className="text-center">
+              <div
+                className="text-3xl font-bold text-(--value-color)"
+                style={valueStyle}
+              >
+                {value.toLocaleString()}
               </div>
-            )}
-          </div>
-        )}
+              <div className="text-sm text-foreground-muted">{label}</div>
+              {isHovered && (
+                <div className="mt-1 text-xs text-foreground-muted">
+                  {(
+                    (data.value / salesData.reduce((s, d) => s + d.value, 0)) *
+                    100
+                  ).toFixed(1)}
+                  % of total
+                </div>
+              )}
+            </div>
+          );
+        }}
       </PieCenter>
     </PieChart>
   );

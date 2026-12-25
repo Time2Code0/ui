@@ -685,7 +685,7 @@
     {
       "name": "p-badge-14",
       "type": "registry:block",
-      "description": "Badge shapes",
+      "description": "Badge radius options",
       "categories": ["badge"],
       "registryDependencies": ["@time2code/badge"],
       "files": [{ "path": "badge/p-badge-14.tsx", "type": "registry:block" }]
@@ -875,7 +875,7 @@
     {
       "name": "p-button-42",
       "type": "registry:block",
-      "description": "Button shapes",
+      "description": "Button radius options",
       "categories": ["button"],
       "registryDependencies": ["@time2code/button"],
       "files": [{ "path": "button/p-button-42.tsx", "type": "registry:block" }]
@@ -4293,7 +4293,7 @@
       "type": "registry:block",
       "description": "CardFrame with TanStack Table and checkboxes",
       "categories": ["card", "checkbox", "table", "tanstack"],
-      "dependencies": ["@tanstack/react-table"],
+      "dependencies": ["@tanstack/react-table", "cn"],
       "registryDependencies": [
         "@time2code/badge",
         "@time2code/card",

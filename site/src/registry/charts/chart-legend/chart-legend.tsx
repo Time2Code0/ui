@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+// oxlint-disable-next-line outtrue/wrapped-libraries -- the bars use the color of their series, which the Progress component does not offer
 import { Progress } from "@base-ui/react/progress";
 import { cn } from "cn";
 
@@ -57,7 +58,6 @@ export interface ChartLegendProps {
   valueClassName?: string;
 }
 
-// Progress bar item using base-ui
 interface ProgressItemProps {
   formatValue: (value: number) => string;
   item: LegendItem;
@@ -77,24 +77,34 @@ function ProgressItem({
   labelClassName,
   valueClassName,
 }: ProgressItemProps) {
-  const percentage = item.maxValue ? (item.value / item.maxValue) * 100 : 0;
+  const percentage =
+    item.maxValue !== undefined && item.maxValue !== 0
+      ? (item.value / item.maxValue) * 100
+      : 0;
 
-  // Note: item.color must remain inline style as it's dynamic data
+  const colorStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-background-color": item.color,
+  };
+
+  const colorStyle2: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-background-color": item.color,
+  };
+
   return (
     <Progress.Root
       className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1"
       max={item.maxValue}
       value={item.value}
     >
-      {/* Color marker */}
       {showMarker && (
         <div
-          className="h-2.5 w-2.5 shrink-0 rounded-full"
-          style={{ backgroundColor: item.color }}
+          className="size-2.5 shrink-0 rounded-full bg-(--chart-background-color)"
+          style={colorStyle}
         />
       )}
 
-      {/* Label */}
       <Progress.Label className={cn("text-foreground", labelClassName)}>
         {item.label}
       </Progress.Label>
@@ -105,17 +115,15 @@ function ProgressItem({
         </span>
       ) : null}
 
-      {/* Progress track and indicator */}
       <Progress.Track className="col-span-full h-1.5 overflow-hidden rounded-full bg-foreground/10">
         <Progress.Indicator
-          className="h-full rounded-full transition-all duration-500"
-          style={{ backgroundColor: item.color }}
+          className="h-full rounded-full bg-(--chart-background-color) transition-all duration-500"
+          style={colorStyle2}
         />
       </Progress.Track>
 
-      {/* Percentage */}
       {showPercentage && (
-        <span className="col-start-3 text-foreground-muted text-xs tabular-nums">
+        <span className="col-start-3 text-xs text-foreground-muted tabular-nums">
           {percentage.toFixed(0)}%
         </span>
       )}
@@ -123,7 +131,6 @@ function ProgressItem({
   );
 }
 
-// Simple item without progress bar
 interface SimpleItemProps {
   formatValue: (value: number) => string;
   item: LegendItem;
@@ -141,18 +148,20 @@ function SimpleItem({
   labelClassName,
   valueClassName,
 }: SimpleItemProps) {
-  // Note: item.color must remain inline style as it's dynamic data
+  const colorStyle3: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-background-color": item.color,
+  };
+
   return (
     <div className="flex items-center gap-3">
-      {/* Color marker */}
       {showMarker && (
         <div
-          className="h-2.5 w-2.5 shrink-0 rounded-full"
-          style={{ backgroundColor: item.color }}
+          className="size-2.5 shrink-0 rounded-full bg-(--chart-background-color)"
+          style={colorStyle3}
         />
       )}
 
-      {/* Label */}
       <span className={cn("flex-1 text-foreground", labelClassName)}>
         {item.label}
       </span>
@@ -183,26 +192,27 @@ export function ChartLegend({
   valueClassName = "text-sm tabular-nums",
   renderItem,
 }: ChartLegendProps) {
-  // Default showPercentage to true when showProgress is true
   const displayPercentage = showPercentage ?? showProgress;
 
   return (
-    <div className={cn("legend-container flex flex-col gap-2", className)}>
-      {title && (
+    <div
+      className={cn("flex flex-col gap-2", className)}
+      data-slot="chart-legend"
+    >
+      {title !== undefined && title !== "" && (
         <h3 className={cn("mb-1 text-foreground", titleClassName)}>{title}</h3>
       )}
       {items.map((item, i) => {
-        const percentage = item.maxValue
-          ? (item.value / item.maxValue) * 100
-          : 0;
+        const percentage =
+          item.maxValue !== undefined && item.maxValue !== 0
+            ? (item.value / item.maxValue) * 100
+            : 0;
+
         const isHovered = hoveredIndex === i;
         const isFaded = hoveredIndex !== null && hoveredIndex !== i;
 
-        // Allow custom rendering
         if (renderItem) {
           return (
-            // biome-ignore lint/a11y/noNoninteractiveElementInteractions: Legend item hover interaction
-            // biome-ignore lint/a11y/noStaticElementInteractions: Legend item hover interaction
             <div
               data-hovered={isHovered ? "" : undefined}
               key={`legend-${item.label}-${item.value}`}
@@ -215,8 +225,6 @@ export function ChartLegend({
         }
 
         return (
-          // biome-ignore lint/a11y/noNoninteractiveElementInteractions: Legend item hover interaction
-          // biome-ignore lint/a11y/noStaticElementInteractions: Legend item hover interaction
           <div
             className={cn(
               "cursor-pointer rounded-lg px-2 py-1.5 transition-all duration-150 ease-out",
@@ -229,7 +237,9 @@ export function ChartLegend({
             onMouseEnter={() => onHover?.(i)}
             onMouseLeave={() => onHover?.(null)}
           >
-            {showProgress && item.maxValue ? (
+            {showProgress &&
+            item.maxValue !== undefined &&
+            item.maxValue !== 0 ? (
               <ProgressItem
                 formatValue={formatValue}
                 item={item}

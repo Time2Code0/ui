@@ -38,14 +38,13 @@ export function RadarGrid({
   const durationFactor = enterDurationMs / 1100;
   const gridStagger = 0.08 * staggerScale * durationFactor;
 
-  // Generate angles for the radial lines (one per metric)
   const degrees = 360;
-  const angles = [...new Array(metrics.length + 1)].map((_, i) => ({
+
+  const angles = Array.from({ length: metrics.length + 1 }, (_, i) => ({
     angle: i * (degrees / metrics.length) + degrees / metrics.length / 2,
   }));
 
-  // Radial scale for converting degrees to radians
-  const radialScale = scaleLinear<number>()
+  const radialScale = scaleLinear()
     .domain([degrees, 0])
     .range([0, Math.PI * 2]);
 
@@ -53,16 +52,15 @@ export function RadarGrid({
 
   return (
     <g className={className}>
-      {/* Concentric grid circles */}
-      {[...new Array(levels)].map((_, i) => {
+      {Array.from({ length: levels }, (_, i) => {
         const targetRadius = ((i + 1) * radius) / levels;
+
         return (
           <motion.g
             animate={{ opacity: 1, scale: 1 }}
             initial={
               animate ? { opacity: 0, scale: 0 } : { opacity: 1, scale: 1 }
             }
-            // biome-ignore lint/suspicious/noArrayIndexKey: Static grid levels
             key={`grid-${i}-${motionReplayKey}`}
             style={{ transformOrigin: "0px 0px" }}
             transition={
@@ -92,13 +90,11 @@ export function RadarGrid({
         );
       })}
 
-      {/* Grid level labels */}
       {showLabels &&
-        [...new Array(levels)].map((_, i) => (
+        Array.from({ length: levels }, (_, i) => (
           <motion.g
             animate={{ opacity: 1 }}
             initial={animate ? { opacity: 0 } : { opacity: 1 }}
-            // biome-ignore lint/suspicious/noArrayIndexKey: Static grid levels
             key={`level-label-${i}-${motionReplayKey}`}
             transition={
               animate

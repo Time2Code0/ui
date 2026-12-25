@@ -3,7 +3,10 @@ title: Band
 description: Shaded range between per-row upper and lower values on a line chart — range area charts, min/max ranges, confidence intervals, and Bollinger bands
 ---
 
-<ComponentPreview name="p-chart-band-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-band-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -55,7 +58,10 @@ const data = [
 
 A `Band` on its own is a range area chart: a filled area between a per-row low and high, with no centre line. The y-axis scales to the band, and the tooltip shows the range for the hovered date.
 
-<ComponentPreview name="p-chart-band-3" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-band-3"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Range area + line combo
 
@@ -63,7 +69,10 @@ Use one `Band` per series and give each the same colour as its `Line` — for ex
 
 `Legend` takes explicit items, so add one entry per series in the shared colour.
 
-<ComponentPreview name="p-chart-band-2" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-band-2"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Bollinger bands
 
@@ -71,9 +80,16 @@ Use one `Band` per series and give each the same colour as its `Line` — for ex
 
 To draw the SMA as a dashed middle line, use a second, zero-height `Band` with the same key for both edges — unlike `Line`, it skips the warm-up `null`s.
 
-<ComponentPreview name="p-chart-band-4" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-band-4"
+  className="**:data-[slot=preview]:w-full"
+/>
 
-<auto-type-table cwd path="src/registry/charts/candlestick-chart/bollinger.ts" name="BollingerBandsOptions" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/candlestick-chart/bollinger.ts"
+  name="BollingerBandsOptions"
+/>
 
 `withBollingerBands` returns new rows and leaves the input array untouched. It uses the population standard deviation. Non-numeric values are skipped, and a row yields `null` when its window has fewer than `minPeriods` valid values — by default the full window must be numeric. With `minPeriods: 1` the first row's spread is zero, so the band starts pinched onto the line and widens as the window fills.
 
@@ -81,7 +97,10 @@ To draw the SMA as a dashed middle line, use a second, zero-height `Band` with t
 
 `fillType` switches between a flat `"solid"` fill, a vertical `"gradient"` (from `fillOpacity` at the upper edge to `gradientToOpacity` at the lower edge), and a `"pattern"` fill using the [`Background`](/docs/charts/utility/background) presets.
 
-<ComponentPreview name="p-chart-band-5" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-band-5"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Edges
 
@@ -89,23 +108,37 @@ To draw the SMA as a dashed middle line, use a second, zero-height `Band` with t
 
 `fadeEdges` fades the fill and strokes to transparent. Horizontal fades span the plot width; vertical fades span the band's own pixel height. `fadeSize` sets how much of that width or height each fade covers.
 
-<ComponentPreview name="p-chart-band-6" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-band-6"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Edge strokes
 
 Both edges share `stroke`, `strokeWidth`, `strokeDasharray`, and `strokeOpacity`. Override one edge with `upperStroke` / `lowerStroke`, or pass `false` to hide it.
 
-<ComponentPreview name="p-chart-band-7" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-band-7"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Band props
 
-<auto-type-table cwd path="src/registry/charts/chart-band/band.tsx" name="BandProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-band/band.tsx"
+  name="BandProps"
+/>
 
 ### BandStrokeProps
 
 Every field falls back to the matching shared `Band` prop.
 
-<auto-type-table cwd path="src/registry/charts/chart-band/band.tsx" name="BandStrokeProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-band/band.tsx"
+  name="BandStrokeProps"
+/>
 
 ### BandFadeEdges
 
@@ -117,9 +150,9 @@ type BandFadeEdges =
   | { top?: boolean; right?: boolean; bottom?: boolean; left?: boolean }
 ```
 
-| Value | Fades |
-|-------|-------|
-| `false` | Nothing (default) |
-| `true` | All four sides |
-| `"left"` / `"right"` | That horizontal side only |
-| `{ left: true, right: true }` | Any combination of sides |
+| Value                         | Fades                     |
+| ----------------------------- | ------------------------- |
+| `false`                       | Nothing (default)         |
+| `true`                        | All four sides            |
+| `"left"` / `"right"`          | That horizontal side only |
+| `{ left: true, right: true }` | Any combination of sides  |

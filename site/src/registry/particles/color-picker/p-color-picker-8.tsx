@@ -32,11 +32,12 @@ export function Particle() {
     >
       <ColorPickerPanel className="w-full max-w-72">
         <div className="flex items-center gap-3">
+          {/* oxlint-disable-next-line shadcn/no-restyle, outtrue/layout-only-classname -- the default radius is too tight at this size */}
           <ColorPickerSwatch className="size-8 rounded-md" />
-          <ColorPickerValue className="font-medium text-sm tabular-nums" />
+          <span className="flex min-w-0 text-sm font-medium tabular-nums">
+            <ColorPickerValue />
+          </span>
         </div>
-        {/* Each track shows what its channel can reach from the current
-            color, so dragging red redraws green and blue. */}
         {CHANNELS.map(({ channel, short }) => (
           <div
             className="grid grid-cols-[1fr_5.5rem] items-center gap-3"
@@ -44,8 +45,8 @@ export function Particle() {
           >
             <ColorPickerSlider channel={channel} />
             <InputGroup>
-              <InputGroupAddon className="text-foreground-muted text-xs">
-                {short}
+              <InputGroupAddon>
+                <span className="text-xs text-foreground-muted">{short}</span>
               </InputGroupAddon>
               <ColorPickerChannelInput channel={channel} className="w-full" />
             </InputGroup>

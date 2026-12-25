@@ -40,15 +40,17 @@ const ringData: RingData[] = [
 
 export function Particle() {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
   const legendItems = ringData.map((d) => ({
-    color: d.color || "",
+    color: d.color ?? "",
     label: d.label,
     maxValue: d.maxValue,
     value: d.value,
   }));
+
   return (
     <div className="flex w-full flex-col items-center gap-3">
-      <div className="mx-auto w-full max-w-[240px]">
+      <div className="mx-auto w-full max-w-60">
         <RingChart
           data={ringData}
           hoveredIndex={hoveredIndex}

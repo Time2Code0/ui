@@ -6,7 +6,6 @@ import { cn } from "cn";
 
 import {
   Autocomplete,
-  AutocompleteCollection,
   AutocompleteEmpty,
   AutocompleteGroup,
   AutocompleteGroupLabel,
@@ -16,6 +15,8 @@ import {
   AutocompleteSeparator,
 } from "./autocomplete";
 import { Icon } from "./icon";
+
+export { AutocompleteCollection as CommandCollection } from "./autocomplete";
 
 export const CommandDialog: typeof CommandDialogPrimitive.Root =
   CommandDialogPrimitive.Root;
@@ -28,7 +29,7 @@ export const CommandCreateHandle: typeof CommandDialogPrimitive.createHandle =
 
 export function CommandDialogTrigger(
   props: CommandDialogPrimitive.Trigger.Props
-): React.ReactElement {
+) {
   return (
     <CommandDialogPrimitive.Trigger
       data-slot="command-dialog-trigger"
@@ -40,7 +41,7 @@ export function CommandDialogTrigger(
 export function CommandDialogBackdrop({
   className,
   ...props
-}: CommandDialogPrimitive.Backdrop.Props): React.ReactElement {
+}: CommandDialogPrimitive.Backdrop.Props) {
   return (
     <CommandDialogPrimitive.Backdrop
       className={cn(
@@ -56,7 +57,7 @@ export function CommandDialogBackdrop({
 export function CommandDialogViewport({
   className,
   ...props
-}: CommandDialogPrimitive.Viewport.Props): React.ReactElement {
+}: CommandDialogPrimitive.Viewport.Props) {
   return (
     <CommandDialogPrimitive.Viewport
       className={cn(
@@ -76,18 +77,18 @@ export function CommandDialogPopup({
   ...props
 }: CommandDialogPrimitive.Popup.Props & {
   portalProps?: CommandDialogPrimitive.Portal.Props;
-}): React.ReactElement {
+}) {
   return (
     <CommandDialogPortal {...portalProps}>
       <CommandDialogBackdrop />
       <CommandDialogViewport>
         <CommandDialogPrimitive.Popup
           className={cn(
-            "relative row-start-2 flex max-h-105 min-h-0 w-full min-w-0 max-w-xl flex-col rounded-2xl border bg-background text-foreground outline-none **:data-[slot=scroll-area-viewport]:data-has-overflow-y:pe-1",
+            "relative row-start-2 flex max-h-105 min-h-0 w-full max-w-xl min-w-0 flex-col rounded-2xl border bg-background text-foreground outline-none **:data-[slot=scroll-area-viewport]:data-has-overflow-y:pe-1",
             "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-2xl)-1px)] before:bg-background-muted",
             "translate-y-[calc(-1.25rem*var(--nested-dialogs))] scale-[calc(1-0.1*var(--nested-dialogs))] opacity-[calc(1-0.1*var(--nested-dialogs))] transition-[scale,opacity,translate] duration-200 ease-in-out will-change-transform",
-            "data-ending-style:scale-95 data-starting-style:scale-95 data-ending-style:opacity-0 data-starting-style:opacity-0",
-            "data-nested:data-ending-style:translate-y-8 data-nested:data-starting-style:translate-y-8 data-nested-dialog-open:origin-top",
+            "data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+            "data-nested:data-ending-style:translate-y-8 data-nested-dialog-open:origin-top data-nested:data-starting-style:translate-y-8",
             className
           )}
           data-slot="command-dialog-popup"
@@ -104,7 +105,7 @@ export function Command({
   autoHighlight = "always",
   keepHighlight = true,
   ...props
-}: React.ComponentProps<typeof Autocomplete>): React.ReactElement {
+}: React.ComponentProps<typeof Autocomplete>) {
   return (
     <Autocomplete
       autoHighlight={autoHighlight}
@@ -120,18 +121,16 @@ export function CommandInput({
   className,
   placeholder,
   ...props
-}: React.ComponentProps<typeof AutocompleteInput>): React.ReactElement {
+}: React.ComponentProps<typeof AutocompleteInput>) {
   return (
     <div className="px-2.5 py-1.5">
       <AutocompleteInput
         autoFocus
-        className={cn(
-          "border-transparent! bg-transparent! shadow-none before:hidden has-focus-visible:ring-0",
-          className
-        )}
+        className={className}
         placeholder={placeholder}
         size="lg"
         startAddon={<Icon icon={Search01Icon} />}
+        variant="plain"
         {...props}
       />
     </div>
@@ -141,11 +140,12 @@ export function CommandInput({
 export function CommandList({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompleteList>): React.ReactElement {
+}: React.ComponentProps<typeof AutocompleteList>) {
   return (
     <AutocompleteList
-      className={cn("not-empty:scroll-py-2 not-empty:p-2", className)}
+      className={className}
       data-slot="command-list"
+      size="lg"
       {...props}
     />
   );
@@ -154,11 +154,12 @@ export function CommandList({
 export function CommandEmpty({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompleteEmpty>): React.ReactElement {
+}: React.ComponentProps<typeof AutocompleteEmpty>) {
   return (
     <AutocompleteEmpty
-      className={cn("not-empty:py-6", className)}
+      className={className}
       data-slot="command-empty"
+      size="lg"
       {...props}
     />
   );
@@ -167,7 +168,7 @@ export function CommandEmpty({
 export function CommandPanel({
   className,
   ...props
-}: React.ComponentProps<"div">): React.ReactElement {
+}: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
@@ -183,7 +184,7 @@ export function CommandPanel({
 export function CommandGroup({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompleteGroup>): React.ReactElement {
+}: React.ComponentProps<typeof AutocompleteGroup>) {
   return (
     <AutocompleteGroup
       className={className}
@@ -196,7 +197,7 @@ export function CommandGroup({
 export function CommandGroupLabel({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompleteGroupLabel>): React.ReactElement {
+}: React.ComponentProps<typeof AutocompleteGroupLabel>) {
   return (
     <AutocompleteGroupLabel
       className={className}
@@ -206,16 +207,15 @@ export function CommandGroupLabel({
   );
 }
 
-export const CommandCollection = AutocompleteCollection;
-
 export function CommandItem({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompleteItem>): React.ReactElement {
+}: React.ComponentProps<typeof AutocompleteItem>) {
   return (
     <AutocompleteItem
-      className={cn("py-1.5", className)}
+      className={className}
       data-slot="command-item"
+      size="lg"
       {...props}
     />
   );
@@ -224,7 +224,7 @@ export function CommandItem({
 export function CommandSeparator({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompleteSeparator>): React.ReactElement {
+}: React.ComponentProps<typeof AutocompleteSeparator>) {
   return (
     <AutocompleteSeparator
       className={cn("my-2", className)}
@@ -237,11 +237,11 @@ export function CommandSeparator({
 export function CommandShortcut({
   className,
   ...props
-}: React.ComponentProps<"kbd">): React.ReactElement {
+}: React.ComponentProps<"kbd">) {
   return (
     <kbd
       className={cn(
-        "ms-auto font-medium font-sans text-foreground-muted text-xs tracking-widest",
+        "ms-auto font-sans text-xs font-medium tracking-widest text-foreground-muted",
         className
       )}
       data-slot="command-shortcut"
@@ -253,11 +253,11 @@ export function CommandShortcut({
 export function CommandFooter({
   className,
   ...props
-}: React.ComponentProps<"div">): React.ReactElement {
+}: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "relative flex items-center justify-between gap-2 rounded-b-[calc(var(--radius-2xl)-1px)] border-t px-5 py-3 text-foreground-muted text-xs",
+        "relative flex items-center justify-between gap-2 rounded-b-[calc(var(--radius-2xl)-1px)] border-t px-5 py-3 text-xs text-foreground-muted",
         className
       )}
       data-slot="command-footer"

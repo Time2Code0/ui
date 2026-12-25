@@ -1,5 +1,4 @@
 import "server-only";
-
 import marketingRegistry from "@/registry/marketing/registry.json";
 import registry from "@/registry/particles/registry.json";
 
@@ -7,7 +6,7 @@ export const particleCategories = registry.items.flatMap(
   (particle) => particle.categories ?? []
 );
 
-const wordSeparatorRegex = /[\s-]/;
+const wordSeparatorRegex = /[\s-]/u;
 
 const primaryCategories = new Set(
   registry.items.flatMap((particle) => particle.categories?.slice(0, 1) ?? [])
@@ -31,31 +30,31 @@ function toSearchItem(value: string) {
   };
 }
 
-const sortedCategories = Array.from(new Set(particleCategories)).sort(
-  (a, b) => {
-    const aPrimary = primaryCategories.has(a);
-    const bPrimary = primaryCategories.has(b);
+const sortedCategories = [...new Set(particleCategories)].toSorted((a, b) => {
+  const aPrimary = primaryCategories.has(a);
+  const bPrimary = primaryCategories.has(b);
 
-    if (aPrimary !== bPrimary) {
-      return aPrimary ? -1 : 1;
-    }
-
-    return a.localeCompare(b);
+  if (aPrimary !== bPrimary) {
+    return aPrimary ? -1 : 1;
   }
-);
+
+  return a.localeCompare(b);
+});
 
 export const particleSearchItems: {
   value: string;
   items: { label: string; value: string }[];
 }[] = [
   {
-    items: sortedCategories
-      .filter((category) => !isMarketingCategory(category))
-      .map(toSearchItem),
+    items: sortedCategories.flatMap((category) =>
+      isMarketingCategory(category) ? [] : [toSearchItem(category)]
+    ),
     value: "UI",
   },
   {
-    items: sortedCategories.filter(isMarketingCategory).map(toSearchItem),
+    items: sortedCategories.flatMap((category) =>
+      isMarketingCategory(category) ? [toSearchItem(category)] : []
+    ),
     value: "Marketing",
   },
 ];

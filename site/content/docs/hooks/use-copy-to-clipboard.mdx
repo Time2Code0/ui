@@ -93,14 +93,14 @@ function useCopyToClipboard(delay?: number): {
 
 ### Parameters
 
-| Parameter | Type     | Default | Description                                      |
-|-----------|----------|---------|--------------------------------------------------|
-| `delay`   | `number` | `1500`  | Milliseconds before `copied` resets to `false`.  |
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `delay` | `number` | `1500` | Milliseconds before `copied` resets to `false`. |
 
 ### Return value
 
-| Property          | Type                              | Description                                                                       |
-|-------------------|-----------------------------------|-----------------------------------------------------------------------------------|
-| `copied`          | `boolean`                         | `true` for `delay` ms after a successful copy, then resets.                       |
-| `copyToClipboard` | `(text: string) => Promise<void>` | Writes the text to the clipboard. Failures are caught and stored in `error`.      |
-| `error`           | `Error \| null`                   | The error from the last failed copy, or `null` after a successful one.            |
+| Property | Type | Description |
+| --- | --- | --- |
+| `copied` | `boolean` | `true` for `delay` ms after a successful copy, then resets. |
+| `copyToClipboard` | `(text: string) => Promise<void>` | Writes the text to the clipboard. Failures are caught and stored in `error`. |
+| `error` | `Error \| null` | The error from the last failed copy, or `null` after a successful one. |

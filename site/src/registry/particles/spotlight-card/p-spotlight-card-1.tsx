@@ -16,7 +16,7 @@ export function Particle() {
         <SpotlightCard className="p-px" key={card.title}>
           <div className="flex h-full flex-col gap-1 rounded-xl p-5">
             <span className="font-semibold">{card.title}</span>
-            <span className="text-foreground-muted text-sm">
+            <span className="text-sm text-foreground-muted">
               {card.description}
             </span>
           </div>

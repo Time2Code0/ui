@@ -27,7 +27,7 @@ export function Particle() {
                 <p>
                   <strong>Acceptance of Terms</strong>
                 </p>
-                <p>
+                <p className="text-pretty">
                   By accessing and using this website, users agree to comply
                   with and be bound by these Terms of Service. Users who do not
                   agree with these terms should discontinue use of the website
@@ -38,7 +38,7 @@ export function Particle() {
                 <p>
                   <strong>User Account Responsibilities</strong>
                 </p>
-                <p>
+                <p className="text-pretty">
                   Users are responsible for maintaining the confidentiality of
                   their account credentials. Any activities occurring under a
                   user&apos;s account are the sole responsibility of the account
@@ -47,10 +47,10 @@ export function Particle() {
                 </p>
               </div>
               <div className="flex flex-col gap-1">
-                <p>
+                <p className="text-pretty">
                   <strong>Content Usage and Restrictions</strong>
                 </p>
-                <p>
+                <p className="text-pretty">
                   The website and its original content are protected by
                   intellectual property laws. Users may not reproduce,
                   distribute, modify, create derivative works, or commercially
@@ -62,7 +62,7 @@ export function Particle() {
                 <p>
                   <strong>Limitation of Liability</strong>
                 </p>
-                <p>
+                <p className="text-pretty">
                   The website provides content &ldquo;as is&rdquo; without any
                   warranties. The website owners shall not be liable for direct,
                   indirect, incidental, consequential, or punitive damages
@@ -73,7 +73,7 @@ export function Particle() {
                 <p>
                   <strong>User Conduct Guidelines</strong>
                 </p>
-                <ul className="list-disc pl-6">
+                <ul className="list-disc ps-6">
                   <li>Not upload harmful or malicious content</li>
                   <li>Respect the rights of other users</li>
                   <li>
@@ -86,7 +86,7 @@ export function Particle() {
                 <p>
                   <strong>Modifications to Terms</strong>
                 </p>
-                <p>
+                <p className="text-pretty">
                   The website reserves the right to modify these terms at any
                   time. Continued use of the website after changes constitutes
                   acceptance of the new terms.
@@ -96,7 +96,7 @@ export function Particle() {
                 <p>
                   <strong>Termination Clause</strong>
                 </p>
-                <p>
+                <p className="text-pretty">
                   The website may terminate or suspend user access without prior
                   notice for violations of these terms or for any other reason
                   deemed appropriate by the administration.
@@ -106,7 +106,7 @@ export function Particle() {
                 <p>
                   <strong>Governing Law</strong>
                 </p>
-                <p>
+                <p className="text-pretty">
                   These terms are governed by the laws of the jurisdiction where
                   the website is primarily operated, without regard to conflict
                   of law principles.

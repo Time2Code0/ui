@@ -28,6 +28,7 @@ type DateRange = "7d" | "30d" | "90d";
 const fullData = Array.from({ length: 90 }, (_, index) => {
   const date = new Date();
   date.setDate(date.getDate() - (89 - index));
+
   return {
     date,
     revenue: Math.round(
@@ -49,6 +50,7 @@ export function Particle() {
   const filteredData = useMemo(() => {
     const daysMap = { "7d": 7, "30d": 30, "90d": 90 };
     const days = daysMap[range];
+
     return fullData.slice(-days);
   }, [range]);
 
@@ -59,7 +61,9 @@ export function Particle() {
           aria-label="Date range"
           render={
             <RadioGroupPrimitive
-              onValueChange={(value) => setRange(value as DateRange)}
+              onValueChange={(value) => {
+                setRange(value);
+              }}
               value={range}
             />
           }
@@ -79,8 +83,9 @@ export function Particle() {
             <TooltipTrigger render={<span className="inline-flex" />}>
               <Button
                 aria-label="Replay animation"
-                className="size-8 [&_svg]:size-4"
-                onClick={() => setReplayKey((key) => key + 1)}
+                onClick={() => {
+                  setReplayKey((key) => key + 1);
+                }}
                 size="icon"
                 type="button"
                 variant="outline"

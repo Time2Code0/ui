@@ -12,6 +12,13 @@ export type InputProps = Omit<
   nativeInput?: boolean;
 };
 
+const isCharacterWidth = (size: InputProps["size"]): size is number =>
+  typeof size === "number";
+
+const isStyleObject = (
+  style: InputProps["style"]
+): style is React.CSSProperties => typeof style === "object";
+
 export function Input({
   className,
   size = "default",
@@ -19,7 +26,7 @@ export function Input({
   nativeInput = false,
   style,
   ...props
-}: InputProps): React.ReactElement {
+}: InputProps) {
   const inputClassName = cn(
     "h-7.5 w-full min-w-0 rounded-[inherit] px-[calc(--spacing(3)-1px)] text-sm leading-7.5 outline-none [transition:background-color_5000000s_ease-in-out_0s] placeholder:text-foreground-muted/70",
     size === "sm" && "h-6.5 px-[calc(--spacing(2.5)-1px)] leading-6.5",
@@ -36,9 +43,9 @@ export function Input({
         cn(
           !unstyled &&
             cn(
-              "relative inline-flex w-full rounded-lg border bg-background text-foreground text-sm ring-foreground/30 has-disabled:opacity-50",
-              "has-focus-visible:border-foreground has-autofill:bg-foreground/5 has-focus-visible:ring-[3px]",
-              "has-focus-visible:has-aria-invalid:border-destructive/60 has-focus-visible:has-aria-invalid:ring-destructive-subtel has-aria-invalid:border-destructive/30"
+              "relative inline-flex w-full rounded-lg border bg-background text-sm text-foreground ring-foreground/30 has-disabled:opacity-50",
+              "has-autofill:bg-foreground/5 has-focus-visible:border-foreground has-focus-visible:ring-3",
+              "has-aria-invalid:border-destructive/30 has-focus-visible:has-aria-invalid:border-destructive/60 has-focus-visible:has-aria-invalid:ring-destructive-subtle"
             ),
           className
         ) || undefined
@@ -50,15 +57,15 @@ export function Input({
         <input
           className={inputClassName}
           data-slot="input"
-          size={typeof size === "number" ? size : undefined}
-          style={typeof style === "function" ? undefined : style}
+          size={isCharacterWidth(size) ? size : undefined}
+          style={isStyleObject(style) ? style : undefined}
           {...props}
         />
       ) : (
         <InputPrimitive
           className={inputClassName}
           data-slot="input"
-          size={typeof size === "number" ? size : undefined}
+          size={isCharacterWidth(size) ? size : undefined}
           style={style}
           {...props}
         />

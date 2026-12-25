@@ -1,5 +1,6 @@
 import { createFileTree, getFileTarget } from "@/lib/blocks";
 import { getRegistryItem } from "@/lib/registry";
+import { getMetaText } from "@/lib/registry-component";
 
 import { BlockViewer } from "./block-viewer";
 import { ComponentSource } from "./component-source";
@@ -8,21 +9,18 @@ export async function BlockDisplay({ name }: { name: string }) {
   const item = await getRegistryItem(name);
   const files = item.files ?? [];
 
-  const height =
-    typeof item.meta?.previewHeight === "string"
-      ? item.meta.previewHeight
-      : "800px";
+  const height = getMetaText(item.meta, "previewHeight") ?? "800px";
 
   return (
     <section className="scroll-mt-16 border-b" id={name}>
       <div className="px-4 py-6 sm:px-6">
-        <h2 className="font-semibold text-xl">
+        <h2 className="text-xl font-semibold">
           <a className="hover:underline" href={`#${name}`}>
             {item.title ?? name}
           </a>
         </h2>
 
-        {item.description ? (
+        {item.description !== undefined && item.description !== "" ? (
           <p className="mt-1 text-foreground-muted">{item.description}</p>
         ) : null}
       </div>

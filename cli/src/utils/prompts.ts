@@ -4,17 +4,25 @@ import { CliError } from "./errors";
 
 /** Prompts are skipped when `--yes` is passed or there is no terminal. */
 export function isInteractive(yes = false) {
-  return !yes && Boolean(process.stdin.isTTY) && !process.env.CI;
+  return (
+    !yes &&
+    process.stdin.isTTY &&
+    (process.env.CI === undefined || process.env.CI === "")
+  );
+}
+
+function isAnswer<T>(value: T): value is Exclude<T, symbol> {
+  return !isCancel(value);
 }
 
 /** Returns the answer of a clack prompt, exits when the user cancels. */
-export function unwrap<T>(value: T): Exclude<T, symbol> {
-  if (isCancel(value)) {
+export function unwrap<T>(value: T) {
+  if (!isAnswer(value)) {
     cancel("Cancelled.");
     process.exit(0);
   }
 
-  return value as Exclude<T, symbol>;
+  return value;
 }
 
 export function requireInteractive(interactive: boolean, message: string) {

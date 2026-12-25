@@ -39,14 +39,26 @@ const LABEL_COLORS = [
 export function Particle() {
   const [name, setName] = useState("Needs design");
   const [color, setColor] = useState<string | null>("#8b5cf6");
+
   const custom =
-    !!color && !LABEL_COLORS.some((preset) => preset.value === color);
-  const ink = color ? getForegroundColor(color) : null;
+    !(color === null || color === "") &&
+    !LABEL_COLORS.some((preset) => preset.value === color);
+
+  const ink = color !== null && color !== "" ? getForegroundColor(color) : null;
 
   const handleNameChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => setName(event.target.value),
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      setName(event.target.value);
+    },
     []
   );
+
+  const labelStyle:
+    | (React.CSSProperties & Record<`--${string}`, string | number>)
+    | undefined =
+    color !== null && ink !== null
+      ? { "--color-background": ink, "--color-foreground": color }
+      : undefined;
 
   return (
     <Card className="w-full max-w-sm">
@@ -69,8 +81,6 @@ export function Particle() {
                 colors={LABEL_COLORS}
                 shape="circle"
               />
-              {/* The plus opens the full picker; once a custom color is
-                  set, it shows that color instead. */}
               <ColorPickerTrigger aria-label="Custom color" size="icon-sm">
                 {custom ? (
                   <ColorPickerSwatch shape="circle" />
@@ -83,15 +93,8 @@ export function Particle() {
           </ColorPicker>
         </Field>
         <div className="flex items-center gap-3">
-          <span className="text-foreground-muted text-sm">Preview</span>
-          <Badge
-            style={{
-              backgroundColor: color ?? undefined,
-              color: ink ?? undefined,
-            }}
-          >
-            {name.trim() || "Untitled"}
-          </Badge>
+          <span className="text-sm text-foreground-muted">Preview</span>
+          <Badge style={labelStyle}>{name.trim() || "Untitled"}</Badge>
         </div>
       </CardPanel>
     </Card>

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { createElement, useEffect, useRef } from "react";
 
 import {
   ComputerIcon,
   Database01Icon,
   SparklesIcon,
 } from "@hugeicons/core-free-icons";
+import { cn } from "cn";
 import { useTransform } from "motion/react";
 
 import { useClock } from "@/registry/hooks/use-clock";
@@ -40,7 +41,6 @@ interface DemoProps {
 
 const headline = "font-semibold text-3xl tracking-tight";
 
-/** A clock that stands still while the demo is paused. */
 function usePausableClock(isPlaying: boolean) {
   const clock = useClock();
   const { setRate } = clock;
@@ -98,9 +98,8 @@ function BeamDemo({ isPlaying }: DemoProps) {
   const databaseRef = useRef<HTMLDivElement>(null);
 
   return (
-    // Beam measures in screen pixels, so it can't sit in a magnified mosaic.
     <div
-      className="relative flex w-full max-w-72 items-center justify-between [zoom:calc(1/var(--mosaic-zoom,1))]"
+      className="relative flex w-full max-w-72 [zoom:calc(1/var(--mosaic-zoom,1))] items-center justify-between"
       ref={containerRef}
     >
       <BeamNode icon={ComputerIcon} ref={clientRef} />
@@ -132,11 +131,11 @@ const companies = ["Acme", "Globex", "Initech", "Umbrella", "Hooli", "Stark"];
 
 function MarqueeDemo() {
   return (
-    <div className="mask-x-from-85% absolute inset-0 flex items-center">
+    <div className="absolute inset-0 flex items-center mask-x-from-85%">
       <Marquee className="p-0" repeat={3}>
         {companies.map((company) => (
           <div
-            className="rounded-xl border bg-background px-5 py-3 font-semibold text-sm"
+            className="rounded-xl border bg-background px-5 py-3 text-sm font-semibold"
             key={company}
           >
             {company}
@@ -151,7 +150,7 @@ function NoiseDemo() {
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-linear-to-br from-primary to-secondary">
       <Noise blendMode="overlay" grainSize={2} opacity={0.6} />
-      <span className={`relative text-white ${headline}`}>Noise</span>
+      <span className={cn("relative text-white", headline)}>Noise</span>
     </div>
   );
 }
@@ -197,7 +196,7 @@ function RetroGridDemo() {
   return (
     <>
       <RetroGrid gradient />
-      <span className={`relative ${headline}`}>Retro Grid</span>
+      <span className={cn("relative", headline)}>Retro Grid</span>
     </>
   );
 }
@@ -206,7 +205,7 @@ const adverbs = ["faster", "better", "together"];
 
 function RotateIntervalDemo({ isPlaying }: DemoProps) {
   return (
-    <div className={`flex items-center gap-2 ${headline}`}>
+    <div className={cn("flex items-center gap-2", headline)}>
       Build
       {isPlaying ? (
         <RotateInterval interval={2000} items={adverbs} />
@@ -226,7 +225,7 @@ function TickerDemo({ isPlaying }: DemoProps) {
       clock={clock}
       duration={8000}
     >
-      <div className="flex size-full items-center justify-around font-medium text-sm">
+      <div className="flex size-full items-center justify-around text-sm font-medium">
         <span>Design</span>
         <span>·</span>
         <span>Develop</span>
@@ -256,76 +255,80 @@ const ARC_RADIUS = 80;
 
 const arcText = "ArcText ✦ ".repeat(4);
 
-const demos: Record<string, React.ComponentType<DemoProps>> = {
-  "animated-border": AnimatedBorderDemo,
-  "arc-text": () => (
-    <ArcText
-      charWidth={(2 * Math.PI * ARC_RADIUS) / arcText.length}
-      className="relative"
-      radius={ARC_RADIUS}
-      text={arcText}
-    />
-  ),
-  beam: BeamDemo,
-  counter: CounterDemo,
-  "gradient-text": () => (
-    <GradientText animate className="font-semibold text-4xl tracking-tight">
-      Gradient
-    </GradientText>
-  ),
-  "image-comparison": () => (
-    <ImageComparison
-      after="/images/comparison-after.svg"
-      before="/images/comparison-before.svg"
-      className="absolute! inset-0"
-    />
-  ),
-  "magic-button": () => (
-    <div className="dark absolute inset-0 flex items-center justify-center bg-background text-foreground">
-      <MagicButton>Get started</MagicButton>
-    </div>
-  ),
-  "magic-text": () => (
-    <p className={headline}>
-      A bit of <MagicText>magic</MagicText>
-    </p>
-  ),
-  marquee: MarqueeDemo,
-  noise: NoiseDemo,
-  orbit: OrbitDemo,
-  "outlined-text": () => (
-    <p className="font-bold text-6xl tracking-tight">
-      <OutlinedText>Outlined</OutlinedText>
-    </p>
-  ),
-  pattern: PatternDemo,
-  pill: () => (
-    <Pill animate className="text-sm">
-      Now with animated borders
-    </Pill>
-  ),
-  "pixelated-text": () => (
-    <p className="font-black text-7xl tracking-tight">
-      <PixelatedText>PIXEL</PixelatedText>
-    </p>
-  ),
-  "retro-grid": RetroGridDemo,
-  "rotate-interval": RotateIntervalDemo,
-  "shiny-text": () => <ShinyText className="font-medium">Shiny text</ShinyText>,
-  "text-marker": () => (
-    <p className="font-semibold text-2xl tracking-tight">
-      It is <TextMarker>easy to use</TextMarker>
-    </p>
-  ),
-  ticker: TickerDemo,
-  typewriter: TypewriterDemo,
-};
+const demos = new Map<string, React.ComponentType<DemoProps>>(
+  Object.entries({
+    "animated-border": AnimatedBorderDemo,
+    "arc-text": () => (
+      <ArcText
+        charWidth={(2 * Math.PI * ARC_RADIUS) / arcText.length}
+        className="relative"
+        radius={ARC_RADIUS}
+        text={arcText}
+      />
+    ),
+    beam: BeamDemo,
+    counter: CounterDemo,
+    "gradient-text": () => (
+      <GradientText animate className="text-4xl font-semibold tracking-tight">
+        Gradient
+      </GradientText>
+    ),
+    "image-comparison": () => (
+      <ImageComparison
+        after="/images/comparison-after.svg"
+        before="/images/comparison-before.svg"
+        className="absolute inset-0"
+      />
+    ),
+    "magic-button": () => (
+      <div className="dark absolute inset-0 flex items-center justify-center bg-background text-foreground">
+        <MagicButton>Get started</MagicButton>
+      </div>
+    ),
+    "magic-text": () => (
+      <p className={cn("text-pretty", headline)}>
+        A bit of <MagicText>magic</MagicText>
+      </p>
+    ),
+    marquee: MarqueeDemo,
+    noise: NoiseDemo,
+    orbit: OrbitDemo,
+    "outlined-text": () => (
+      <p className="text-6xl font-bold tracking-tight">
+        <OutlinedText>Outlined</OutlinedText>
+      </p>
+    ),
+    pattern: PatternDemo,
+    pill: () => (
+      <Pill animate className="text-sm">
+        Now with animated borders
+      </Pill>
+    ),
+    "pixelated-text": () => (
+      <p className="text-7xl font-black tracking-tight">
+        <PixelatedText>PIXEL</PixelatedText>
+      </p>
+    ),
+    "retro-grid": RetroGridDemo,
+    "rotate-interval": RotateIntervalDemo,
+    "shiny-text": () => (
+      <ShinyText className="font-medium">Shiny text</ShinyText>
+    ),
+    "text-marker": () => (
+      <p className="text-2xl font-semibold tracking-tight text-pretty">
+        It is <TextMarker>easy to use</TextMarker>
+      </p>
+    ),
+    ticker: TickerDemo,
+    typewriter: TypewriterDemo,
+  })
+);
 
 export function MarketingDemo({
   isPlaying,
   slug,
 }: DemoProps & { slug: string }) {
-  const Demo = demos[slug];
+  const Demo = demos.get(slug);
 
-  return Demo ? <Demo isPlaying={isPlaying} /> : null;
+  return Demo ? createElement(Demo, { isPlaying }) : null;
 }

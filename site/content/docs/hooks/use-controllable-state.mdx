@@ -1,0 +1,58 @@
+---
+title: useControllableState
+description: State that works both controlled and uncontrolled.
+---
+
+Lets a component support a controlled prop and a default value with one `useState`-like API. The state is controlled while `prop` is defined and managed internally otherwise.
+
+## Installation
+
+<InstallationTabs name="use-controllable-state" />
+
+## Usage
+
+```tsx
+import { useControllableState } from "@/hooks/use-controllable-state"
+
+interface DisclosureProps {
+  defaultOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+  open?: boolean
+}
+
+function Disclosure({
+  defaultOpen = false,
+  onOpenChange,
+  open: openProp,
+}: DisclosureProps) {
+  const [open, setOpen] = useControllableState({
+    defaultProp: defaultOpen,
+    onChange: onOpenChange,
+    prop: openProp,
+  })
+
+  return (
+    <button onClick={() => setOpen((value) => !value)}>
+      {open ? "Close" : "Open"}
+    </button>
+  )
+}
+```
+
+While controlled, the setter only calls `onChange`, and the parent decides whether the value changes. Only `undefined` counts as uncontrolled, so `null` is a valid controlled value.
+
+## API Reference
+
+```tsx
+function useControllableState<T>(params: {
+  defaultProp: T
+  onChange?: (state: T) => void
+  prop?: T
+}): readonly [T, React.Dispatch<React.SetStateAction<T>>]
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `defaultProp` | `T` | Initial value while uncontrolled |
+| `onChange` | `(state: T) => void` | Called when the value changes, or should change while controlled |
+| `prop` | `T` | Controlled value. Leave it `undefined` for uncontrolled state |

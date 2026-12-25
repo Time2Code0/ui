@@ -26,19 +26,19 @@ import {
 
 ## API Reference
 
-All indicators render with `role="status"`, `aria-label="Loading"` and `data-slot="spinner"`, and inherit their color from `currentColor`. Size them with `size-*` utilities.
+All indicators render an `<output>` element (implicit `status` role) with `aria-label="Loading"` and `data-slot="spinner"`, and inherit their color from `currentColor`. Size them with `size-*` utilities.
 
 ### Spinner
 
-Eight-bar spinner that rotates in discrete steps. Accepts all `svg` props. Used internally by `Button` for its `loading` state.
+Eight-bar spinner that rotates in discrete steps. Accepts all `output` props. Used internally by `Button` for its `loading` state.
 
 ### SpinnerCircle
 
-Circular arc spinner. Accepts all `svg` props.
+Circular arc spinner. Accepts all `output` props.
 
 ### SpinnerCircleFilled
 
-Circular arc spinner rendered on top of a faded track. Accepts all `svg` props.
+Circular arc spinner rendered on top of a faded track. Accepts all `output` props.
 
 ### SpinnerEllipsis
 

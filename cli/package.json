@@ -11,13 +11,13 @@
   "homepage": "https://ui.time2code.dev",
   "license": "MIT",
   "author": "Time2Code",
-  "type": "module",
   "bin": {
     "time2code": "./dist/index.js"
   },
   "files": [
     "dist"
   ],
+  "type": "module",
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
@@ -40,7 +40,7 @@
     "@modelcontextprotocol/client": "^2.4.0",
     "@types/node": "^24.19.2",
     "tsdown": "^0.23.4",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.0.5"
   },
   "engines": {

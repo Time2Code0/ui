@@ -11,10 +11,7 @@ import { useNormalizeMotionValue } from "@/registry/hooks/use-normalize-motion-v
 
 type ContainerProps = useRender.ComponentProps<"div">;
 
-export function SpotlightContainer({
-  render,
-  ...props
-}: ContainerProps): React.ReactElement {
+export function SpotlightContainer({ render, ...props }: ContainerProps) {
   const containerRef = useRef<HTMLElement | null>(null);
   const mousePosition = useMousePosition({});
   const mouse = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -30,8 +27,11 @@ export function SpotlightContainer({
 
       const searchChildren = (children: HTMLCollection) => {
         for (const element of children) {
-          if (element.hasAttribute("data-spotlight-card")) {
-            boxesResult.push(element as HTMLElement);
+          if (
+            element instanceof HTMLElement &&
+            element.dataset.spotlightCard !== undefined
+          ) {
+            boxesResult.push(element);
           } else {
             searchChildren(element.children);
           }
@@ -82,10 +82,9 @@ export function SpotlightContainer({
     }
   }, [boxes, mouseX, mouseY]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: We need to execute onMouseMove when mouseposition hcnages
   useEffect(() => {
     onMouseMove();
-  }, [mousePosition, onMouseMove]);
+  }, [onMouseMove]);
 
   return useRender({
     defaultTagName: "div",
@@ -109,7 +108,12 @@ export function SpotlightCard({
   gradient = true,
   render,
   ...props
-}: CardProps): React.ReactElement {
+}: CardProps) {
+  const cssVars: React.CSSProperties & Record<`--${string}`, string | number> =
+    {
+      "--mask-size": `${maskSize}px`,
+    };
+
   const defaultProps = {
     children: (
       <>
@@ -120,14 +124,12 @@ export function SpotlightCard({
     className: cn(
       "relative z-0 overflow-hidden rounded-xl bg-foreground/10",
       gradient
-        ? "bg-[radial-gradient(var(--mask-size)_circle_at_var(--mouse-x)_var(--mouse-y),var(--color-secondary)_0,var(--color-primary)_50%,transparent_100%)]"
-        : "bg-[radial-gradient(var(--mask-size)_circle_at_var(--mouse-x)_var(--mouse-y),var(--color-foreground)_0,transparent_100%)]",
+        ? "[background-image:radial-gradient(var(--mask-size)_circle_at_var(--mouse-x)_var(--mouse-y),var(--color-secondary)_0,var(--color-primary)_50%,transparent_100%)]"
+        : "[background-image:radial-gradient(var(--mask-size)_circle_at_var(--mouse-x)_var(--mouse-y),var(--color-foreground)_0,transparent_100%)]",
       className
     ),
     "data-spotlight-card": "",
-    style: {
-      "--mask-size": `${maskSize}px`,
-    } as React.CSSProperties,
+    style: cssVars,
   };
 
   return useRender({

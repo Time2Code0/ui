@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronDownIcon } from "@hugeicons/core-free-icons";
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
-import Link from "fumadocs-core/link";
+import { Link } from "fumadocs-core/link";
 
 import {
   Collapsible,
@@ -54,37 +54,11 @@ export interface TypeNode {
 
 const fieldVariants = cva("pe-2 text-foreground-muted");
 
-export function TypeTable({
-  id,
-  type,
-  className,
-  ...props
-}: { type: Record<string, TypeNode> } & React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "full-width not-typeset my-6 flex flex-col overflow-hidden border-y bg-background-muted p-1! text-foreground text-sm",
-        className
-      )}
-      id={id}
-      {...props}
-    >
-      <div className="flex items-center px-3 py-1 font-medium text-foreground-muted">
-        <p className="w-1/4">Prop</p>
-        <p className="@max-xl:hidden">Type</p>
-      </div>
-      {Object.entries(type).map(([key, value]) => (
-        <Item item={value} key={key} name={key} parentId={id} />
-      ))}
-    </div>
-  );
-}
-
 function Item({
   parentId,
   name,
   item: {
-    parameters = [],
+    parameters,
     description,
     required = false,
     deprecated,
@@ -100,11 +74,15 @@ function Item({
   item: TypeNode;
 }) {
   const [open, setOpen] = useState(false);
-  const id = parentId ? `${parentId}-${name}` : undefined;
+
+  const id =
+    parentId !== undefined && parentId !== ""
+      ? `${parentId}-${name}`
+      : undefined;
 
   const handleOnOpenChange = useCallback(
     (v: boolean) => {
-      if (v && id) {
+      if (v && id !== undefined && id !== "") {
         window.history.replaceState(null, "", `#${id}`);
       }
 
@@ -114,22 +92,22 @@ function Item({
   );
 
   useEffect(() => {
-    const { hash } = window.location;
+    const frame = requestAnimationFrame(() => {
+      if (id !== undefined && window.location.hash === `#${id}`) {
+        setOpen(true);
+      }
+    });
 
-    if (!(id && hash)) {
-      return;
-    }
-
-    if (`#${id}` === hash) {
-      setOpen(true);
-    }
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, [id]);
 
   return (
     <Collapsible
       className={cn(
         "scroll-m-20 overflow-hidden border transition-all",
-        open ? "not-last:mb-2 bg-background shadow-sm" : "border-transparent"
+        open ? "bg-background shadow-sm not-last:mb-2" : "border-transparent"
       )}
       id={id}
       onOpenChange={handleOnOpenChange}
@@ -138,16 +116,16 @@ function Item({
       <CollapsibleTrigger className="group relative flex w-full flex-row items-center px-3 py-2 text-start hover:bg-accent">
         <code
           className={cn(
-            "w-1/4 min-w-fit pe-2 font-medium font-mono text-primary",
-            deprecated && "text-primary/50 line-through"
+            "w-1/4 min-w-fit pe-2 font-mono font-medium text-primary",
+            deprecated === true && "text-primary/50 line-through"
           )}
         >
           {name}
           {!required && "?"}
         </code>
 
-        {typeDescriptionLink ? (
-          <Link className="@max-xl:hidden underline" href={typeDescriptionLink}>
+        {typeDescriptionLink !== undefined && typeDescriptionLink !== "" ? (
+          <Link className="underline @max-xl:hidden" href={typeDescriptionLink}>
             {type}
           </Link>
         ) : (
@@ -160,26 +138,24 @@ function Item({
         />
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <div className="fd-scroll-container grid grid-cols-[1fr_3fr] gap-y-4 overflow-auto border-t p-3 text-sm">
-          <div className="prose prose-sm prose-no-margin col-span-full empty:hidden">
-            {description}
-          </div>
+        <div className="grid grid-cols-[1fr_3fr] gap-y-4 overflow-auto border-t p-3 text-sm">
+          <div className="col-span-full empty:hidden">{description}</div>
 
-          {typeDescription ? (
+          {Boolean(typeDescription) && (
             <>
               <p className={cn(fieldVariants())}>Type</p>
               <p className="my-auto">{typeDescription}</p>
             </>
-          ) : null}
+          )}
 
-          {defaultValue ? (
+          {Boolean(defaultValue) && (
             <>
               <p className={cn(fieldVariants())}>Default</p>
               <p className="my-auto">{defaultValue}</p>
             </>
-          ) : null}
+          )}
 
-          {parameters.length > 0 && (
+          {parameters !== undefined && parameters.length > 0 && (
             <>
               <p className={cn(fieldVariants())}>Parameters</p>
               <div className="flex flex-col gap-2">
@@ -188,26 +164,48 @@ function Item({
                     className="inline-flex flex-wrap items-center gap-1"
                     key={param.name}
                   >
-                    <p className="text-nowrap font-medium">{param.name} -</p>
-                    <div className="prose prose-sm prose-no-margin">
-                      {param.description}
-                    </div>
+                    <p className="font-medium text-nowrap">{param.name} -</p>
+                    <div>{param.description}</div>
                   </div>
                 ))}
               </div>
             </>
           )}
 
-          {returns ? (
+          {Boolean(returns) && (
             <>
               <p className={cn(fieldVariants())}>Returns</p>
-              <div className="prose prose-sm prose-no-margin my-auto">
-                {returns}
-              </div>
+              <div className="my-auto">{returns}</div>
             </>
-          ) : null}
+          )}
         </div>
       </CollapsiblePanel>
     </Collapsible>
+  );
+}
+
+export function TypeTable({
+  id,
+  type,
+  className,
+  ...props
+}: { type: Record<string, TypeNode> } & React.ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(
+        "not-typeset full-width my-6 flex flex-col overflow-hidden border-y bg-background-muted p-1 text-sm text-foreground",
+        className
+      )}
+      id={id}
+      {...props}
+    >
+      <div className="flex items-center px-3 py-1 font-medium text-foreground-muted">
+        <p className="w-1/4">Prop</p>
+        <p className="@max-xl:hidden">Type</p>
+      </div>
+      {Object.entries(type).map(([key, value]) => (
+        <Item item={value} key={key} name={key} parentId={id} />
+      ))}
+    </div>
   );
 }

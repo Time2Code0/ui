@@ -1,19 +1,22 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 import { motion, useSpring } from "motion/react";
 
 import { Bar } from "@/registry/charts/bar-chart/bar";
 import { BarChart } from "@/registry/charts/bar-chart/bar-chart";
 import { BarXAxis } from "@/registry/charts/bar-chart/bar-x-axis";
-import { useChart } from "@/registry/charts/chart-core/chart-context";
+import {
+  useChart,
+  useChartPortalContainer,
+} from "@/registry/charts/chart-core/chart-context";
 import { LinearGradient } from "@/registry/charts/chart-gradients/gradients";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { PatternLines } from "@/registry/charts/chart-patterns/visx-pattern";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
 
-// Sample data for the demo with two data keys
 const chartData = [
   { cost: 8000, month: "Jan", revenue: 12_000 },
   { cost: 10_200, month: "Feb", revenue: 15_500 },
@@ -23,7 +26,6 @@ const chartData = [
   { cost: 14_000, month: "Jun", revenue: 21_200 },
 ];
 
-// Individual animated line for a single bar
 function AnimatedBarLine({
   barX,
   barTopY,
@@ -59,13 +61,12 @@ function AnimatedBarLine({
   );
 }
 
-// Custom horizontal line indicator - each bar has its own line that rises on hover
 function BarHorizontalLineIndicator({
   data,
   dataKeys,
 }: {
   data: { month: string; revenue: number; cost: number }[];
-  dataKeys: string[];
+  dataKeys: ("revenue" | "cost")[];
 }) {
   const {
     barScale,
@@ -76,20 +77,13 @@ function BarHorizontalLineIndicator({
     hoveredBarIndex,
     yScale,
   } = useChart();
-  const [mounted, setMounted] = React.useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const container = useChartPortalContainer(containerRef);
 
-  const container = containerRef.current;
-  if (!(mounted && container && bandWidth && barScale)) {
+  if (!(container && bandWidth !== undefined && bandWidth !== 0 && barScale)) {
     return null;
   }
 
-  const { createPortal } = require("react-dom") as typeof import("react-dom");
-
-  // Calculate individual bar width when there are multiple bars per group
   const barCount = dataKeys.length;
   const individualBarWidth = bandWidth / barCount;
 
@@ -106,7 +100,7 @@ function BarHorizontalLineIndicator({
           const isHovered = hoveredBarIndex === i;
 
           return dataKeys.map((dataKey, barIndex) => {
-            const value = d[dataKey as keyof typeof d] as number;
+            const value = d[dataKey];
             const barTopY = yScale(value) ?? innerHeight;
             const barX = groupX + barIndex * individualBarWidth;
 
@@ -128,7 +122,6 @@ function BarHorizontalLineIndicator({
   );
 }
 
-// Exported demo component for the documentation page
 export function Particle() {
   return (
     <div className="w-full">

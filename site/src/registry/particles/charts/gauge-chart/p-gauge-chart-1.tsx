@@ -4,7 +4,7 @@ import { Gauge } from "@/registry/charts/gauge-chart/gauge";
 
 export function Particle() {
   return (
-    <div className="mx-auto w-full min-w-[300px] max-w-lg py-4">
+    <div className="mx-auto w-full max-w-lg min-w-75 py-4">
       <Gauge
         centerValue={428_000}
         defaultLabel="ARR run rate"

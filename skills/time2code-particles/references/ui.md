@@ -85,7 +85,7 @@ Particles for the UI components in `@/components/ui`. Read the component's guide
 - `p-badge-11`: Badge with icon ([JSON](https://ui.time2code.dev/r/p-badge-11.json))
 - `p-badge-12`: Badge with link ([JSON](https://ui.time2code.dev/r/p-badge-12.json))
 - `p-badge-13`: Badge with count ([JSON](https://ui.time2code.dev/r/p-badge-13.json))
-- `p-badge-14`: Badge shapes ([JSON](https://ui.time2code.dev/r/p-badge-14.json))
+- `p-badge-14`: Badge radius options ([JSON](https://ui.time2code.dev/r/p-badge-14.json))
 
 ## breadcrumb
 
@@ -112,7 +112,7 @@ Particles for the UI components in `@/components/ui`. Read the component's guide
 - `p-button-17`: Link rendered as button ([JSON](https://ui.time2code.dev/r/p-button-17.json))
 - `p-button-18`: Custom loading button with manual Spinner ([JSON](https://ui.time2code.dev/r/p-button-18.json))
 - `p-button-41`: Button using the built-in loading prop ([JSON](https://ui.time2code.dev/r/p-button-41.json))
-- `p-button-42`: Button shapes ([JSON](https://ui.time2code.dev/r/p-button-42.json))
+- `p-button-42`: Button radius options ([JSON](https://ui.time2code.dev/r/p-button-42.json))
 - `p-button-43`: Animated link button ([JSON](https://ui.time2code.dev/r/p-button-43.json))
 
 ## calendar

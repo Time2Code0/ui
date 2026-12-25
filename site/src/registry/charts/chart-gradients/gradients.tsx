@@ -29,17 +29,13 @@ export type RadialGradientProps = GradientStopProps &
   Omit<SVGProps<SVGRadialGradientElement>, keyof GradientStopProps>;
 
 function GradientStops({
-  children,
   from,
   fromOffset = "0%",
   fromOpacity = 1,
   to,
   toOffset = "100%",
   toOpacity = 1,
-}: Omit<GradientStopProps, "id">) {
-  if (children) {
-    return children;
-  }
+}: Omit<GradientStopProps, "children" | "id">) {
   return (
     <>
       <stop offset={fromOffset} stopColor={from} stopOpacity={fromOpacity} />
@@ -61,23 +57,27 @@ export function LinearGradient({
   ...props
 }: LinearGradientProps) {
   const useVertical =
-    vertical && !(props.x1 || props.x2 || props.y1 || props.y2);
+    vertical &&
+    [props.x1, props.x2, props.y1, props.y2].every(
+      (side) => side === undefined || side === "" || side === 0
+    );
+
   return (
     <defs>
       <linearGradient
         {...(useVertical ? { x1: "0", x2: "0", y1: "0", y2: "1" } : null)}
         {...props}
       >
-        <GradientStops
-          from={from}
-          fromOffset={fromOffset}
-          fromOpacity={fromOpacity}
-          to={to}
-          toOffset={toOffset}
-          toOpacity={toOpacity}
-        >
-          {children}
-        </GradientStops>
+        {children ?? (
+          <GradientStops
+            from={from}
+            fromOffset={fromOffset}
+            fromOpacity={fromOpacity}
+            to={to}
+            toOffset={toOffset}
+            toOpacity={toOpacity}
+          />
+        )}
       </linearGradient>
     </defs>
   );
@@ -97,16 +97,16 @@ export function RadialGradient({
   return (
     <defs>
       <radialGradient {...props}>
-        <GradientStops
-          from={from}
-          fromOffset={fromOffset}
-          fromOpacity={fromOpacity}
-          to={to}
-          toOffset={toOffset}
-          toOpacity={toOpacity}
-        >
-          {children}
-        </GradientStops>
+        {children ?? (
+          <GradientStops
+            from={from}
+            fromOffset={fromOffset}
+            fromOpacity={fromOpacity}
+            to={to}
+            toOffset={toOffset}
+            toOpacity={toOpacity}
+          />
+        )}
       </radialGradient>
     </defs>
   );

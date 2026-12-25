@@ -14,7 +14,7 @@ function Cursor() {
   return (
     <MouseFollower className="absolute">
       {activeTarget ? (
-        <span className="whitespace-nowrap rounded-full bg-foreground px-3 py-1 font-medium text-background text-xs">
+        <span className="rounded-full bg-foreground px-3 py-1 text-xs font-medium whitespace-nowrap text-background">
           {String(activeTarget.data)}
         </span>
       ) : (

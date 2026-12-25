@@ -24,6 +24,7 @@ export function Ticker({
     clock.value,
     (time) => (time % duration) / duration
   );
+
   const percentage = useTransform(progress, (t) => t * 100);
   const translate = useTransform(percentage, (val) => `${-val}%`);
 
@@ -49,7 +50,9 @@ export function Ticker({
         )}
         <div className="size-full">{children}</div>
         {direction === "horizontal" && (
-          <div className="absolute top-0 left-full size-full">{children}</div>
+          <div className="absolute inset-s-full top-0 size-full">
+            {children}
+          </div>
         )}
         {direction === "vertical" && (
           <div className="absolute top-full left-0 size-full">{children}</div>

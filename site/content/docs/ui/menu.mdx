@@ -90,13 +90,13 @@ Trigger button that opens the menu. Alias for `Menu.Trigger` from Base UI.
 
 Popup container that displays the menu content.
 
-| Prop          | Type                                           | Default    | Description                                      |
-| ------------- | ---------------------------------------------- | ---------- | ------------------------------------------------ |
-| `side`        | `"top" \| "bottom" \| "left" \| "right"`       | `"bottom"` | Side of the trigger to position the popup        |
-| `align`       | `"start" \| "center" \| "end"`                 | `"center"` | Alignment relative to the trigger                |
-| `sideOffset`  | `number`                                       | `4`        | Distance from the trigger in pixels              |
-| `alignOffset` | `number`                                       | -          | Offset along the alignment axis                  |
-| `portalProps` | `Menu.Portal.Props`                            | -          | Props forwarded to the internal portal (`keepMounted`, `container`, etc.); see Base UI Menu portal API |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `side` | `"top" \| "bottom" \| "left" \| "right"` | `"bottom"` | Side of the trigger to position the popup |
+| `align` | `"start" \| "center" \| "end"` | `"center"` | Alignment relative to the trigger |
+| `sideOffset` | `number` | `4` | Distance from the trigger in pixels |
+| `alignOffset` | `number` | - | Offset along the alignment axis |
+| `portalProps` | `Menu.Portal.Props` | - | Props forwarded to the internal portal (`keepMounted`, `container`, etc.); see Base UI Menu portal API |
 
 ### MenuGroup
 
@@ -106,10 +106,10 @@ Groups related menu items. Alias for `Menu.Group` from Base UI.
 
 Individual menu item.
 
-| Prop      | Type                          | Default     | Description                                      |
-| --------- | ----------------------------- | ----------- | ------------------------------------------------ |
-| `inset`   | `boolean`                     | -           | Adds left padding to align with items that have icons |
-| `variant` | `"default" \| "destructive"`  | `"default"` | Controls the item styling                        |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inset` | `boolean` | - | Adds left padding to align with items that have icons |
+| `variant` | `"default" \| "destructive"` | `"default"` | Controls the item styling |
 
 **Using `inset`:** When mixing items with and without icons, use `inset` on icon-less items to maintain alignment:
 
@@ -123,11 +123,11 @@ Individual menu item.
 
 Link menu item for navigation. **`LinkItem`** renders a native **`<a>`** when you pass **`href`**. Styled like **`MenuItem`**.
 
-| Prop           | Type                          | Default     | Description                                      |
-| -------------- | ----------------------------- | ----------- | ------------------------------------------------ |
-| `inset`        | `boolean`                     | -           | Adds left padding to align with items that have icons |
-| `variant`      | `"default" \| "destructive"`  | `"default"` | Controls the item styling                        |
-| `closeOnClick` | `boolean`                     | `true`      | Whether the menu closes when the link is clicked |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inset` | `boolean` | - | Adds left padding to align with items that have icons |
+| `variant` | `"default" \| "destructive"` | `"default"` | Controls the item styling |
+| `closeOnClick` | `boolean` | `true` | Whether the menu closes when the link is clicked |
 
 If you were using **`MenuItem render={<Link href="..." />}`**, migrate to **`MenuLinkItem`** but **keep `render`** — do not replace it with **`href`** alone when using a router **`Link`**.
 
@@ -145,9 +145,9 @@ Use **`href`** only for plain anchor links:
 
 Checkbox menu item.
 
-| Prop      | Type                       | Default     | Description                                      |
-| --------- | -------------------------- | ----------- | ------------------------------------------------ |
-| `variant` | `"default" \| "switch"`    | `"default"` | Display style - `switch` shows a toggle switch indicator |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `variant` | `"default" \| "switch"` | `"default"` | Display style - `switch` shows a toggle switch indicator |
 
 ### MenuRadioGroup
 
@@ -161,9 +161,9 @@ Radio menu item. Styled wrapper for `Menu.RadioItem` from Base UI.
 
 Label for a menu group.
 
-| Prop    | Type      | Default | Description                                      |
-| ------- | --------- | ------- | ------------------------------------------------ |
-| `inset` | `boolean` | -       | Adds left padding to align with items that have icons |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inset` | `boolean` | - | Adds left padding to align with items that have icons |
 
 ### MenuSeparator
 
@@ -181,19 +181,19 @@ Submenu container. Alias for `Menu.SubmenuRoot` from Base UI.
 
 Trigger for opening a submenu.
 
-| Prop    | Type      | Default | Description                                      |
-| ------- | --------- | ------- | ------------------------------------------------ |
-| `inset` | `boolean` | -       | Adds left padding to align with items that have icons |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inset` | `boolean` | - | Adds left padding to align with items that have icons |
 
 ### MenuSubPopup
 
 Popup for submenu content.
 
-| Prop          | Type                           | Default   | Description                                      |
-| ------------- | ------------------------------ | --------- | ------------------------------------------------ |
-| `align`       | `"start" \| "center" \| "end"` | `"start"` | Alignment relative to the trigger                |
-| `sideOffset`  | `number`                       | `0`       | Distance from the trigger in pixels              |
-| `alignOffset` | `number`                       | `-5`      | Offset along the alignment axis. Defaults to `-5` when `align` is not `"center"` |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `align` | `"start" \| "center" \| "end"` | `"start"` | Alignment relative to the trigger |
+| `sideOffset` | `number` | `0` | Distance from the trigger in pixels |
+| `alignOffset` | `number` | `-5` | Offset along the alignment axis. Defaults to `-5` when `align` is not `"center"` |
 
 ## Examples
 

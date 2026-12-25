@@ -13,10 +13,12 @@ import {
 
 const HEATMAP_DAYS = 7;
 
-function seededRandom(seed: number): () => number {
+function seededRandom(seed: number) {
   let state = seed;
+
   return () => {
     state = (state * 16_807 + 0) % 2_147_483_647;
+
     return (state - 1) / 2_147_483_646;
   };
 }
@@ -26,13 +28,14 @@ function heatmapContributionCount(
   week: number,
   day: number,
   dayOfWeek: number
-): number {
+) {
   const random = seededRandom(seed + week * 1009 + day * 9176);
   const weekRandom = seededRandom(seed + week * 524_287);
 
   const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
   const weekBusy = weekRandom();
   let burst = 0.85 + weekBusy * 0.3;
+
   if (weekBusy > 0.78) {
     burst = 1.75;
   } else if (weekBusy < 0.22) {
@@ -43,28 +46,32 @@ function heatmapContributionCount(
     0.9,
     (isWeekend ? 0.18 : 0.48) * burst + random() * 0.12
   );
+
   if (random() > activityChance) {
     return 0;
   }
 
   const level = random();
+
   if (level < 0.52) {
     return 1;
   }
+
   if (level < 0.76) {
     return 2;
   }
+
   if (level < 0.91) {
     return 3;
   }
+
   return 4;
 }
 
-/** GitHub-style contribution grid for docs and gallery demos. */
 function getHeatmapDemoData(
   seed = 0,
   calendarMonths: number = HEATMAP_MONTHS_ONE_YEAR
-): HeatmapColumn[] {
+) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -75,14 +82,14 @@ function getHeatmapDemoData(
   const columns: HeatmapColumn[] = [];
   const cursor = new Date(startDate);
 
-  for (let week = 0; week < weekCount; week++) {
+  for (let week = 0; week < weekCount; week += 1) {
     const bins = Array.from({ length: HEATMAP_DAYS }, (_, day) => {
       const date = new Date(cursor);
       const dayOfWeek = date.getDay();
       cursor.setDate(cursor.getDate() + 1);
 
       const isOutOfRange =
-        date > today || (rangeStart != null && date < rangeStart);
+        date > today || (rangeStart !== undefined && date < rangeStart);
 
       return {
         bin: day,

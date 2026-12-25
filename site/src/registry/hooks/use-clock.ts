@@ -14,11 +14,11 @@ export interface Clock {
 /**
  * Custom hook to create a clock that updates its value over time.
  *
- * @param {number} [defaultValue=0] - The initial value of the clock.
- * @param {number} [rate=1] - The rate at which the clock updates its value.
+ * @param {number} defaultValue - The initial value of the clock.
+ * @param {number} rate - The rate at which the clock updates its value.
  * @returns {Clock} The current clock value and a function to update the rate.
  */
-export function useClock(defaultValue = 0, rate = 1): Clock {
+export function useClock(defaultValue = 0, rate = 1) {
   const value = useMotionValue(defaultValue);
   const rateRef = useRef(rate);
 

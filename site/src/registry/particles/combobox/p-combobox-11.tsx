@@ -1,7 +1,5 @@
 "use client";
 
-import type { FormEvent } from "react";
-
 import { useState } from "react";
 
 import { Button } from "@/registry/ui/button";
@@ -29,30 +27,32 @@ const items = [
   { label: "Pear", value: "pear" },
 ];
 
+type Item = (typeof items)[number];
+
 export function Particle() {
   const [loading, setLoading] = useState(false);
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const selectedItem = formData.get("item");
-    const itemValue =
-      items.find((item) => item.label === selectedItem)?.value || selectedItem;
+
+  const handleFormSubmit = ({ item }: { item: string }) => {
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 800));
-    setLoading(false);
-    alert(`Favorite item: ${itemValue || ""}`);
+    setTimeout(() => {
+      setLoading(false);
+      alert(`Favorite item: ${item}`);
+    }, 800);
   };
 
   return (
-    <Form className="flex w-full max-w-64 flex-col gap-4" onSubmit={onSubmit}>
+    <Form
+      className="flex w-full max-w-64 flex-col gap-4"
+      onFormSubmit={handleFormSubmit}
+    >
       <Field name="item">
         <FieldLabel>Favorite item</FieldLabel>
         <Combobox items={items} required>
-          <ComboboxInput placeholder="Select an item..." />
+          <ComboboxInput placeholder="Select an item…" />
           <ComboboxPopup>
             <ComboboxEmpty>No results found.</ComboboxEmpty>
             <ComboboxList>
-              {(item) => (
+              {(item: Item) => (
                 <ComboboxItem key={item.value} value={item}>
                   {item.label}
                 </ComboboxItem>

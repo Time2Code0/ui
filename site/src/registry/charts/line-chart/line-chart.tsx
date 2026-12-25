@@ -1,22 +1,22 @@
 "use client";
 
+import type { ReactElement, ReactNode } from "react";
 import type { LineConfig } from "../chart-core/chart-context";
+import type { TimeSeriesChartProps } from "../time-series-chart/time-series-chart";
+import type { LineProps } from "./line";
 
-import { type ReactElement, type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
 
 import {
   getChartChildName,
   walkChartChildren,
 } from "../chart-utils/chart-children";
-import {
-  TimeSeriesChart,
-  type TimeSeriesChartProps,
-} from "../time-series-chart/time-series-chart";
-import { Line, type LineProps } from "./line";
+import { isString } from "../chart-utils/type-guards";
+import { TimeSeriesChart } from "../time-series-chart/time-series-chart";
+import { Line } from "./line";
 
 export type LineChartProps = TimeSeriesChartProps;
 
-/** Series renderers that carry a dataKey but must not drive the shared y-domain. */
 const LINE_DOMAIN_EXCLUDED_NAMES = new Set([
   "ProfitLossLine",
   "LineSeriesTerminalMarker",
@@ -30,40 +30,39 @@ const LINE_DOMAIN_EXCLUDED_NAMES = new Set([
   "TrendLine",
 ]);
 
-function registersLineDomain(
-  child: ReactElement,
-  props: LineProps | undefined
-) {
-  if (!props?.dataKey) {
-    return false;
-  }
-
+function registersLineDomain(child: ReactElement) {
   const componentName = getChartChildName(child);
+
   if (componentName === "Line" || child.type === Line) {
     return true;
   }
-  if (LINE_DOMAIN_EXCLUDED_NAMES.has(componentName)) {
-    return false;
-  }
-  // MDX / duplicate bundle instances may not share the same `Line` reference.
-  return typeof props.dataKey === "string" && props.dataKey.length > 0;
+
+  return !LINE_DOMAIN_EXCLUDED_NAMES.has(componentName);
 }
 
-function extractLineConfigs(children: ReactNode): LineConfig[] {
+function extractLineConfigs(children: ReactNode) {
   const configs: LineConfig[] = [];
-  walkChartChildren(children, (child) => {
-    const props = child.props as LineProps | undefined;
-    if (!(registersLineDomain(child, props) && props?.dataKey)) {
+  walkChartChildren<Partial<LineProps>>(children, (child) => {
+    const { props } = child;
+
+    if (!(
+      isString(props.dataKey) &&
+      props.dataKey !== "" &&
+      registersLineDomain(child)
+    )) {
       return false;
     }
+
     configs.push({
       dataKey: props.dataKey,
-      stroke: props.stroke || "var(--color-chart-1)",
-      strokeWidth: props.strokeWidth || 2.5,
+      stroke: props.stroke ?? "var(--color-chart-1)",
+      strokeWidth: props.strokeWidth ?? 2.5,
       yAxisId: props.yAxisId,
     });
+
     return true;
   });
+
   return configs;
 }
 
@@ -72,6 +71,7 @@ export function LineChart(props: LineChartProps) {
     () => extractLineConfigs(props.children),
     [props.children]
   );
+
   return (
     <TimeSeriesChart {...props} clipPathId="chart-grow-clip" lines={lines} />
   );

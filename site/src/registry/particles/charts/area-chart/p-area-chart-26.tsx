@@ -29,7 +29,6 @@ import {
   SelectValue,
 } from "@/registry/ui/select";
 
-/** Smoother path through dense daily points (hero + docs preview revenue / runRate). */
 const composedHeroSmoothCurve = curveCatmullRom.alpha(0.42);
 
 const HERO_CURVE_OPTIONS = [
@@ -53,12 +52,11 @@ function ChartHeroCurveToolbar({
   onValueChange: (v: string) => void;
 }) {
   return (
-    // Right inset clears the frame's top-right Replay overlay.
-    <div className="flex flex-wrap items-center justify-end gap-2 pr-6 sm:pr-4">
-      <span className="text-foreground-muted text-xs">Curve</span>
+    <div className="flex flex-wrap items-center justify-end gap-2 pe-6 sm:pe-4">
+      <span className="text-xs text-foreground-muted">Curve</span>
       <Select
         onValueChange={(v) => {
-          if (v != null) {
+          if (v !== null) {
             onValueChange(v);
           }
         }}
@@ -66,6 +64,7 @@ function ChartHeroCurveToolbar({
       >
         <SelectTrigger
           aria-label="Chart curve"
+          // oxlint-disable-next-line shadcn/no-restyle, outtrue/layout-only-classname -- matches the size of the axis labels
           className="w-[min(100%,11rem)] text-xs"
           size="sm"
         >
@@ -91,8 +90,10 @@ const areaHeroData = Array.from({ length: 30 }, (_, i) => ({
 
 export function Particle() {
   const [curveId, setCurveId] = useState("monotoneX");
+
   const curve = useMemo(() => {
     const hit = HERO_CURVE_OPTIONS.find((o) => o.value === curveId);
+
     return hit?.curve ?? curveMonotoneX;
   }, [curveId]);
 

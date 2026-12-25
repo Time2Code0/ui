@@ -11,6 +11,7 @@ import {
   SegmentLineTo,
 } from "@/registry/charts/chart-segment/segment";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
+import { isNumber } from "@/registry/charts/chart-utils/type-guards";
 import { Line } from "@/registry/charts/line-chart/line";
 import { LineChart } from "@/registry/charts/line-chart/line-chart";
 
@@ -49,29 +50,36 @@ function SegmentBridge({
   const { selection, data, xAccessor } = useChart();
 
   useEffect(() => {
-    if (!selection?.active) {
+    if (selection?.active !== true) {
       onSegmentChange(null);
+
       return;
     }
 
     const startIdx = Math.max(0, selection.startIndex);
     const endIdx = Math.min(data.length - 1, selection.endIndex);
+
     if (startIdx >= endIdx) {
       onSegmentChange(null);
+
       return;
     }
 
     const startPoint = data[startIdx];
     const endPoint = data[endIdx];
+
     if (!(startPoint && endPoint)) {
       onSegmentChange(null);
+
       return;
     }
 
     const startVal = startPoint.users;
     const endVal = endPoint.users;
-    if (typeof startVal !== "number" || typeof endVal !== "number") {
+
+    if (!(isNumber(startVal) && isNumber(endVal))) {
       onSegmentChange(null);
+
       return;
     }
 
@@ -87,34 +95,48 @@ function SegmentBridge({
   return null;
 }
 
+const formatDay = (date: Date) =>
+  date.toLocaleDateString("en-US", { day: "numeric", month: "short" });
+
+function getOverallStats() {
+  const now = new Date();
+
+  const { date: startDate, users: first } = chartData[0] ?? {
+    date: now,
+    users: 0,
+  };
+
+  const { date: endDate, users: last } = chartData.at(-1) ?? {
+    date: now,
+    users: 0,
+  };
+
+  return {
+    change: last - first,
+    changePct: first > 0 ? ((last - first) / first) * 100 : 0,
+    endDate,
+    startDate,
+    value: last,
+  } satisfies SegmentStats;
+}
+
 export function Particle() {
   const [stats, setStats] = useState<SegmentStats | null>(null);
 
-  const firstVal = chartData[0]?.users ?? 0;
-  const lastVal = chartData.at(-1)?.users ?? 0;
+  const { change, changePct, endDate, startDate, value } =
+    stats ?? getOverallStats();
 
-  const displayValue = stats?.value ?? lastVal;
-  const displayChange = stats?.change ?? lastVal - firstVal;
-  const displayPct =
-    stats?.changePct ??
-    (firstVal > 0 ? ((lastVal - firstVal) / firstVal) * 100 : 0);
-  const isPositive = displayChange >= 0;
-
-  const startLabel = (
-    stats?.startDate ?? chartData[0]?.date
-  )?.toLocaleDateString("en-US", { day: "numeric", month: "short" });
-  const endLabel = (
-    stats?.endDate ?? chartData.at(-1)?.date
-  )?.toLocaleDateString("en-US", { day: "numeric", month: "short" });
+  const isPositive = change >= 0;
+  const sign = isPositive ? "+" : "";
 
   return (
     <div className="w-full">
       <div className="mb-4 space-y-1">
         <div className="flex items-baseline gap-2">
-          <span className="font-semibold text-2xl tabular-nums">
-            {displayValue.toLocaleString()}
+          <span className="text-2xl font-semibold tabular-nums">
+            {value.toLocaleString()}
           </span>
-          <span className="text-foreground-muted text-sm">users</span>
+          <span className="text-sm text-foreground-muted">users</span>
         </div>
         <div className="flex items-baseline gap-2 text-sm">
           <span
@@ -124,12 +146,12 @@ export function Particle() {
                 : "text-destructive-foreground"
             }
           >
-            {isPositive ? "+" : ""}
-            {displayChange.toLocaleString()} ({isPositive ? "+" : ""}
-            {displayPct.toFixed(1)}%)
+            {sign}
+            {change.toLocaleString()} ({sign}
+            {changePct.toFixed(1)}%)
           </span>
           <span className="text-foreground-muted">
-            {startLabel} &ndash; {endLabel}
+            {formatDay(startDate)} &ndash; {formatDay(endDate)}
           </span>
         </div>
       </div>

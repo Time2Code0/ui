@@ -14,6 +14,7 @@ import {
 import { useHotkey } from "@tanstack/react-hotkeys";
 
 import { getAddCommand, useConfig } from "@/hooks/use-config";
+import { isObject, isString } from "@/lib/type-guards";
 import { useCopyToClipboard } from "@/registry/hooks/use-copy-to-clipboard";
 import { Button } from "@/registry/ui/button";
 import {
@@ -49,15 +50,24 @@ interface PageGroup {
   value: string;
 }
 
+function isPageItem(item: unknown): item is PageItem {
+  return isObject(item) && "isComponent" in item;
+}
+
+function getPlainName(name: React.ReactNode) {
+  return isString(name) ? name : "";
+}
+
 function getPageGroupItems(group: Folder) {
   const items: PageItem[] = [];
+  const groupName = getPlainName(group.name);
 
   if (group.index) {
     items.push({
       isComponent: false,
       label: "Overview",
       url: group.index.url,
-      value: `${group.name} Overview`,
+      value: `${groupName} Overview`,
     });
   }
 
@@ -68,14 +78,15 @@ function getPageGroupItems(group: Folder) {
         item.url.includes("/marketing/") ||
         item.url.includes("/hooks/") ||
         item.url.includes("/charts/");
-      const itemName = item.name?.toString() || "";
+
+      const itemName = getPlainName(item.name);
 
       items.push({
         isComponent,
         keywords: isComponent ? ["component"] : undefined,
         label: itemName,
         url: item.url,
-        value: itemName ? `${group.name} ${itemName}` : "",
+        value: itemName ? `${groupName} ${itemName}` : "",
       });
     }
   }
@@ -120,8 +131,7 @@ export function Cmdk({
         if (items.length > 0) {
           groups.push({
             items,
-            value:
-              typeof group.name === "string" ? group.name : String(group.name),
+            value: getPlainName(group.name),
           });
         }
       }
@@ -131,9 +141,7 @@ export function Cmdk({
   }, [tree, navItems]);
 
   const handleOnItemHighlighted = useCallback(
-    (highlightedValue: unknown) => {
-      const item = highlightedValue as PageItem | null;
-
+    (item: PageItem | null) => {
       if (!item) {
         return;
       }
@@ -162,7 +170,7 @@ export function Cmdk({
   useHotkey(
     "Mod+C",
     () => {
-      copyToClipboard(copyPayload);
+      void copyToClipboard(copyPayload);
     },
     { enabled: Boolean(copyPayload) && open }
   );
@@ -184,9 +192,11 @@ export function Cmdk({
       <CommandDialogPopup>
         <Command
           items={groupedItems}
-          onItemHighlighted={handleOnItemHighlighted}
+          onItemHighlighted={(item) => {
+            handleOnItemHighlighted(isPageItem(item) ? item : null);
+          }}
         >
-          <CommandInput placeholder="Search documentation..." />
+          <CommandInput placeholder="Search documentation…" />
           <CommandPanel>
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandList>
@@ -206,7 +216,7 @@ export function Cmdk({
                           }
                         >
                           <Icon
-                            className="mr-2 size-4 opacity-80"
+                            className="me-2 size-4 opacity-80"
                             icon={
                               item.isComponent ? Atom01Icon : BookOpen02Icon
                             }

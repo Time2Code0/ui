@@ -9,6 +9,7 @@ export const isChartSlug = (slug: string): slug is ChartSlug =>
  */
 export function getChartParticleCategory(slug: ChartSlug) {
   const chart = chartTypes.find((type) => type.slug === slug);
+
   return chart && "group" in chart ? `chart-${slug}` : slug;
 }
 
@@ -35,7 +36,6 @@ export const chartTypes = [
   },
   { label: "Sparkline", slug: "sparkline" },
   { label: "Sunburst Chart", slug: "sunburst-chart" },
-  // Utilities (docs demos only)
   { group: "utility", label: "Axis", slug: "axis" },
   { group: "utility", label: "Background", slug: "background" },
   { group: "utility", label: "Band", slug: "band" },

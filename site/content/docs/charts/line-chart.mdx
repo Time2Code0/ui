@@ -3,7 +3,10 @@ title: Line Chart
 description: A composable line chart with tooltips, markers, and hover interactions
 ---
 
-<ComponentPreview name="p-line-chart-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-line-chart-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -44,7 +47,10 @@ When your data changes (e.g. filtering by date range, refreshing from an API), t
 
 **Do not** change or pass the `revealSignature` prop when updating data — that prop is only for manually replaying the reveal animation.
 
-<ComponentPreview name="p-line-chart-23" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-line-chart-23"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 Click the date range buttons — the line and y-axis morph smoothly without reinitialization. Switch the dataset between **Revenue**, **~1,000** and **~10** (with the **Y axis** toggle on) to see a large y-domain change: the grid and y-axis labels rescale first — outgoing labels fade out while new ones cascade in — then the line morphs into place, so it never leaves the chart. Use the replay button to run the enter animation again.
 
@@ -54,19 +60,31 @@ Click the date range buttons — the line and y-axis morph smoothly without rein
 
 The root component that provides context to all children.
 
-<auto-type-table cwd path="src/registry/charts/line-chart/line-chart.tsx" name="LineChartProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/line-chart/line-chart.tsx"
+  name="LineChartProps"
+/>
 
 ### Line
 
 Renders a line on the chart.
 
-<auto-type-table cwd path="src/registry/charts/line-chart/line.tsx" name="LineProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/line-chart/line.tsx"
+  name="LineProps"
+/>
 
 ### Grid
 
 Renders grid lines.
 
-<auto-type-table cwd path="src/registry/charts/chart-grid/grid.tsx" name="GridProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-grid/grid.tsx"
+  name="GridProps"
+/>
 
 ### Background
 
@@ -85,13 +103,21 @@ Least-squares regression line over one series. Place it after the `Line` so it d
 
 Renders x-axis labels that fade when the crosshair passes.
 
-<auto-type-table cwd path="src/registry/charts/chart-axis/x-axis.tsx" name="XAxisProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-axis/x-axis.tsx"
+  name="XAxisProps"
+/>
 
 ### ChartTooltip
 
 Renders the tooltip with crosshair, dots, and content box.
 
-<auto-type-table cwd path="src/registry/charts/chart-tooltip/chart-tooltip.tsx" name="ChartTooltipProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-tooltip/chart-tooltip.tsx"
+  name="ChartTooltipProps"
+/>
 
 ## Dual Y axes (biaxial)
 
@@ -120,7 +146,10 @@ Extend a series past the last data point with [`ProjectionLine`](/docs/charts/ut
 
 Projections extend the x-domain to the horizon and are not supported together with [brush zoom](/docs/charts/utility/brush).
 
-<ComponentPreview name="p-line-chart-2" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-line-chart-2"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 See the [Projection Line utility](/docs/charts/utility/projection-line) for props and `buildProjectionPath` options.
 
@@ -128,7 +157,10 @@ See the [Projection Line utility](/docs/charts/utility/projection-line) for prop
 
 Shade a range between two per-row values — min/max, a confidence interval, or Bollinger bands — with [`Band`](/docs/charts/utility/band). Place it before your `Line`s; it reveals and morphs with them and extends the y-domain to fit both edges. Use `withBollingerBands` to derive the edges from a series.
 
-<ComponentPreview name="p-chart-band-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-band-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 See the [Band utility](/docs/charts/utility/band) for fill types, edge strokes, faded edges, and `withBollingerBands` options.
 
@@ -136,13 +168,19 @@ See the [Band utility](/docs/charts/utility/band) for fill types, edge strokes, 
 
 Shade weekends with [`Weekends`](/docs/charts/utility/weekends) and mark a due date with [`Deadline`](/docs/charts/utility/deadline) — a line at the date plus a striped region that fades out to the right. Both render behind the series and only draw what is inside the visible x-domain, so they work with [brush zoom](#brush-zoom).
 
-<ComponentPreview name="p-chart-date-highlights-3" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-date-highlights-3"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Brush zoom
 
 Use `ChartBrushLayout` and `ChartBrush` the same way as on [`AreaChart`](/docs/charts/area-chart#brush-zoom). See the [Brush](/docs/charts/utility/brush) utility docs for full API reference. The brush strip typically shows simplified `Line` series; the main chart receives `xDomain`, `xDomainSlotCount`, and `tweenYDomainOnXDomainChange` for live zoom and y-domain tweening.
 
-<ComponentPreview name="p-line-chart-22" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-line-chart-22"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Loading state
 
@@ -154,7 +192,10 @@ Drive loading and ready from your data layer with a single `LineChart` — one `
 
 Pair `Grid` `stroke` / `loadingStroke` with shimmer props. Pair `Line` `loadingStroke` props. Use `loadingLabel` on `LineChart` for centered shimmer text.
 
-<ComponentPreview name="p-line-chart-25" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-line-chart-25"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 Toggle **Loading** / **Ready** in the preview to replay the transition, and **Pulse** / **Sweep** to switch the loading animation style. When target data spans a different y-range than the skeleton, `yDomainTween` morphs the scale before the line reveals.
 
@@ -180,7 +221,12 @@ Set `dashFromIndex` on `Line` to draw a solid stroke through one data point, the
 
 `dashFromIndex` is **inclusive** — dashing starts at that row and continues through the last point. The dashed segment follows the same curved path as the solid stroke and respects `fadeEdges`.
 
-<auto-type-table cwd path="src/registry/charts/line-chart/line.tsx" name="LineDashedTailProps" type="Pick<LineProps, 'dashFromIndex' | 'dashArray'>" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/line-chart/line.tsx"
+  name="LineDashedTailProps"
+  type="Pick<LineProps, 'dashFromIndex' | 'dashArray'>"
+/>
 
 ```tsx
 <Line
@@ -261,7 +307,11 @@ interface ChartMarker {
 
 ### ChartMarkers Props
 
-<auto-type-table cwd path="src/registry/charts/chart-markers/chart-markers.tsx" name="ChartMarkersProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-markers/chart-markers.tsx"
+  name="ChartMarkersProps"
+/>
 
 ## Segment Selection
 
@@ -324,8 +374,16 @@ function SelectionStats({ onSelectionChange }) {
 
 ### SegmentBackground
 
-<auto-type-table cwd path="src/registry/charts/chart-segment/segment.tsx" name="SegmentBackgroundProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-segment/segment.tsx"
+  name="SegmentBackgroundProps"
+/>
 
 ### SegmentLineFrom / SegmentLineTo
 
-<auto-type-table cwd path="src/registry/charts/chart-segment/segment.tsx" name="SegmentLineProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-segment/segment.tsx"
+  name="SegmentLineProps"
+/>

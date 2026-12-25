@@ -11,6 +11,7 @@ const barDailyData = Array.from({ length: 60 }, (_, i) => {
   date.setDate(date.getDate() + i);
   const baseValue = 50 + Math.sin(i / 7) * 30;
   const variation = ((i * 7) % 37) - 18;
+
   return {
     day: date.toLocaleDateString("en-US", { day: "numeric", month: "short" }),
     value: Math.floor(baseValue + variation),

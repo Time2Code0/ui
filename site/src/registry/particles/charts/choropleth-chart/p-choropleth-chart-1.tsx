@@ -21,23 +21,31 @@ function PreviewZoomControls() {
   }
 
   return (
-    <div className="absolute right-4 bottom-4 flex flex-col gap-1">
-      <Button
-        className="size-10 rounded-lg shadow-md"
-        onClick={() => zoom.scale({ scaleX: 1.2, scaleY: 1.2 })}
-        size="icon"
-        variant="secondary"
-      >
-        <Icon className="size-5" icon={PlusSignIcon} />
-      </Button>
-      <Button
-        className="size-10 rounded-lg shadow-md"
-        onClick={() => zoom.scale({ scaleX: 0.8, scaleY: 0.8 })}
-        size="icon"
-        variant="secondary"
-      >
-        <Icon className="size-5" icon={MinusSignIcon} />
-      </Button>
+    <div className="absolute inset-e-4 bottom-4 flex flex-col gap-1">
+      <div className="flex rounded-lg shadow-md">
+        <Button
+          aria-label="Zoom in"
+          onClick={() => {
+            zoom.scale({ scaleX: 1.2, scaleY: 1.2 });
+          }}
+          size="icon-xl"
+          variant="secondary"
+        >
+          <Icon className="size-5" icon={PlusSignIcon} />
+        </Button>
+      </div>
+      <div className="flex rounded-lg shadow-md">
+        <Button
+          aria-label="Zoom out"
+          onClick={() => {
+            zoom.scale({ scaleX: 0.8, scaleY: 0.8 });
+          }}
+          size="icon-xl"
+          variant="secondary"
+        >
+          <Icon className="size-5" icon={MinusSignIcon} />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -47,9 +55,9 @@ export function Particle() {
 
   if (isLoading) {
     return (
-      <div className="flex h-full min-h-[300px] items-center justify-center">
+      <div className="flex h-full min-h-75 items-center justify-center">
         <div className="animate-pulse text-foreground-muted">
-          Loading map data...
+          Loading map data…
         </div>
       </div>
     );
@@ -57,7 +65,7 @@ export function Particle() {
 
   if (!worldData) {
     return (
-      <div className="flex h-full min-h-[300px] items-center justify-center">
+      <div className="flex h-full min-h-75 items-center justify-center">
         <div className="text-destructive-foreground">
           Failed to load map data
         </div>

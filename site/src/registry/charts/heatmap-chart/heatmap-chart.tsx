@@ -1,13 +1,24 @@
 "use client";
 
 import type { Transition } from "motion/react";
+import type { ReactNode } from "react";
 import type { Margin } from "../chart-core/chart-context";
-import type { HeatmapLevelColors } from "./heatmap-colors";
+import type { ChartPhase, ChartStatus } from "../chart-core/chart-phase";
+import type { HeatmapLevelColors, HeatmapLevelStyles } from "./heatmap-colors";
+import type {
+  HeatmapColumn,
+  HeatmapContextValue,
+  HeatmapRevealMode,
+} from "./heatmap-context";
+import type {
+  HeatmapSeparatorLayout,
+  HeatmapSeparatorParsedConfig,
+  HeatmapWeekStartDay,
+} from "./heatmap-utils";
 
 import {
   Fragment,
   memo,
-  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -20,8 +31,6 @@ import { scaleLinear, scaleTime } from "d3-scale";
 import { useReducedMotion } from "motion/react";
 
 import {
-  type ChartPhase,
-  type ChartStatus,
   DEFAULT_CHART_STATUS,
   resolveRestingChartPhase,
 } from "../chart-core/chart-phase";
@@ -39,18 +48,14 @@ import {
 import {
   buildHeatmapColorScaleFromStyles,
   buildHeatmapFillScale,
-  type HeatmapLevelStyles,
   heatmapLevelPatternId,
   heatmapLevelPatternRenderOptions,
   isHeatmapLevelPattern,
   resolveHeatmapLevelStyles,
 } from "./heatmap-colors";
 import {
-  type HeatmapColumn,
-  type HeatmapContextValue,
   HeatmapInteractionRoot,
   HeatmapProvider,
-  type HeatmapRevealMode,
   useHeatmap,
   useHeatmapInteraction,
 } from "./heatmap-context";
@@ -61,9 +66,6 @@ import {
   getHeatmapPlotInnerWidth,
   getHeatmapSeparatorCount,
   getHeatmapTimeExtent,
-  type HeatmapSeparatorLayout,
-  type HeatmapSeparatorParsedConfig,
-  type HeatmapWeekStartDay,
   rotateHeatmapColumnBins,
 } from "./heatmap-utils";
 
@@ -117,7 +119,6 @@ export interface HeatmapChartProps {
   loadingOpacity?: number;
   /** Chart margins @default { top: 28, right: 16, bottom: 0, left: 40 } */
   margin?: Partial<Margin>;
-  /** Signature of motion URL state — triggers enter replay when it changes. @internal */
   revealSignature?: string;
   /** Show loading cell shimmer while loading. @default true */
   showLoadingCells?: boolean;
@@ -160,10 +161,12 @@ function computeHeatmapDimensions({
   separator: Pick<HeatmapSeparatorLayout, "spacing" | "atColumns"> | null;
 }) {
   const innerWidth = Math.max(width - margin.left - margin.right, 0);
+
   const availableHeight = Math.max(
     parentHeight - margin.top - margin.bottom,
     0
   );
+
   const separatorCount = separator ? getHeatmapSeparatorCount(separator) : 0;
   const totalSpacing = separatorCount * (separator?.spacing ?? 0);
 
@@ -182,6 +185,7 @@ function computeHeatmapDimensions({
       Math.max((innerWidth - totalSpacing) / columnCount, 0),
       availableHeight / rowCount
     );
+
     binWidth = cellSize;
     binHeight = cellSize;
   }
@@ -191,11 +195,14 @@ function computeHeatmapDimensions({
     binWidth,
     separator
   );
+
   const innerHeight = rowCount * binHeight;
+
   const height =
     layout === "fluid"
       ? margin.top + innerHeight + margin.bottom
       : Math.max(parentHeight, margin.top + innerHeight + margin.bottom);
+
   const chartWidth =
     binSize > 0 && layout === "fluid"
       ? margin.left + plotInnerWidth + margin.right
@@ -244,6 +251,110 @@ interface HeatmapChartInnerProps {
   xDomain?: [Date, Date];
 }
 
+const HeatmapPatternDefs = memo(
+  ({ levelStyles }: { levelStyles: HeatmapLevelStyles }) => {
+    const nodes = levelStyles.flatMap((style, level) => {
+      if (!isHeatmapLevelPattern(style)) {
+        return [];
+      }
+
+      const id = heatmapLevelPatternId(level);
+      const { pattern } = style;
+
+      if (!pattern) {
+        return [];
+      }
+
+      const node = renderPatternPreset(
+        pattern,
+        id,
+        heatmapLevelPatternRenderOptions(style)
+      );
+
+      return node ? [<Fragment key={id}>{node}</Fragment>] : [];
+    });
+
+    if (nodes.length === 0) {
+      return null;
+    }
+
+    return <defs>{nodes}</defs>;
+  }
+);
+
+function HeatmapChartSurface({
+  layout,
+  children,
+}: {
+  layout: HeatmapLayout;
+  children: ReactNode;
+}) {
+  const {
+    containerRef,
+    height,
+    width,
+    margin,
+    levelStyles,
+    chartPhase,
+    loadingOpacity,
+    loadingLabel,
+    showLoadingLabel,
+  } = useHeatmap();
+
+  const { clearInteraction } = useHeatmapInteraction();
+
+  const reducedOpacity =
+    chartPhase === "loading" || chartPhase === "exitingReady"
+      ? loadingOpacity
+      : 1;
+
+  const opacityStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-opacity": reducedOpacity,
+  };
+
+  const boxStyle: React.CSSProperties & Record<`--${string}`, string | number> =
+    {
+      "--chart-height": `${Math.max(height - margin.top - margin.bottom, 0)}px`,
+      "--chart-left": `${margin.left}px`,
+      "--chart-top": `${margin.top}px`,
+      "--chart-width": `${Math.max(width - margin.left - margin.right, 0)}px`,
+    };
+
+  return (
+    <div
+      className={cn(
+        "relative w-full opacity-(--chart-opacity)",
+        layout === "fill" && "h-full"
+      )}
+      onPointerLeave={clearInteraction}
+      ref={containerRef}
+      style={opacityStyle}
+    >
+      <svg
+        aria-hidden="true"
+        className="overflow-visible"
+        height={height}
+        width={width}
+      >
+        <HeatmapPatternDefs levelStyles={levelStyles} />
+        <g transform={`translate(${margin.left},${margin.top})`}>{children}</g>
+      </svg>
+      {showLoadingLabel && (loadingLabel?.trim() ?? "") !== "" ? (
+        <div
+          className="pointer-events-none absolute top-(--chart-top) left-(--chart-left) h-(--chart-height) w-(--chart-width)"
+          style={boxStyle}
+        >
+          <ChartLoadingLabel
+            exiting={chartPhase !== "loading"}
+            text={loadingLabel}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function HeatmapChartInner({
   width,
   height: parentHeight,
@@ -289,10 +400,12 @@ function HeatmapChartInner({
   );
 
   const visibleColumnCount = Math.max(visibleData.length, 1);
+
   const columnCount =
-    xDomain && sizingColumnCountProp != null
+    xDomain && sizingColumnCountProp !== undefined
       ? Math.max(sizingColumnCountProp, 1)
       : visibleColumnCount;
+
   const rowCount = Math.max(visibleData[0]?.bins.length ?? 7, 1);
 
   const separatorLayout = useMemo(
@@ -342,6 +455,7 @@ function HeatmapChartInner({
       getHeatmapColumnXOffset(columnIndex, separatorLayout),
     [binWidth, separatorLayout]
   );
+
   const yScale = useMemo(
     () => (rowIndex: number) => rowIndex * binHeight,
     [binHeight]
@@ -350,7 +464,8 @@ function HeatmapChartInner({
   const timeExtent = useMemo(() => getHeatmapTimeExtent(data), [data]);
 
   const timeXScale = useMemo(() => {
-    const domain = timeExtent ?? [new Date(), new Date()];
+    const domain = timeExtent ?? [new Date(0), new Date(0)];
+
     return scaleTime().domain(domain).range([0, innerWidth]);
   }, [innerWidth, timeExtent]);
 
@@ -447,66 +562,6 @@ function HeatmapChartInner({
   );
 }
 
-function HeatmapChartSurface({
-  layout,
-  children,
-}: {
-  layout: HeatmapLayout;
-  children: ReactNode;
-}) {
-  const {
-    containerRef,
-    height,
-    width,
-    margin,
-    levelStyles,
-    chartPhase,
-    loadingOpacity,
-    loadingLabel,
-    showLoadingLabel,
-  } = useHeatmap();
-  const { clearInteraction } = useHeatmapInteraction();
-  const reducedOpacity =
-    chartPhase === "loading" || chartPhase === "exitingReady"
-      ? loadingOpacity
-      : 1;
-
-  return (
-    <div
-      className={cn("relative w-full", layout === "fill" && "h-full")}
-      onPointerLeave={clearInteraction}
-      ref={containerRef}
-      style={{ opacity: reducedOpacity }}
-    >
-      <svg
-        aria-hidden="true"
-        className="overflow-visible"
-        height={height}
-        width={width}
-      >
-        <HeatmapPatternDefs levelStyles={levelStyles} />
-        <g transform={`translate(${margin.left},${margin.top})`}>{children}</g>
-      </svg>
-      {showLoadingLabel && loadingLabel?.trim() ? (
-        <div
-          className="pointer-events-none absolute"
-          style={{
-            height: Math.max(height - margin.top - margin.bottom, 0),
-            left: margin.left,
-            top: margin.top,
-            width: Math.max(width - margin.left - margin.right, 0),
-          }}
-        >
-          <ChartLoadingLabel
-            exiting={chartPhase !== "loading"}
-            text={loadingLabel}
-          />
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 function useHeatmapChartLifecycle({
   chartStatus,
   animationDuration,
@@ -519,28 +574,27 @@ function useHeatmapChartLifecycle({
   animate: boolean;
 }) {
   const reducedMotion = useReducedMotion();
-  const animateCells = animate && !reducedMotion;
+  const animateCells = animate && reducedMotion !== true;
   const animateEnter = animateCells && animationDuration > 0;
 
-  // Mount state already reflects the enter reveal (previously applied by a
-  // mount effect one commit later).
   const [chartPhase, setChartPhase] = useState<ChartPhase>(() => {
     if (animateEnter && chartStatus === "ready") {
       return "revealing";
     }
+
     return resolveRestingChartPhase(chartStatus);
   });
+
   const [isLoaded, setIsLoaded] = useState(() => !animateEnter);
+
   const [revealEpoch, setRevealEpoch] = useState(() =>
     animateEnter && chartStatus === "ready" ? 1 : 0
   );
+
   const [revealMode, setRevealMode] = useState<HeatmapRevealMode>(() =>
     animateEnter && chartStatus === "ready" ? "enter" : null
   );
 
-  // Prop-driven transitions are applied during render ("store previous props
-  // in state") instead of setState in effects — one render per transition and
-  // no ref mirror of the phase read during render.
   const [prev, setPrev] = useState({
     animateEnter,
     animationDuration,
@@ -556,7 +610,6 @@ function useHeatmapChartLifecycle({
   ) {
     setPrev({ animateEnter, animationDuration, chartStatus, revealSignature });
 
-    // Status transitions (loading ↔ ready).
     if (prev.chartStatus !== chartStatus) {
       if (chartStatus === "ready" && prev.chartStatus === "loading") {
         setRevealMode("fromLoading");
@@ -570,11 +623,9 @@ function useHeatmapChartLifecycle({
     }
 
     if (!animateEnter) {
-      // No enter animation: settle straight into the resting phase.
       setIsLoaded(true);
       setChartPhase(resolveRestingChartPhase(chartStatus));
     } else if (chartStatus === "ready" && chartPhase === "ready") {
-      // Motion replay (revealSignature / duration) while resting.
       setRevealMode("enter");
       setRevealEpoch((epoch) => epoch + 1);
       setIsLoaded(false);
@@ -589,26 +640,28 @@ function useHeatmapChartLifecycle({
   }, []);
 
   useEffect(() => {
-    if (chartPhase !== "exitingReady") {
-      return;
-    }
+    const timer =
+      chartPhase === "exitingReady"
+        ? window.setTimeout(() => {
+            setChartPhase("loading");
+          }, HEATMAP_LOADING_CONCEAL_MS)
+        : undefined;
 
-    const timer = window.setTimeout(() => {
-      setChartPhase("loading");
-    }, HEATMAP_LOADING_CONCEAL_MS);
-
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [chartPhase]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: revealEpoch replays finish timer
   useEffect(() => {
-    if (!animateEnter || chartPhase !== "revealing") {
-      return;
-    }
+    const finishTimer =
+      animateEnter && chartPhase === "revealing"
+        ? window.setTimeout(finishReveal, animationDuration)
+        : undefined;
 
-    const finishTimer = window.setTimeout(finishReveal, animationDuration);
-    return () => window.clearTimeout(finishTimer);
-  }, [animateEnter, animationDuration, chartPhase, finishReveal, revealEpoch]);
+    return () => {
+      window.clearTimeout(finishTimer);
+    };
+  }, [animateEnter, animationDuration, chartPhase, finishReveal]);
 
   return {
     animateCells,
@@ -617,6 +670,14 @@ function useHeatmapChartLifecycle({
     revealEpoch,
     revealMode,
   };
+}
+
+function hasLoadingLabel(label = "") {
+  return label.trim() !== "";
+}
+
+function resolveAspectRatio(aspectRatio = "") {
+  return aspectRatio === "" ? "auto" : aspectRatio;
 }
 
 export function HeatmapChart({
@@ -636,7 +697,7 @@ export function HeatmapChart({
   loadingLabel,
   animationDuration = HEATMAP_DEFAULT_ENTER_DURATION_MS,
   enterTransition = HEATMAP_DEFAULT_ENTER_TRANSITION,
-  revealSignature = "",
+  revealSignature,
   enterStaggerScale = 1,
   animate = true,
   loadingOpacity = HEATMAP_LOADING_CHART_OPACITY,
@@ -648,14 +709,17 @@ export function HeatmapChart({
   children,
 }: HeatmapChartProps) {
   const margin = { ...DEFAULT_MARGIN, ...marginProp };
+
   const levelStyles = useMemo(
     () => resolveHeatmapLevelStyles(levelColors, levelStylesProp),
     [levelColors, levelStylesProp]
   );
+
   const colorScale = useMemo(
     () => colorScaleProp ?? buildHeatmapColorScaleFromStyles(levelStyles),
     [colorScaleProp, levelStyles]
   );
+
   const fillScale = useMemo(
     () => buildHeatmapFillScale(levelStyles),
     [levelStyles]
@@ -669,27 +733,28 @@ export function HeatmapChart({
       revealSignature,
     });
 
-  const showLoadingLabel = Boolean(
-    loadingLabel?.trim() &&
-      status === "loading" &&
-      (chartPhase === "loading" || chartPhase === "exitingReady")
-  );
+  const showLoadingLabel =
+    status === "loading" &&
+    hasLoadingLabel(loadingLabel) &&
+    (chartPhase === "loading" || chartPhase === "exitingReady");
 
-  // Measure this container directly: <ParentSize> renders children in an
-  // absolutely positioned box, which collapses the content-sized fluid layout
-  // to zero height.
   const parentRef = useRef<HTMLDivElement>(null);
   const { width, height: parentHeight } = useElementSize(parentRef);
+
+  const aspectRatioStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-aspect-ratio": resolveAspectRatio(aspectRatio),
+  };
 
   return (
     <div
       className={cn(
-        "relative w-full",
+        "relative aspect-(--chart-aspect-ratio) w-full",
         layout === "fill" && "h-full min-h-0",
         className
       )}
       ref={parentRef}
-      style={aspectRatio ? { aspectRatio } : undefined}
+      style={aspectRatioStyle}
     >
       <HeatmapChartInner
         animateCells={animateCells}
@@ -729,37 +794,5 @@ export function HeatmapChart({
 }
 
 HeatmapChart.displayName = "HeatmapChart";
-
-const HeatmapPatternDefs = memo(function HeatmapPatternDefs({
-  levelStyles,
-}: {
-  levelStyles: HeatmapLevelStyles;
-}) {
-  const nodes = levelStyles.flatMap((style, level) => {
-    if (!isHeatmapLevelPattern(style)) {
-      return [];
-    }
-
-    const id = heatmapLevelPatternId(level);
-    const pattern = style.pattern;
-    if (!pattern) {
-      return [];
-    }
-
-    const node = renderPatternPreset(
-      pattern,
-      id,
-      heatmapLevelPatternRenderOptions(style)
-    );
-
-    return node ? [<Fragment key={id}>{node}</Fragment>] : [];
-  });
-
-  if (nodes.length === 0) {
-    return null;
-  }
-
-  return <defs>{nodes}</defs>;
-});
 
 HeatmapPatternDefs.displayName = "HeatmapPatternDefs";

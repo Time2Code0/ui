@@ -1,12 +1,7 @@
+import type { PackageManager } from "../utils/package-manager";
+
 import { existsSync } from "node:fs";
-import {
-  cp,
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { cp, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -16,25 +11,23 @@ import pc from "picocolors";
 import { x } from "tinyexec";
 
 import { CliError } from "../utils/errors";
-import {
-  getUserAgentPackageManager,
-  type PackageManager,
-} from "../utils/package-manager";
+import { readJsonObject } from "../utils/json";
+import { getUserAgentPackageManager } from "../utils/package-manager";
 import { isInteractive, requireInteractive, unwrap } from "../utils/prompts";
 
 const packageNameRegex =
-  /^(?:@[a-z0-9-*~][a-z0-9-*._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+  /^(?:@[a-z0-9-*~][a-z0-9-*._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/u;
 
 /** Each template is a standalone repository, versioned apart from the CLI. */
 export const TEMPLATES = {
   next: {
-    description: "Next.js app with Biome, Tailwind CSS v4 and the color tokens",
+    description:
+      "Next.js app with oxlint, oxfmt, Tailwind CSS v4 and the color tokens",
     repo: "https://github.com/time2code0/next-starter-template.git",
     title: "Next.js",
   },
 } as const;
 
-/** Not copied from a local template checkout. */
 const IGNORED_TEMPLATE_FILES = new Set([
   ".DS_Store",
   ".git",
@@ -43,6 +36,11 @@ const IGNORED_TEMPLATE_FILES = new Set([
 ]);
 
 export type TemplateName = keyof typeof TEMPLATES;
+
+const DEFAULT_TEMPLATE: TemplateName = "next";
+
+const isTemplateName = (value: string): value is TemplateName =>
+  Object.hasOwn(TEMPLATES, value);
 
 export interface CreateOptions {
   cwd: string;
@@ -53,7 +51,7 @@ export interface CreateOptions {
   template?: string;
 }
 
-function validateName(name: string): string | undefined {
+function validateName(name: string) {
   return packageNameRegex.test(name)
     ? undefined
     : "Use lowercase letters, numbers, dashes, dots or underscores.";
@@ -64,7 +62,9 @@ async function isEmptyDir(dir: string) {
     return true;
   }
 
-  return (await readdir(dir)).length === 0;
+  const entries = await readdir(dir);
+
+  return entries.length === 0;
 }
 
 /**
@@ -80,11 +80,12 @@ export async function fetchTemplate(
 ) {
   const localDir = process.env.TIME2CODE_TEMPLATE_DIR;
 
-  if (localDir) {
+  if (localDir !== undefined && localDir !== "") {
     await cp(path.resolve(localDir), projectPath, {
       filter: (source) => !IGNORED_TEMPLATE_FILES.has(path.basename(source)),
       recursive: true,
     });
+
     return;
   }
 
@@ -114,12 +115,12 @@ export async function prepareProject(
   packageManager: PackageManager
 ) {
   const packageJsonPath = path.join(projectPath, "package.json");
-  const packageJson = JSON.parse(await readFile(packageJsonPath, "utf8"));
+  const packageJson = await readJsonObject(packageJsonPath);
 
   packageJson.name = path.basename(name);
 
   if (packageManager !== "pnpm") {
-    packageJson.packageManager = undefined;
+    delete packageJson.packageManager;
     await rm(path.join(projectPath, "pnpm-workspace.yaml"), { force: true });
   }
 
@@ -134,26 +135,28 @@ async function initGit(projectPath: string) {
     await git(["init"]);
     await git(["add", "-A"]);
     await git(["commit", "-m", "feat: initial commit"]);
+
     return true;
   } catch {
     return false;
   }
 }
 
-async function resolveTemplate(options: CreateOptions): Promise<TemplateName> {
-  const names = Object.keys(TEMPLATES) as TemplateName[];
+async function resolveTemplate(options: CreateOptions) {
+  const names = Object.keys(TEMPLATES).filter(isTemplateName);
 
-  if (options.template) {
-    if (!names.includes(options.template as TemplateName)) {
+  if (options.template !== undefined && options.template !== "") {
+    if (!isTemplateName(options.template)) {
       throw new CliError(`Unknown template "${options.template}".`, {
         hint: `Available templates: ${names.join(", ")}`,
       });
     }
-    return options.template as TemplateName;
+
+    return options.template;
   }
 
   if (names.length === 1 || !options.interactive) {
-    return names[0];
+    return DEFAULT_TEMPLATE;
   }
 
   return unwrap(
@@ -174,7 +177,7 @@ export async function runCreate(
 ) {
   let name = inputName;
 
-  if (!name) {
+  if (name === undefined || name === "") {
     requireInteractive(
       options.interactive,
       "Name the project, e.g. `time2code create my-app`."
@@ -189,21 +192,26 @@ export async function runCreate(
   }
 
   const nameError = validateName(path.basename(name));
+
   if (nameError) {
     throw new CliError(`Invalid project name "${name}".`, { hint: nameError });
   }
 
   const projectPath = path.resolve(options.cwd, name);
+
   if (!(await isEmptyDir(projectPath))) {
     throw new CliError(`The directory ${projectPath} is not empty.`);
   }
 
   const template = await resolveTemplate(options);
+
   const packageManager =
     options.packageManager ?? getUserAgentPackageManager() ?? "pnpm";
+
   const progress = spinner();
 
   progress.start(`Creating a ${TEMPLATES[template].title} project`);
+
   try {
     await fetchTemplate(template, projectPath);
     await prepareProject(projectPath, name, packageManager);
@@ -212,15 +220,20 @@ export async function runCreate(
     await rm(projectPath, { force: true, recursive: true });
     throw error;
   }
+
   progress.stop(`Created ${pc.cyan(path.relative(options.cwd, projectPath))}`);
 
   let installed = false;
+
   if (options.install) {
     progress.start(`Installing dependencies with ${packageManager}`);
+
     const result = await x(packageManager, ["install"], {
       nodeOptions: { cwd: projectPath },
     });
+
     installed = result.exitCode === 0;
+
     if (installed) {
       progress.stop("Installed dependencies");
     } else {
@@ -266,7 +279,9 @@ export function createCreateCommand() {
           ...options,
           interactive: isInteractive(options.yes),
         });
+
         const { installed, packageManager, projectPath } = result;
+
         const steps = [
           `cd ${path.relative(options.cwd, projectPath)}`,
           installed ? null : `${packageManager} install`,

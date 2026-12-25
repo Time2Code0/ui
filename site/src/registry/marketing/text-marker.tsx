@@ -10,11 +10,13 @@ interface Props extends React.ComponentPropsWithoutRef<"span"> {
   transition?: Transition;
 }
 
+const DEFAULT_TRANSITION = { duration: 0.5 };
+
 export function TextMarker({
   children,
   className,
   animate = true,
-  transition = { duration: 0.5 },
+  transition = DEFAULT_TRANSITION,
   ...props
 }: Props) {
   const variants = {
@@ -29,14 +31,14 @@ export function TextMarker({
   return (
     <span
       className={cn(
-        "relative isolate border-l-2 border-l-primary pr-2.5 pl-2",
+        "relative isolate border-s-2 border-s-primary ps-2 pe-2.5",
         className
       )}
       {...props}
     >
       <motion.span
         animate={animate && "show"}
-        className="pointer-events-none absolute inset-0 -z-10 origin-[0%_50%] border-r-2 border-r-primary bg-primary/30"
+        className="pointer-events-none absolute inset-0 -z-10 origin-[0%_50%] border-e-2 border-e-primary bg-primary/30"
         initial="hidden"
         transition={transition}
         variants={variants}

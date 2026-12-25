@@ -17,23 +17,23 @@ Line, area, bar, composed, scatter and candlestick charts don't install it; run 
 ## Props (from `chart-tooltip/chart-tooltip.tsx`)
 
 | Prop | Type | Notes |
-|---|---|---|
+| --- | --- | --- |
 | `showCrosshair` | `boolean` | off by default inside `BarChart` and in a `ScatterChart` with `jitter` |
-| `showDots` | `boolean` | |
+| `showDots` | `boolean` |  |
 | `showDatePill` | `boolean` | set `false` for categorical or live charts |
 | `dateLabels` | `string[]` | labels for the date pill instead of the formatted dates |
 | `content` | `({ point, index }) => ReactNode` | replaces the built-in rows |
 | `rows` | `(point) => { color, label, value }[]` | custom rows in the built-in panel |
 | `indicatorColor` | `string \| (point) => string` | crosshair color |
 | `indicatorDasharray` | `string` (e.g. `"4,4"`) | dashed crosshair |
-| `indicatorFadeEdges`, `indicatorFadeLength` | | fade the crosshair ends |
-| `dotVariant` | `"dot" \| "ring"` | |
+| `indicatorFadeEdges`, `indicatorFadeLength` |  | fade the crosshair ends |
+| `dotVariant` | `"dot" \| "ring"` |  |
 | `dotSize`, `dotScale`, `dotStrokeWidth`, `dotRadiusFraction`, `dotHaloOpacity`, `dotHaloScale` | `number` | dot tuning |
 | `dotColor` | `string \| (point, line) => string` | defaults to the series stroke |
-| `matchCrosshair` | `boolean` | |
-| `damping`, `springConfig`, `boxSpringConfig` | | motion; `damping={0}` is instant |
+| `matchCrosshair` | `boolean` |  |
+| `damping`, `springConfig`, `boxSpringConfig` |  | motion; `damping={0}` is instant |
 | `exit` | `boolean` | fade out on leave |
-| `backgroundColor`, `panelStyle`, `className` | | panel styling |
+| `backgroundColor`, `panelStyle`, `className` |  | panel styling |
 | `children` | `ReactNode` | rendered below the rows (e.g. marker content) |
 
 Check the installed file for defaults.

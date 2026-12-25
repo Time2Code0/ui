@@ -1,12 +1,12 @@
-import {
-  Children,
-  Fragment,
-  isValidElement,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import type { ReactElement, ReactNode } from "react";
+import type { ChartChildProps } from "../chart-utils/chart-children";
 
-import { isChartDefComponent } from "../chart-utils/chart-children";
+import { Fragment, isValidElement } from "react";
+
+import {
+  isChartDefComponent,
+  toChildList,
+} from "../chart-utils/chart-children";
 
 export const DEFAULT_ACTIVE_GRADIENT: readonly [string, string] = [
   "#bef264",
@@ -39,31 +39,33 @@ export interface ComputedNotch {
 
 export function collectGaugeDefsElements(nodes: ReactNode): ReactElement[] {
   const out: ReactElement[] = [];
-  Children.forEach(nodes, (child) => {
-    if (!isValidElement(child)) {
-      return;
+
+  for (const child of toChildList(nodes)) {
+    if (!isValidElement<ChartChildProps>(child)) {
+      continue;
     }
+
     if (child.type === Fragment) {
-      out.push(
-        ...collectGaugeDefsElements(
-          (child.props as { children?: ReactNode }).children
-        )
-      );
-      return;
+      out.push(...collectGaugeDefsElements(child.props.children));
+
+      continue;
     }
+
     if (isChartDefComponent(child)) {
       out.push(child);
     }
-  });
+  }
+
   return out;
 }
+
+const hex = (text: string) => Number.parseInt(text, 16);
 
 export function interpolateGaugeHex(
   color1: string,
   color2: string,
   factor: number
-): string {
-  const hex = (c: string) => Number.parseInt(c, 16);
+) {
   const r1 = hex(color1.slice(1, 3));
   const g1 = hex(color1.slice(3, 5));
   const b1 = hex(color1.slice(5, 7));
@@ -78,16 +80,17 @@ export function interpolateGaugeHex(
   return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
 }
 
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+const dist = (ax: number, ay: number, bx: number, by: number) =>
+  Math.hypot(bx - ax, by - ay);
+
 export function createNotchPath(
   points: NotchPoint,
   cornerRadiusPx: number,
   verticalDepth: number
-): string {
+) {
   const { x1, y1, x2, y2, x3, y3, x4, y4 } = points;
-
-  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-  const dist = (ax: number, ay: number, bx: number, by: number) =>
-    Math.hypot(bx - ax, by - ay);
 
   const d12 = dist(x1, y1, x2, y2);
   const d23 = dist(x2, y2, x3, y3);
@@ -99,6 +102,7 @@ export function createNotchPath(
   }
 
   const minEdge = Math.min(d12, d23, d34, d41);
+
   const cr = Math.min(
     cornerRadiusPx,
     verticalDepth * 0.48,
@@ -138,7 +142,7 @@ export function resolveGaugeBgFill(options: {
   arcTrackFill: string;
   linearTrackFill: string;
   linearMode: boolean;
-}): string {
+}) {
   const {
     notchIndex,
     totalNotches,
@@ -153,20 +157,24 @@ export function resolveGaugeBgFill(options: {
     linearMode,
   } = options;
 
-  if (hasCustomInactive) {
-    return inactiveFill as string;
+  if (hasCustomInactive && inactiveFill !== undefined) {
+    return inactiveFill;
   }
+
   if (useThemePaletteGradient) {
     return linearMode ? "var(--color-chart-1)" : arcTrackFill;
   }
+
   if (useGradient) {
     const denom = totalNotches > 1 ? totalNotches - 1 : 1;
+
     return interpolateGaugeHex(
       inactiveGrad0,
       inactiveGrad1,
       notchIndex / denom
     );
   }
+
   return linearMode ? linearTrackFill : arcTrackFill;
 }
 
@@ -178,7 +186,7 @@ export function resolveGaugeActiveFill(options: {
   themeActiveGradientId: string;
   useGradient: boolean;
   activeFillSolid: string;
-}): string {
+}) {
   const {
     notch,
     hasCustomActive,
@@ -189,14 +197,17 @@ export function resolveGaugeActiveFill(options: {
     activeFillSolid,
   } = options;
 
-  if (hasCustomActive) {
-    return activeFill as string;
+  if (hasCustomActive && activeFill !== undefined) {
+    return activeFill;
   }
+
   if (useThemePaletteGradient) {
     return `url(#${themeActiveGradientId})`;
   }
+
   if (useGradient) {
     return notch.gradientColor;
   }
+
   return activeFillSolid;
 }

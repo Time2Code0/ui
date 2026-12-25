@@ -1,19 +1,68 @@
 "use client";
 
+import type { VariantProps } from "class-variance-authority";
+
 import { Meter as MeterPrimitive } from "@base-ui/react/meter";
+import { cva } from "class-variance-authority";
 import { cn } from "cn";
+
+export function MeterTrack({
+  className,
+  ...props
+}: MeterPrimitive.Track.Props) {
+  return (
+    <MeterPrimitive.Track
+      className={cn(
+        "block h-2 w-full overflow-hidden bg-foreground/10",
+        className
+      )}
+      data-slot="meter-track"
+      {...props}
+    />
+  );
+}
+
+const indicatorVariants = cva("transition-all duration-500", {
+  defaultVariants: {
+    variant: "default",
+  },
+  variants: {
+    variant: {
+      default: "bg-foreground",
+      destructive: "bg-destructive",
+      success: "bg-success",
+      warning: "bg-warning",
+    },
+  },
+});
+
+export function MeterIndicator({
+  className,
+  variant,
+  ...props
+}: MeterPrimitive.Indicator.Props & VariantProps<typeof indicatorVariants>) {
+  return (
+    <MeterPrimitive.Indicator
+      className={cn(indicatorVariants({ variant }), className)}
+      data-slot="meter-indicator"
+      {...props}
+    />
+  );
+}
 
 export function Meter({
   className,
   children,
   ...props
-}: MeterPrimitive.Root.Props): React.ReactElement {
+}: MeterPrimitive.Root.Props) {
+  const hasChildren = Boolean(children);
+
   return (
     <MeterPrimitive.Root
       className={cn("flex w-full flex-col gap-2", className)}
       {...props}
     >
-      {children ? (
+      {hasChildren ? (
         children
       ) : (
         <MeterTrack>
@@ -27,40 +76,11 @@ export function Meter({
 export function MeterLabel({
   className,
   ...props
-}: MeterPrimitive.Label.Props): React.ReactElement {
+}: MeterPrimitive.Label.Props) {
   return (
     <MeterPrimitive.Label
-      className={cn("font-medium text-foreground text-sm", className)}
+      className={cn("text-sm font-medium text-foreground", className)}
       data-slot="meter-label"
-      {...props}
-    />
-  );
-}
-
-export function MeterTrack({
-  className,
-  ...props
-}: MeterPrimitive.Track.Props): React.ReactElement {
-  return (
-    <MeterPrimitive.Track
-      className={cn(
-        "block h-2 w-full overflow-hidden bg-foreground/10",
-        className
-      )}
-      data-slot="meter-track"
-      {...props}
-    />
-  );
-}
-
-export function MeterIndicator({
-  className,
-  ...props
-}: MeterPrimitive.Indicator.Props): React.ReactElement {
-  return (
-    <MeterPrimitive.Indicator
-      className={cn("bg-foreground transition-all duration-500", className)}
-      data-slot="meter-indicator"
       {...props}
     />
   );
@@ -69,10 +89,10 @@ export function MeterIndicator({
 export function MeterValue({
   className,
   ...props
-}: MeterPrimitive.Value.Props): React.ReactElement {
+}: MeterPrimitive.Value.Props) {
   return (
     <MeterPrimitive.Value
-      className={cn("text-foreground text-sm tabular-nums", className)}
+      className={cn("text-sm text-foreground tabular-nums", className)}
       data-slot="meter-value"
       {...props}
     />

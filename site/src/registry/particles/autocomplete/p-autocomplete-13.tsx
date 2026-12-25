@@ -1,7 +1,5 @@
 "use client";
 
-import type { FormEvent } from "react";
-
 import { useState } from "react";
 
 import {
@@ -31,21 +29,22 @@ const items = [
 
 export function Particle() {
   const [loading, setLoading] = useState(false);
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const selectedItem = formData.get("item");
-    // Base UI extracts the 'label' property from objects, so we need to find the corresponding value
-    const itemValue =
-      items.find((item) => item.label === selectedItem)?.value || selectedItem;
+
+  const handleFormSubmit = ({ item }: { item: string }) => {
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 800));
-    setLoading(false);
-    alert(`Favorite item: ${itemValue || ""}`);
+    setTimeout(() => {
+      setLoading(false);
+      alert(
+        `Favorite item: ${items.find(({ label }) => label === item)?.value ?? item}`
+      );
+    }, 800);
   };
 
   return (
-    <Form className="flex w-full max-w-64 flex-col gap-4" onSubmit={onSubmit}>
+    <Form
+      className="flex w-full max-w-64 flex-col gap-4"
+      onFormSubmit={handleFormSubmit}
+    >
       <Field name="item">
         <FieldLabel>Favorite item</FieldLabel>
         <Autocomplete items={items} required>
@@ -53,7 +52,7 @@ export function Particle() {
           <AutocompletePopup>
             <AutocompleteEmpty>No items found.</AutocompleteEmpty>
             <AutocompleteList>
-              {(item) => (
+              {(item: (typeof items)[number]) => (
                 <AutocompleteItem key={item.value} value={item}>
                   {item.label}
                 </AutocompleteItem>

@@ -1,16 +1,20 @@
 "use client";
 
 import type React from "react";
+import type {
+  ChartBrushSelectionPattern,
+  ChartBrushTrackOverlayStyle,
+} from "./chart-brush-overlays";
 
 import { memo, useCallback, useMemo, useRef, useState } from "react";
+
+import { cn } from "cn";
 
 import { chartCssVars, useChartStable } from "../chart-core/chart-context";
 import {
   ChartBrushHandleOverlay,
   ChartBrushSelectionOverlay,
-  type ChartBrushSelectionPattern,
   ChartBrushTrackOverlay,
-  type ChartBrushTrackOverlayStyle,
 } from "./chart-brush-overlays";
 
 export interface ChartBrushSelection {
@@ -37,78 +41,74 @@ export interface ChartBrushProps {
 
 type XScale = ReturnType<typeof useChartStable>["xScale"];
 
-/** Selection in plot pixels (`x0 <= x1`). */
 interface PixelExtent {
   x0: number;
   x1: number;
 }
 
-/** What a drag does: draw a new selection, move it, or resize one edge. */
 type BrushDragMode = "select" | "move" | "left" | "right";
 
 interface BrushDrag {
   mode: BrushDragMode;
-  /** Client x at pointer down; moves are measured from here. */
   originClientX: number;
-  /** Pointer x (plot px) at pointer down. */
   originX: number;
-  /** Selection at pointer down (`null` while drawing a new one). */
   start: PixelExtent | null;
 }
 
-/** Width of the invisible resize hit areas on each selection edge. */
 const HANDLE_SIZE = 8;
-/** The selection is widened by this many px on each side before inverting. */
+
 const SAFE_PIXEL = 2;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
-/** Selected time range for a pixel extent; `null` when it has no width. */
-function extentToSelection(
-  extent: PixelExtent | null,
-  xScale: XScale
-): ChartBrushSelection | null {
+function extentToSelection(extent: PixelExtent | null, xScale: XScale) {
   if (!extent || extent.x1 <= extent.x0) {
     return null;
   }
+
   return {
     end: xScale.invert(extent.x1 + SAFE_PIXEL),
     start: xScale.invert(extent.x0 - SAFE_PIXEL),
   };
 }
 
-/** Pixel extent of a selection, clamped to the plot; `null` when empty. */
 function selectionToExtent(
   selection: ChartBrushSelection | null | undefined,
   xScale: XScale,
   innerWidth: number
-): PixelExtent | null {
+) {
   if (!selection) {
     return null;
   }
+
   const x0 = Math.max(0, xScale(selection.start) ?? 0);
   const x1 = Math.min(innerWidth, xScale(selection.end) ?? innerWidth);
+
   return x1 > x0 ? { x0, x1 } : null;
 }
 
-/** Selection after the pointer moved `dx` px since pointer down. */
 function dragExtent(
   { mode, originX, start }: BrushDrag,
   dx: number,
   width: number
-): PixelExtent | null {
+) {
   if (mode === "select" || !start) {
     const end = clamp(originX + dx, 0, width);
+
     return { x0: Math.min(originX, end), x1: Math.max(originX, end) };
   }
+
   if (mode === "move") {
     const offset = clamp(dx, -start.x0, width - start.x1);
+
     return { x0: start.x0 + offset, x1: start.x1 + offset };
   }
+
   const edge = clamp((mode === "left" ? start.x0 : start.x1) + dx, 0, width);
   const other = mode === "left" ? start.x1 : start.x0;
+
   return { x0: Math.min(edge, other), x1: Math.max(edge, other) };
 }
 
@@ -120,12 +120,6 @@ interface BrushInteractionProps {
   width: number;
 }
 
-/**
- * Pointer handling for the brush track: drag the empty track to draw a
- * selection, drag the selection to move it, drag its edges to resize it, and
- * click the track to clear it. Reports every change in plot pixels; the
- * visible chrome comes from the overlays.
- */
 function BrushInteraction({
   height,
   initialExtent,
@@ -137,54 +131,49 @@ function BrushInteraction({
   const extentRef = useRef(initialExtent);
   const dragRef = useRef<BrushDrag | null>(null);
 
-  const update = useCallback(
-    (next: PixelExtent | null) => {
-      extentRef.current = next;
-      setExtent(next);
-      onChange(next);
-    },
-    [onChange]
-  );
+  const update = (next: PixelExtent | null) => {
+    extentRef.current = next;
+    setExtent(next);
+    onChange(next);
+  };
 
   const startDrag =
     (mode: BrushDragMode) => (event: React.PointerEvent<SVGRectElement>) => {
       if (event.button !== 0) {
         return;
       }
+
       const target = event.currentTarget;
       target.setPointerCapture(event.pointerId);
       const isSelect = mode === "select";
       dragRef.current = {
         mode,
         originClientX: event.clientX,
-        // Only the track rect spans the plot, so only it maps to plot px.
         originX: isSelect
           ? event.clientX - target.getBoundingClientRect().left
           : 0,
         start: isSelect ? null : extentRef.current,
       };
+
       if (isSelect) {
         update(null);
       }
     };
 
-  const handlePointerMove = useCallback(
-    (event: React.PointerEvent<SVGGElement>) => {
-      const drag = dragRef.current;
-      if (drag) {
-        update(dragExtent(drag, event.clientX - drag.originClientX, width));
-      }
-    },
-    [update, width]
-  );
+  const handlePointerMove = (event: React.PointerEvent<SVGGElement>) => {
+    const { current: drag } = dragRef;
 
-  const endDrag = useCallback(() => {
+    if (drag) {
+      update(dragExtent(drag, event.clientX - drag.originClientX, width));
+    }
+  };
+
+  const endDrag = () => {
     if (dragRef.current) {
       dragRef.current = null;
-      // Commit: a click on the track without a drag clears the selection.
       onChange(extentRef.current);
     }
-  }, [onChange]);
+  };
 
   return (
     <g
@@ -196,7 +185,7 @@ function BrushInteraction({
         fill="transparent"
         height={height}
         onPointerDown={startDrag("select")}
-        style={{ cursor: "crosshair" }}
+        className="cursor-crosshair"
         width={width}
       />
       {extent ? (
@@ -208,7 +197,7 @@ function BrushInteraction({
             width={extent.x1 - extent.x0}
             x={extent.x0}
             {...selectedBoxStyle}
-            style={{ cursor: "move", ...selectedBoxStyle.style }}
+            className={cn("cursor-move", selectedBoxStyle.className)}
           />
           {(["right", "left"] as const).map((edge) => (
             <rect
@@ -216,7 +205,7 @@ function BrushInteraction({
               height={height}
               key={edge}
               onPointerDown={startDrag(edge)}
-              style={{ cursor: "ew-resize" }}
+              className="cursor-ew-resize"
               width={HANDLE_SIZE}
               x={(edge === "left" ? extent.x0 : extent.x1) - HANDLE_SIZE / 2}
               y={-HANDLE_SIZE / 2}
@@ -238,91 +227,97 @@ interface ChartBrushInnerProps extends ChartBrushTrackOverlayStyle {
   xScale: XScale;
 }
 
-const ChartBrushInner = memo(function ChartBrushInner({
-  selectedBoxStyle,
-  initialSelection,
-  xScale,
-  innerWidth,
-  innerHeight,
-  onSelectionChange,
-  blurPx,
-  fadeOuterEdges,
-  selectionPattern,
-}: ChartBrushInnerProps) {
-  const initialExtent = useMemo(
-    () => selectionToExtent(initialSelection, xScale, innerWidth),
-    [initialSelection, xScale, innerWidth]
-  );
-  const fullExtent = { x0: 0, x1: innerWidth };
-
-  const [pixelExtent, setPixelExtent] = useState(initialExtent ?? fullExtent);
-
-  // Reset the extent when the initial selection / width change — adjusted
-  // during render ("store previous props in state"), not setState in an effect.
-  const [extentSource, setExtentSource] = useState({
-    initialExtent,
+const ChartBrushInner = memo(
+  ({
+    selectedBoxStyle,
+    initialSelection,
+    xScale,
     innerWidth,
-  });
-  if (
-    extentSource.initialExtent !== initialExtent ||
-    extentSource.innerWidth !== innerWidth
-  ) {
-    setExtentSource({ initialExtent, innerWidth });
-    setPixelExtent(initialExtent ?? fullExtent);
-  }
+    innerHeight,
+    onSelectionChange,
+    blurPx,
+    fadeOuterEdges,
+    selectionPattern,
+  }: ChartBrushInnerProps) => {
+    const initialExtent = useMemo(
+      () => selectionToExtent(initialSelection, xScale, innerWidth),
+      [initialSelection, xScale, innerWidth]
+    );
 
-  const handleChange = useCallback(
-    (extent: PixelExtent | null) => {
-      const selection = extentToSelection(extent, xScale);
-      const pixels = selectionToExtent(selection, xScale, innerWidth);
-      if (pixels) {
-        setPixelExtent(pixels);
-      }
-      onSelectionChange?.(selection);
-    },
-    [innerWidth, onSelectionChange, xScale]
-  );
+    const fullExtent = { x0: 0, x1: innerWidth };
 
-  return (
-    <g className="chart-brush">
-      <ChartBrushTrackOverlay
-        blurPx={blurPx}
-        fadeOuterEdges={fadeOuterEdges}
-        innerHeight={innerHeight}
-        innerWidth={innerWidth}
-        selectionX0={pixelExtent.x0}
-        selectionX1={pixelExtent.x1}
-      />
-      <ChartBrushSelectionOverlay
-        innerHeight={innerHeight}
-        innerWidth={innerWidth}
-        pattern={selectionPattern}
-        selectionX0={pixelExtent.x0}
-        selectionX1={pixelExtent.x1}
-      />
-      <ChartBrushHandleOverlay
-        innerHeight={innerHeight}
-        innerWidth={innerWidth}
-        selectionX0={pixelExtent.x0}
-        selectionX1={pixelExtent.x1}
-      />
-      <BrushInteraction
-        height={innerHeight}
-        initialExtent={initialExtent}
-        key={`brush-${innerWidth}-${innerHeight}`}
-        onChange={handleChange}
-        selectedBoxStyle={
-          selectedBoxStyle ?? {
-            fillOpacity: 0,
-            stroke: chartCssVars.brushBorder,
-            strokeWidth: 1,
-          }
+    const [pixelExtent, setPixelExtent] = useState(initialExtent ?? fullExtent);
+
+    const [extentSource, setExtentSource] = useState({
+      initialExtent,
+      innerWidth,
+    });
+
+    if (
+      extentSource.initialExtent !== initialExtent ||
+      extentSource.innerWidth !== innerWidth
+    ) {
+      setExtentSource({ initialExtent, innerWidth });
+      setPixelExtent(initialExtent ?? fullExtent);
+    }
+
+    const handleChange = useCallback(
+      (extent: PixelExtent | null) => {
+        const selection = extentToSelection(extent, xScale);
+        const pixels = selectionToExtent(selection, xScale, innerWidth);
+
+        if (pixels) {
+          setPixelExtent(pixels);
         }
-        width={innerWidth}
-      />
-    </g>
-  );
-});
+
+        onSelectionChange?.(selection);
+      },
+      [innerWidth, onSelectionChange, xScale]
+    );
+
+    return (
+      <g data-slot="chart-brush">
+        <ChartBrushTrackOverlay
+          blurPx={blurPx}
+          fadeOuterEdges={fadeOuterEdges}
+          innerHeight={innerHeight}
+          innerWidth={innerWidth}
+          selectionX0={pixelExtent.x0}
+          selectionX1={pixelExtent.x1}
+        />
+        <ChartBrushSelectionOverlay
+          innerHeight={innerHeight}
+          innerWidth={innerWidth}
+          pattern={selectionPattern}
+          selectionX0={pixelExtent.x0}
+          selectionX1={pixelExtent.x1}
+        />
+        <ChartBrushHandleOverlay
+          innerHeight={innerHeight}
+          innerWidth={innerWidth}
+          selectionX0={pixelExtent.x0}
+          selectionX1={pixelExtent.x1}
+        />
+        <BrushInteraction
+          height={innerHeight}
+          initialExtent={initialExtent}
+          key={`brush-${innerWidth}-${innerHeight}`}
+          onChange={handleChange}
+          selectedBoxStyle={
+            selectedBoxStyle ?? {
+              fillOpacity: 0,
+              stroke: chartCssVars.brushBorder,
+              strokeWidth: 1,
+            }
+          }
+          width={innerWidth}
+        />
+      </g>
+    );
+  }
+);
+
+ChartBrushInner.displayName = "ChartBrushInner";
 
 export function ChartBrush({
   onSelectionChange,

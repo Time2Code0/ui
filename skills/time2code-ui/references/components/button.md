@@ -43,7 +43,7 @@ Variants are set via the `variant` prop:
 
 `unstyled` keeps only the base layout, for buttons that bring their own look.
 
-Sizes: `xs`, `sm`, `default`, `lg`, `xl`, and `icon-xs`, `icon-sm`, `icon`, `icon-lg`, `icon-xl` for icon-only buttons. `shape` sets the radius: `default`, `full` (pill) or `none`.
+Sizes: `xs`, `sm`, `default`, `lg`, `xl`, and `icon-xs`, `icon-sm`, `icon`, `icon-lg`, `icon-xl` for icon-only buttons. `radius` sets the radius: `default`, `full` (pill) or `none`.
 
 Icon-only button (always needs `aria-label`):
 
@@ -64,7 +64,7 @@ Button with icon and text (the button sizes and dims the icon, so don't add `siz
 
 ### Links stay links
 
-Never render a link through `Button` (`<Button render={<Link />}>`). Apply `buttonVariants()` to the link instead. It takes the same `variant`, `size` and `shape` options:
+Never render a link through `Button` (`<Button render={<Link />}>`). Apply `buttonVariants()` to the link instead. It takes the same `variant`, `size` and `radius` options:
 
 ```tsx
 import { buttonVariants } from "@/components/ui/button"

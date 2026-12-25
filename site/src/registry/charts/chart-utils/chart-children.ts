@@ -1,56 +1,107 @@
-import {
-  Children,
-  cloneElement,
-  createElement,
-  Fragment,
-  isValidElement,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import type { ComponentType, ReactElement, ReactNode } from "react";
 
-/**
- * Chart roots inspect their children before rendering them: series props
- * drive the y-domain and tooltip, and each child is drawn in a fixed layer
- * (defs, grid/axes, underlay, clipped series, overlay). Children are matched
- * by display name as well as by reference, because MDX and duplicate bundles
- * can hand the chart a different `Line` reference than the one it imports.
- */
+import { createElement, Fragment, isValidElement } from "react";
+
+import { isFunction, isObject } from "./type-guards";
+
+// WARNING: match children by display name too; MDX and duplicate bundles can pass a different `Line` reference than the imported one.
+
+interface NamedComponent {
+  displayName?: string;
+  name?: string;
+  [marker: `__${string}`]: boolean | undefined;
+}
+
+function isNamedComponent(
+  type: ReactElement["type"]
+): type is ReactElement["type"] & NamedComponent {
+  return isFunction(type) || isObject(type);
+}
+
+/** Display name of a component type (`""` for host elements and fragments). */
+export function getComponentName(type: ReactElement["type"]) {
+  return isNamedComponent(type) ? (type.displayName ?? type.name ?? "") : "";
+}
 
 /** Display name of an element's component (`""` for host elements and fragments). */
-export function getChartChildName(child: ReactElement): string {
-  const type = child.type as { displayName?: string; name?: string } | null;
-  if (typeof type === "function" || (typeof type === "object" && type)) {
-    return type.displayName || type.name || "";
+export function getChartChildName(child: ReactElement) {
+  return getComponentName(child.type);
+}
+
+/** Whether a component carries a marker such as `Component.__isPostOverlay = true`. */
+export function hasComponentMarker(
+  type: ReactElement["type"],
+  marker: `__${string}`
+) {
+  return isNamedComponent(type) && type[marker] === true;
+}
+
+function isChildIterable(children: ReactNode): children is Iterable<ReactNode> {
+  return isObject(children) && Symbol.iterator in children;
+}
+
+/** Children as one flat list. Fragments stay as they are. */
+export function toChildList(children: ReactNode): ReactNode[] {
+  if (!isChildIterable(children)) {
+    return [children];
   }
-  return "";
+
+  const list: ReactNode[] = [];
+
+  for (const child of children) {
+    list.push(...toChildList(child));
+  }
+
+  return list;
+}
+
+/** Gives an unkeyed child a key from its position, for lists built from children. */
+export function withIndexKey<P extends object>(
+  child: ReactElement<P>,
+  index: number
+) {
+  return child.key === null
+    ? createElement<P>(child.type, {
+        ...child.props,
+        key: `chart-child-${index}`,
+      })
+    : child;
+}
+
+/** The prop that every chart child can have, whatever its component is. */
+export interface ChartChildProps {
+  children?: ReactNode;
 }
 
 /** Marker on wrapper components whose single child should inherit clip classification. */
 export const CHART_CLIP_PASSTHROUGH = "__chartClipPassthrough" as const;
 
-export function isChartClipPassthrough(type: unknown): boolean {
-  return (
-    typeof type === "function" &&
-    (type as { [CHART_CLIP_PASSTHROUGH]?: boolean })[CHART_CLIP_PASSTHROUGH] ===
-      true
-  );
+export function isChartClipPassthrough(type: ReactElement["type"]) {
+  return isFunction(type) && hasComponentMarker(type, CHART_CLIP_PASSTHROUGH);
 }
 
 const REACT_LAZY_TYPE = Symbol.for("react.lazy");
 
 interface LazyComponentType {
-  _init: (payload: unknown) => unknown;
-  _payload: unknown;
+  _init: (payload: LazyComponentType["_payload"]) => ReactElement["type"];
+  _payload: object;
   $$typeof: symbol;
 }
 
 function isLazyComponentType(type: unknown): type is LazyComponentType {
   return (
-    typeof type === "object" &&
-    type !== null &&
-    (type as { $$typeof?: unknown }).$$typeof === REACT_LAZY_TYPE &&
-    typeof (type as { _init?: unknown })._init === "function"
+    isObject(type) &&
+    "$$typeof" in type &&
+    type.$$typeof === REACT_LAZY_TYPE &&
+    "_init" in type &&
+    isFunction(type._init)
   );
+}
+
+function isComponentType(
+  type: ReactElement["type"]
+): type is ComponentType<object> {
+  return isFunction(type) || isObject(type);
 }
 
 /**
@@ -62,32 +113,31 @@ function isLazyComponentType(type: unknown): type is LazyComponentType {
  * axes and grids are classified as series and end up inside the reveal clip,
  * which cuts off marker count badges above the plot.
  */
-export function resolveLazyChartChild(child: ReactElement): ReactElement {
+export function resolveLazyChartChild<P>(child: ReactElement<P>) {
   const type: unknown = child.type;
+
   if (!isLazyComponentType(type)) {
     return child;
   }
-  let resolved: unknown;
+
+  let resolved: ReactElement["type"];
+
   try {
     resolved = type._init(type._payload);
   } catch {
-    // Module still loading (lazy init throws a thenable) — keep the lazy element.
     return child;
   }
-  if (
-    typeof resolved !== "function" &&
-    !(typeof resolved === "object" && resolved !== null)
-  ) {
+
+  if (!isComponentType(resolved)) {
     return child;
   }
-  // Only forward a real key: `createElement` stringifies any non-undefined
-  // key, so `key: null` would become the literal key "null" on every
-  // unkeyed child (duplicate-key warnings, and it defeats the index fallback
-  // in `partitionChartChildren`).
-  return createElement(resolved as Parameters<typeof createElement>[0], {
-    ...(child.props as object),
-    ...(child.key == null ? {} : { key: child.key }),
+
+  const element = createElement(resolved, {
+    ...child.props,
+    key: child.key ?? undefined,
   });
+
+  return isValidElement<P>(element) ? element : child;
 }
 
 /**
@@ -96,58 +146,72 @@ export function resolveLazyChartChild(child: ReactElement): ReactElement {
  * Use the result to classify a child only — render the lazy-resolved child
  * instead, or a wrapper that hides its child (Studio layer toggles) is bypassed.
  */
-export function resolveChartChildElement(child: ReactElement): ReactElement {
+export function resolveChartChildElement<P>(
+  child: ReactElement<P>
+): ReactElement<P> {
   const element = resolveLazyChartChild(child);
-  if (isChartClipPassthrough(element.type)) {
-    const inner = (element.props as { children?: unknown }).children;
-    if (isValidElement(inner)) {
-      return resolveChartChildElement(inner);
-    }
+  const { props } = element;
+
+  if (
+    isChartClipPassthrough(element.type) &&
+    isObject(props) &&
+    "children" in props &&
+    isValidElement<P>(props.children)
+  ) {
+    return resolveChartChildElement(props.children);
   }
+
   return element;
 }
 
-/** Walk chart children, flattening React fragments (studio often groups layers in `<>...</>`). */
-export function forEachChartChild(
+/**
+ * Walk chart children, flattening React fragments (studio often groups layers
+ * in `<>...</>`). `P` lists the props that `visitChild` reads. Keep them
+ * optional, since any element can be a chart child.
+ */
+export function forEachChartChild<P extends object = ChartChildProps>(
   children: ReactNode,
-  callback: (child: ReactElement, index: number) => void
+  visitChild: (child: ReactElement<P & ChartChildProps>, index: number) => void
 ) {
   let index = 0;
+
   const visit = (nodes: ReactNode) => {
-    Children.forEach(nodes, (child) => {
-      if (!isValidElement(child)) {
-        return;
+    for (const child of toChildList(nodes)) {
+      if (!isValidElement<P & ChartChildProps>(child)) {
+        continue;
       }
+
       if (child.type === Fragment) {
-        visit((child.props as { children?: ReactNode }).children);
-        return;
+        visit(child.props.children);
+
+        continue;
       }
-      callback(resolveLazyChartChild(child), index);
+
+      visitChild(resolveLazyChartChild(child), index);
       index += 1;
-    });
+    }
   };
+
   visit(children);
 }
 
 /**
  * Depth-first walk over chart children and everything nested inside them
  * (fragments, wrappers). Return `true` from `visit` to skip that element's
- * own children.
+ * own children. `P` lists the props that `visit` reads, as in
+ * {@link forEachChartChild}.
  */
-export function walkChartChildren(
+export function walkChartChildren<P extends object = ChartChildProps>(
   children: ReactNode,
-  visit: (child: ReactElement) => boolean | undefined
+  visit: (child: ReactElement<P & ChartChildProps>) => boolean
 ) {
-  Children.forEach(children, (child) => {
-    if (!isValidElement(child) || visit(child)) {
-      return;
+  for (const child of toChildList(children)) {
+    if (!isValidElement<P & ChartChildProps>(child) || visit(child)) {
+      continue;
     }
-    const nested = (child.props as { children?: ReactNode } | undefined)
-      ?.children;
-    if (nested) {
-      walkChartChildren(nested, visit);
-    }
-  });
+
+    walkChartChildren(child.props.children, visit);
+  }
 }
 
 const VISX_PATTERN_COMPONENT_NAMES = new Set([
@@ -160,21 +224,21 @@ const VISX_PATTERN_COMPONENT_NAMES = new Set([
 ]);
 
 /** @visx/pattern default exports use short names (e.g. `Lines`); also match *Pattern* displayNames. */
-export function isPatternDefComponent(child: ReactElement): boolean {
+export function isPatternDefComponent(child: ReactElement) {
   const name = getChartChildName(child);
+
   return name.includes("Pattern") || VISX_PATTERN_COMPONENT_NAMES.has(name);
 }
 
-export function isGradientDefComponent(child: ReactElement): boolean {
+export function isGradientDefComponent(child: ReactElement) {
   return getChartChildName(child).includes("Gradient");
 }
 
 /** Gradient or pattern definition — hoisted into the chart's `<defs>` by radial charts. */
-export function isChartDefComponent(child: ReactElement): boolean {
+export function isChartDefComponent(child: ReactElement) {
   return isGradientDefComponent(child) || isPatternDefComponent(child);
 }
 
-/** Grid and axes stay visible during series clip reveal (e.g. loading → ready). */
 const CLIP_EXCLUDED_COMPONENT_NAMES = new Set([
   "Background",
   "Grid",
@@ -186,7 +250,6 @@ const CLIP_EXCLUDED_COMPONENT_NAMES = new Set([
   "LiveYAxis",
 ]);
 
-/** Renders above grid/axes but below series; excluded from grow-clip reveal. */
 const UNDERLAY_COMPONENT_NAMES = new Set([
   "ReferenceArea",
   "BarColumnTrack",
@@ -194,21 +257,16 @@ const UNDERLAY_COMPONENT_NAMES = new Set([
   "Deadline",
 ]);
 
-/** Markers render after the interaction overlay so they stay clickable. */
 const POST_OVERLAY_COMPONENT_NAMES = new Set([
   "ChartMarkers",
   "MarkerGroup",
   "ChartBrush",
 ]);
 
-function isPostOverlayComponent(child: ReactElement): boolean {
-  const type = child.type as {
-    __isChartMarkers?: boolean;
-    __isPostOverlay?: boolean;
-  };
+function isPostOverlayComponent(child: ReactElement) {
   return (
-    type.__isChartMarkers === true ||
-    type.__isPostOverlay === true ||
+    hasComponentMarker(child.type, "__isChartMarkers") ||
+    hasComponentMarker(child.type, "__isPostOverlay") ||
     POST_OVERLAY_COMPONENT_NAMES.has(getChartChildName(child))
   );
 }
@@ -232,7 +290,7 @@ export interface ChartChildLayers {
  * child they wrap (but still rendered, so they can hide it). Unkeyed children
  * get an index key so the layer arrays render without key warnings.
  */
-export function partitionChartChildren(children: ReactNode): ChartChildLayers {
+export function partitionChartChildren(children: ReactNode) {
   const layers: ChartChildLayers = {
     clipExcluded: [],
     defs: [],
@@ -242,10 +300,8 @@ export function partitionChartChildren(children: ReactNode): ChartChildLayers {
   };
 
   forEachChartChild(children, (child, index) => {
-    const keyed =
-      child.key == null
-        ? cloneElement(child, { key: `chart-child-${index}` })
-        : child;
+    const keyed = withIndexKey(child, index);
+
     const resolved = resolveChartChildElement(child);
     const name = getChartChildName(resolved);
 

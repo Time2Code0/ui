@@ -27,14 +27,18 @@ export function Particle() {
     <div className="w-full space-y-3">
       <div className="flex flex-wrap gap-2">
         <Button
-          onClick={() => setStatus("loading")}
+          onClick={() => {
+            setStatus("loading");
+          }}
           size="sm"
           variant={status === "loading" ? "default" : "outline"}
         >
           Loading
         </Button>
         <Button
-          onClick={() => setStatus("ready")}
+          onClick={() => {
+            setStatus("ready");
+          }}
           size="sm"
           variant={status === "ready" ? "default" : "outline"}
         >

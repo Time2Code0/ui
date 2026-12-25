@@ -12,7 +12,7 @@ export function PopoverTrigger({
   className,
   children,
   ...props
-}: PopoverPrimitive.Trigger.Props): React.ReactElement {
+}: PopoverPrimitive.Trigger.Props) {
   return (
     <PopoverPrimitive.Trigger
       className={className}
@@ -43,7 +43,7 @@ export function PopoverPopup({
   alignOffset?: PopoverPrimitive.Positioner.Props["alignOffset"];
   tooltipStyle?: boolean;
   anchor?: PopoverPrimitive.Positioner.Props["anchor"];
-}): React.ReactElement {
+}) {
   return (
     <PopoverPrimitive.Portal {...portalProps}>
       <PopoverPrimitive.Positioner
@@ -67,7 +67,7 @@ export function PopoverPopup({
             "data-[side=inline-end]:data-ending-style:-translate-x-2 data-[side=inline-end]:data-starting-style:-translate-x-2",
             "data-starting-style:scale-95 data-starting-style:opacity-0",
             "data-ending-style:scale-95 data-ending-style:opacity-0",
-            tooltipStyle && "w-fit text-balance rounded-md text-xs",
+            tooltipStyle && "w-fit rounded-md text-xs text-balance",
             className
           )}
           data-slot="popover-popup"
@@ -76,9 +76,9 @@ export function PopoverPopup({
           <PopoverPrimitive.Viewport
             className={cn(
               "relative size-full max-h-(--available-height) overflow-clip px-(--viewport-inline-padding) py-2.5 [--viewport-inline-padding:--spacing(2.5)] has-data-[slot=calendar]:p-2 data-instant:transition-none",
-              "**:data-current:data-ending-style:opacity-0 **:data-current:data-starting-style:opacity-0 **:data-previous:data-ending-style:opacity-0 **:data-previous:data-starting-style:opacity-0",
+              "**:data-current:data-ending-style:opacity-0 **:data-previous:data-ending-style:opacity-0 **:data-current:data-starting-style:opacity-0 **:data-previous:data-starting-style:opacity-0",
               "**:data-current:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)]",
-              "**:data-current:opacity-100 **:data-previous:opacity-100 **:data-current:transition-opacity **:data-previous:transition-opacity",
+              "**:data-current:opacity-100 **:data-current:transition-opacity **:data-previous:opacity-100 **:data-previous:transition-opacity",
               tooltipStyle
                 ? "py-1 [--viewport-inline-padding:--spacing(2)]"
                 : "not-data-transitioning:overflow-y-auto"
@@ -93,19 +93,24 @@ export function PopoverPopup({
   );
 }
 
-export function PopoverClose({
-  ...props
-}: PopoverPrimitive.Close.Props): React.ReactElement {
+export function PopoverClose({ ...props }: PopoverPrimitive.Close.Props) {
   return <PopoverPrimitive.Close data-slot="popover-close" {...props} />;
 }
 
 export function PopoverTitle({
   className,
+  size = "default",
   ...props
-}: PopoverPrimitive.Title.Props): React.ReactElement {
+}: PopoverPrimitive.Title.Props & {
+  size?: "default" | "sm";
+}) {
   return (
     <PopoverPrimitive.Title
-      className={cn("font-semibold text-lg leading-none", className)}
+      className={cn(
+        "leading-none font-semibold",
+        size === "sm" ? "text-base" : "text-lg",
+        className
+      )}
       data-slot="popover-title"
       {...props}
     />
@@ -115,10 +120,10 @@ export function PopoverTitle({
 export function PopoverDescription({
   className,
   ...props
-}: PopoverPrimitive.Description.Props): React.ReactElement {
+}: PopoverPrimitive.Description.Props) {
   return (
     <PopoverPrimitive.Description
-      className={cn("text-foreground-muted text-sm", className)}
+      className={cn("text-sm text-foreground-muted", className)}
       data-slot="popover-description"
       {...props}
     />

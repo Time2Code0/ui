@@ -441,19 +441,19 @@ export function Particle() {
     <Combobox defaultValue={countries[0]} items={countries}>
       <ComboboxTrigger
         render={
-          <Button
-            className="w-full justify-between font-normal"
-            variant="outline"
-          >
-            <ComboboxValue />
-            <Icon className="-me-1!" icon={ChevronsUpDownIcon} />
+          <Button className="w-full justify-between" variant="outline">
+            <span className="font-normal">
+              <ComboboxValue />
+            </span>
+            <span className="-me-0.5 inline-flex">
+              <Icon icon={ChevronsUpDownIcon} />
+            </span>
           </Button>
         }
       />
       <ComboboxPopup aria-label="Select country">
         <div className="border-b p-2">
           <ComboboxInput
-            className="rounded-md before:rounded-[calc(var(--radius-md)-1px)]"
             placeholder="e.g. United Kingdom"
             showTrigger={false}
             startAddon={<Icon icon={SearchIcon} />}

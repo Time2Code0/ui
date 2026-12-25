@@ -18,8 +18,8 @@ export function Particle() {
       <AccordionItem value="item-2">
         <AccordionTrigger>How do I get started?</AccordionTrigger>
         <AccordionPanel>
-          Head to the "Quick start" guide in the docs. If you've used unstyled
-          libraries before, you'll feel at home.
+          Head to the “Quick start” guide in the docs. If you’ve used unstyled
+          libraries before, you’ll feel at home.
         </AccordionPanel>
       </AccordionItem>
       <AccordionItem value="item-3">

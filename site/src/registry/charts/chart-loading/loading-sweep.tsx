@@ -20,23 +20,13 @@ import {
   LOADING_LABEL_EXIT_S,
 } from "../chart-core/chart-phase";
 import { areaPath, linePath } from "../chart-core/line-path";
+import { isNumber } from "../chart-utils/type-guards";
 
-/**
- * Shared "sweep" loading visuals. A soft diagonal shimmer band travels across a
- * self-contained skeleton silhouette on a loop, painted via an SVG mask. The
- * silhouette re-randomizes between passes (held steady during a pass, re-rolled
- * once the band clears the right edge) so it reads as live and still loading,
- * without warping mid-sweep. Used as the `loadingStyle="sweep"` alternative to
- * the traveling pulse on `<Line>` and `<Area>`, and as the skeleton for
- * `<BarChart status="loading">`.
- */
-
-/** One shimmer sweep, in seconds. */
 const DEFAULT_SWEEP_DURATION_S = 2;
-/** Sweep travel in objectBoundingBox space: off the left edge to off the right. */
+
 const SWEEP_START_X = -1;
 const SWEEP_END_X = 2;
-/** Diagonal tilt of the shimmer band, in degrees. */
+
 const SWEEP_ANGLE_DEG = 25;
 const HEIGHT_MIN_PCT = 20;
 const HEIGHT_MAX_PCT = 80;
@@ -47,18 +37,14 @@ const DEFAULT_BAR_FILL_OPACITY = 0.45;
 const LINE_STROKE_OPACITY = 0.55;
 const AREA_FILL_TOP_OPACITY = 0.18;
 const AREA_FILL_BOTTOM_OPACITY = 0.02;
-/** Bar width as a fraction of its band (the rest is the inter-bar gap). */
+
 const DEFAULT_BAR_FRACTION = 0.7;
 
-// ─── Pure, SSR-safe helpers ──────────────────────────────────────────────
-// Heights come from a deterministic hash of (index, seed), never
-// `Math.random()`, so the first server render and first client render agree
-// (no Next.js hydration mismatch). Re-randomizing only bumps the numeric seed
-// on the client, after a sweep completes.
+// WARNING: derive heights from the seed, never `Math.random()`, or server and client markup differ.
 
-/** Cheap deterministic hash to a fractional part in [0, 1). */
-function hashFract(n: number): number {
+function hashFract(n: number) {
   const x = Math.sin(n) * 43_758.5453;
+
   return x - Math.floor(x);
 }
 
@@ -68,22 +54,21 @@ export function getSkeletonHeights(
   seed = 0,
   min = HEIGHT_MIN_PCT,
   max = HEIGHT_MAX_PCT
-): number[] {
+) {
   const range = max - min;
+
   return Array.from(
     { length: count },
     (_, i) => min + Math.floor(hashFract((i + 1) * 12.9898 + seed) * range)
   );
 }
 
-/** Deterministic up/down (±1) per bar for the "center" baseline. */
-function getSkeletonSigns(count: number, seed = 0): number[] {
+function getSkeletonSigns(count: number, seed = 0) {
   return Array.from({ length: count }, (_, i) =>
     hashFract((i + 1) * 78.233 + seed) < 0.5 ? -1 : 1
   );
 }
 
-/** Bell-curve opacity stops (sin squared) for the shimmer band's soft edges. */
 function generateEasedGradientStops(
   steps = 17,
   minOpacity = 0.05,
@@ -93,14 +78,13 @@ function generateEasedGradientStops(
     const t = i / (steps - 1);
     const eased = Math.sin(t * Math.PI) ** 2;
     const opacity = minOpacity + eased * (maxOpacity - minOpacity);
+
     return {
       offset: `${(t * 100).toFixed(0)}%`,
       opacity: Number(opacity.toFixed(3)),
     };
   });
 }
-
-// ─── Shared mask defs (`${chartId}-mask` is the mask id) ─────────────────────
 
 function LoadingSweepMask({
   chartId,
@@ -120,12 +104,12 @@ function LoadingSweepMask({
 
   const handleUpdate = useCallback(
     (latest: { x?: number }) => {
-      const xValue = typeof latest.x === "number" ? latest.x : SWEEP_START_X;
-      // Re-roll once the band has cleared the visible area (crossed past 1),
-      // so the silhouette never changes shape under the user's eye.
+      const xValue = isNumber(latest.x) ? latest.x : SWEEP_START_X;
+
       if (xValue >= 1 && lastXRef.current < 1) {
         onSweepComplete();
       }
+
       lastXRef.current = xValue;
     },
     [onSweepComplete]
@@ -138,7 +122,7 @@ function LoadingSweepMask({
           <stop
             key={offset}
             offset={offset}
-            stopColor="white"
+            stopColor="var(--color-white)"
             stopOpacity={opacity}
           />
         ))}
@@ -175,8 +159,6 @@ function LoadingSweepMask({
     </>
   );
 }
-
-// ─── Line / Area loading sweep (its own re-randomizing silhouette) ───────────
 
 export interface LineLoadingSweepProps {
   /** Curve factory from the host `<Line>` / `<Area>`, so the silhouette matches
@@ -216,26 +198,24 @@ export function LineLoadingSweep({
   const { innerWidth, innerHeight } = useChartStable();
   const reduceMotion = useReducedMotion();
   const reactId = useId();
-  const chartId = `line-sweep-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const chartId = `line-sweep-${reactId.replaceAll(/[^a-zA-Z0-9_-]/gu, "")}`;
   const isLoop = mode === "loop";
 
   const [tick, setTick] = useState(0);
-  // Re-randomize only while looping; hold the silhouette steady through a
-  // transition so it fades out (or in) as one piece.
+
   const onSweepComplete = useCallback(() => {
     if (isLoop) {
       setTick((prev) => prev + 1);
     }
   }, [isLoop]);
+
   const heights = useMemo(
     () => getSkeletonHeights(pointCount, tick),
     [pointCount, tick]
   );
 
-  // With reduced motion there is no fade to await, so signal the handoff
-  // immediately or the phase machine would stall mid-transition.
   useEffect(() => {
-    if (reduceMotion && !isLoop) {
+    if (reduceMotion === true && !isLoop) {
       onTransitionComplete?.();
     }
   }, [reduceMotion, isLoop, onTransitionComplete]);
@@ -247,6 +227,7 @@ export function LineLoadingSweep({
   const xScale = scaleLinear()
     .domain([0, heights.length - 1])
     .range([0, innerWidth]);
+
   const yScale = scaleLinear().domain([0, 100]).range([innerHeight, 0]);
   const points = heights.map((value, index) => ({ index, value }));
   const getX = (d: { index: number }) => xScale(d.index);
@@ -286,7 +267,7 @@ export function LineLoadingSweep({
     </linearGradient>
   ) : null;
 
-  if (reduceMotion) {
+  if (reduceMotion === true) {
     return (
       <>
         {areaGradient ? <defs>{areaGradient}</defs> : null}
@@ -296,6 +277,7 @@ export function LineLoadingSweep({
   }
 
   const maskUrl = `url(#${chartId}-mask)`;
+
   const defs = (
     <defs>
       {areaGradient}
@@ -318,8 +300,6 @@ export function LineLoadingSweep({
     );
   }
 
-  // Transition: fade the swept silhouette out (exit) or in (enter), then hand
-  // off to the chart so it can reveal the real series.
   return (
     <>
       {defs}
@@ -340,8 +320,6 @@ export function LineLoadingSweep({
 }
 
 LineLoadingSweep.displayName = "LineLoadingSweep";
-
-// ─── Bar loading skeleton (seeded bars under the sweep, inner coords) ─────────
 
 function SkeletonBars({
   heights,
@@ -377,6 +355,7 @@ function SkeletonBars({
         const barH = Math.max(1, halfBarH * (value / 100));
         const x = i * bandWidth + xOffset;
         const y = sign === 1 ? baselineY - barH : baselineY;
+
         return (
           <rect
             fill={fill}
@@ -428,13 +407,18 @@ export function BarLoadingSkeleton({
 }: BarLoadingSkeletonProps) {
   const reduceMotion = useReducedMotion();
   const reactId = useId();
-  const chartId = `bar-sweep-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const chartId = `bar-sweep-${reactId.replaceAll(/[^a-zA-Z0-9_-]/gu, "")}`;
   const [tick, setTick] = useState(0);
-  const onSweepComplete = useCallback(() => setTick((prev) => prev + 1), []);
+
+  const onSweepComplete = useCallback(() => {
+    setTick((prev) => prev + 1);
+  }, []);
+
   const heights = useMemo(
     () => getSkeletonHeights(barCount, tick),
     [barCount, tick]
   );
+
   const signs = useMemo(
     () => getSkeletonSigns(barCount, tick),
     [barCount, tick]
@@ -457,7 +441,7 @@ export function BarLoadingSkeleton({
     />
   );
 
-  if (reduceMotion) {
+  if (reduceMotion === true) {
     return bars;
   }
 

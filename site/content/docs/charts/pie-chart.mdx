@@ -3,7 +3,10 @@ title: Pie Chart
 description: A composable pie and donut chart with animated slices, hover interactions, patterns, gradients, and an interactive legend
 ---
 
-<ComponentPreview name="p-pie-chart-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-pie-chart-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -40,19 +43,31 @@ export function SalesChart() {
 
 The root component that provides context to all children.
 
-<auto-type-table cwd path="src/registry/charts/pie-chart/pie-chart.tsx" name="PieChartProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/pie-chart/pie-chart.tsx"
+  name="PieChartProps"
+/>
 
 ### PieSlice
 
 Renders an individual slice with animated arc and hover effects.
 
-<auto-type-table cwd path="src/registry/charts/pie-chart/pie-slice.tsx" name="PieSliceProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/pie-chart/pie-slice.tsx"
+  name="PieSliceProps"
+/>
 
 ### PieCenter
 
 Displays content in the center of a donut chart. Only renders when `innerRadius > 0`.
 
-<auto-type-table cwd path="src/registry/charts/pie-chart/pie-center.tsx" name="PieCenterProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/pie-chart/pie-center.tsx"
+  name="PieCenterProps"
+/>
 
 ### Legend
 

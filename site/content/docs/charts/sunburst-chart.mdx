@@ -3,7 +3,10 @@ title: Sunburst Chart
 description: A composable hierarchical sunburst chart with drill-down zoom, animated segments, breadcrumb navigation, and legend sync
 ---
 
-<ComponentPreview name="p-sunburst-chart-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-sunburst-chart-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -124,25 +127,41 @@ function DrillBreadcrumb() {
 
 The root component that computes the layout and provides context to children.
 
-<auto-type-table cwd path="src/registry/charts/sunburst-chart/sunburst-chart.tsx" name="SunburstChartProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sunburst-chart/sunburst-chart.tsx"
+  name="SunburstChartProps"
+/>
 
 ### SunburstSegment
 
 Renders one arc with enter animation, drill-down click handling, and hover grow along the ancestor path.
 
-<auto-type-table cwd path="src/registry/charts/sunburst-chart/sunburst-segment.tsx" name="SunburstSegmentProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sunburst-chart/sunburst-segment.tsx"
+  name="SunburstSegmentProps"
+/>
 
 ### SunburstCenter
 
 Navigation hub rendered after drill-down. Click to zoom out to the parent focus.
 
-<auto-type-table cwd path="src/registry/charts/sunburst-chart/sunburst-center.tsx" name="SunburstCenterProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sunburst-chart/sunburst-center.tsx"
+  name="SunburstCenterProps"
+/>
 
 ### SunburstBreadcrumb
 
 Chrome slot above the chart for drill-down navigation. Pass your breadcrumb UI as `children`. Use `useSunburstBreadcrumbItems()` inside children to read the trail and `zoomTo`.
 
-<auto-type-table cwd path="src/registry/charts/sunburst-chart/sunburst-breadcrumb.tsx" name="SunburstBreadcrumbProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sunburst-chart/sunburst-breadcrumb.tsx"
+  name="SunburstBreadcrumbProps"
+/>
 
 ### useSunburstBreadcrumbItems
 
@@ -157,13 +176,21 @@ const { items, zoomTo } = useSunburstBreadcrumbItems()
 
 Segment name labels positioned at arc centroids. Each label fades in after its segment finishes the enter animation.
 
-<auto-type-table cwd path="src/registry/charts/sunburst-chart/sunburst-labels.tsx" name="SunburstLabelsProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sunburst-chart/sunburst-labels.tsx"
+  name="SunburstLabelsProps"
+/>
 
 ### SunburstHint
 
 Contextual hint text below the chart (hover trail or zoom instructions). Rendered outside the SVG.
 
-<auto-type-table cwd path="src/registry/charts/sunburst-chart/sunburst-hint.tsx" name="SunburstHintProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sunburst-chart/sunburst-hint.tsx"
+  name="SunburstHintProps"
+/>
 
 Custom hint example:
 

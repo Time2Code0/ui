@@ -22,19 +22,22 @@ export function Noise({
 }: Props) {
   const filterId = useId();
 
+  const noiseStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--noise-opacity": opacity,
+    ...style,
+  };
+
   return (
     <svg
       className={cn(
-        "pointer-events-none absolute inset-0 rounded-[inherit]",
+        "pointer-events-none absolute inset-0 rounded-inherit opacity-(--noise-opacity)",
+        blendMode === "overlay" ? "mix-blend-overlay" : "mix-blend-soft-light",
         invert && "invert",
         className
       )}
       height="100%"
-      style={{
-        mixBlendMode: blendMode,
-        opacity,
-        ...style,
-      }}
+      style={noiseStyle}
       width="100%"
       xmlns="http://www.w3.org/2000/svg"
       {...props}

@@ -17,13 +17,13 @@ export function Particle() {
       <PreviewCardPopup>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
-            <h4 className="font-medium text-sm">ui.time2code.dev</h4>
-            <p className="text-foreground-muted text-sm">
+            <h4 className="text-sm font-medium">ui.time2code.dev</h4>
+            <p className="text-sm text-pretty text-foreground-muted">
               Beautifully designed components that you can copy and paste into
               your apps.
             </p>
           </div>
-          <div className="flex items-center gap-4 text-foreground-muted text-xs">
+          <div className="flex items-center gap-4 text-xs text-foreground-muted">
             <div className="flex items-center gap-1">
               <span
                 aria-hidden="true"

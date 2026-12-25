@@ -23,7 +23,11 @@ const languages = {
 
 type Language = keyof typeof languages;
 
-const values = Object.keys(languages) as Language[];
+function isLanguage(value: string): value is Language {
+  return Object.hasOwn(languages, value);
+}
+
+const values = Object.keys(languages).filter(isLanguage);
 
 function renderValue(value: Language[]) {
   if (value.length === 0) {
@@ -31,8 +35,10 @@ function renderValue(value: Language[]) {
   }
 
   const firstLanguage = value[0] ? languages[value[0]] : "";
+
   const additionalLanguages =
     value.length > 1 ? ` (+${value.length - 1} more)` : "";
+
   return firstLanguage + additionalLanguages;
 }
 

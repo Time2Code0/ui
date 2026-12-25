@@ -264,7 +264,7 @@ export function VSCodeIcon(props: React.SVGProps<SVGSVGElement>) {
           fill="url(#vscode-d)"
           fillRule="evenodd"
           opacity={0.25}
-          style={{ mixBlendMode: "overlay" }}
+          className="mix-blend-overlay"
         />
       </g>
       <defs>

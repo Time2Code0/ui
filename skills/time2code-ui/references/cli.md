@@ -14,7 +14,7 @@ npx time2code add button dialog
 - Names resolve to the `@time2code` namespace (`button` → `@time2code/button`). Items of other namespaces, URLs and local `.json` files work too.
 - Run it without names to pick from a list.
 
-| Option | |
+| Option |  |
 | --- | --- |
 | `-c, --cwd <path>` | the project directory (use it from a monorepo root, e.g. `--cwd apps/web`) |
 | `-o, --overwrite` | overwrite existing files |
@@ -33,7 +33,7 @@ Registry item names match the file names, with one exception: Form is `form-base
 npx time2code create my-app
 ```
 
-Creates a Next.js project from a template that already has Tailwind CSS v4, Biome and the color tokens set up. Options: `-t, --template <name>`, `--package-manager <name>`, `--no-install`, `--no-git`, `-y, --yes`.
+Creates a Next.js project from a template that already has Tailwind CSS v4, oxlint, oxfmt and the color tokens set up. Options: `-t, --template <name>`, `--package-manager <name>`, `--no-install`, `--no-git`, `-y, --yes`.
 
 ## `time2code mcp`
 

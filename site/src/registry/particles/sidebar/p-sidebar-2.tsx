@@ -31,7 +31,7 @@ const projects = ["Design System", "Marketing Site", "Mobile App"];
 
 export function Particle() {
   return (
-    <div className="h-120 w-full overflow-hidden rounded-xl border bg-background-muted [transform:translateZ(0)]">
+    <div className="h-120 w-full [transform:translateZ(0)] overflow-hidden rounded-xl border bg-background-muted">
       <SidebarProvider className="h-full min-h-0">
         <Sidebar className="h-full" variant="floating">
           <SidebarContent>
@@ -96,11 +96,13 @@ export function Particle() {
             </SidebarGroup>
           </SidebarContent>
         </Sidebar>
-        <SidebarInset className="bg-transparent">
-          <header className="flex h-12 items-center gap-2 px-3">
-            <SidebarTrigger />
-            <span className="font-medium text-sm">Analytics</span>
-          </header>
+        <SidebarInset>
+          <div className="flex-1 bg-background-muted">
+            <header className="flex h-12 items-center gap-2 px-3">
+              <SidebarTrigger />
+              <span className="text-sm font-medium">Analytics</span>
+            </header>
+          </div>
         </SidebarInset>
       </SidebarProvider>
     </div>

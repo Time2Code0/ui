@@ -52,6 +52,7 @@ function ChangeBadge({ change }: { change: number }) {
 
 function percentChange(data: SparklineGalleryPoint[], value: number) {
   const first = data[0]?.value ?? 0;
+
   return first === 0 ? 0 : ((value - first) / first) * 100;
 }
 
@@ -68,14 +69,15 @@ function KpiCard({
 }) {
   const hover = useSparklineHover<SparklineGalleryPoint>();
   const shown = hover.datum ?? data.at(-1);
+
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-xl border bg-background p-4 shadow-xs/5">
-      <div className="flex items-baseline justify-between gap-2 text-foreground-muted text-xs">
+      <div className="flex items-baseline justify-between gap-2 text-xs text-foreground-muted">
         <span>{label}</span>
         <span className="tabular-nums">{shown?.day}</span>
       </div>
       <div className="flex items-baseline gap-2">
-        <span className="font-semibold text-2xl tabular-nums">
+        <span className="text-2xl font-semibold tabular-nums">
           {shown ? compact.format(shown.value) : "—"}
         </span>
         {shown ? (
@@ -87,13 +89,12 @@ function KpiCard({
   );
 }
 
-/** Deterministic wavy series so SSR and client render the same paths. */
 function sparklineGalleryData(
   seed: number,
   length = 24,
   base = 100,
   trend = 1.5
-): SparklineGalleryPoint[] {
+) {
   return Array.from({ length }, (_, i) => ({
     day: `Day ${i + 1}`,
     value: Math.round(

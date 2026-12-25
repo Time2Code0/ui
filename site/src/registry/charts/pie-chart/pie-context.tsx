@@ -5,13 +5,11 @@ import type { RefObject } from "react";
 
 import { createSplitContext } from "../chart-utils/split-context";
 
-// CSS variable references for pie chart theming
 export const pieCssVars = {
   background: "var(--color-background)",
   foreground: "var(--color-foreground)",
   foregroundMuted: "var(--color-foreground-muted)",
   label: "var(--color-foreground-muted)",
-  // Default slice colors from chart palette
   slice1: "var(--color-chart-1)",
   slice2: "var(--color-chart-2)",
   slice3: "var(--color-chart-3)",
@@ -19,8 +17,7 @@ export const pieCssVars = {
   slice5: "var(--color-chart-5)",
 };
 
-// Default slice color palette
-export const defaultPieColors = [
+export const defaultPieColors: [string, ...string[]] = [
   pieCssVars.slice1,
   pieCssVars.slice2,
   pieCssVars.slice3,
@@ -55,15 +52,12 @@ export interface PieHoverContextValue {
 }
 
 export interface PieStableContextValue {
-  // Animation state
   animationKey: number;
   arcs: PieArcData[];
   center: number;
 
-  // Container ref for portals
   containerRef: RefObject<HTMLDivElement | null>;
   cornerRadius: number;
-  // Data
   data: PieData[];
   enterStaggerScale: number;
   enterTransition?: Transition;
@@ -74,13 +68,10 @@ export interface PieStableContextValue {
    */
   geometryScrubbing: boolean;
 
-  // Get color for a slice index
   getColor: (index: number) => string;
 
-  // Get fill for a slice index (supports patterns/gradients)
   getFill: (index: number) => string;
 
-  // Hover effect
   hoverOffset: number;
   innerRadius: number;
   isLoaded: boolean;
@@ -90,10 +81,8 @@ export interface PieStableContextValue {
   /** Precomputed slice paths during geometry scrub (one per arc). */
   scrubSlicePaths: readonly string[] | null;
 
-  // Dimensions
   size: number;
 
-  // Computed values
   totalValue: number;
 }
 
@@ -112,6 +101,6 @@ export const {
   wrappers: "<PieChart>",
 });
 
-export function usePie(): PieContextValue {
+export function usePie() {
   return { ...usePieStable(), ...usePieHover() };
 }

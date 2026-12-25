@@ -51,6 +51,7 @@ import {
 - **Dismiss controls**: use `PopoverClose` both for footer actions and icon close buttons (`aria-label` + `render={<Button size="icon" .../>}`).
 - **Tooltip-like popovers**: use `tooltipStyle` for info-icon helper content where tooltip density is preferred.
 - **Detached triggers**: use `PopoverCreateHandle` + shared `handle`/`payload` on multiple `PopoverTrigger`s to animate one popup across triggers.
+- **Compact titles**: `<PopoverTitle size="sm">` for small popups.
 - **Position tuning**: only add `side`, `align`, `sideOffset`, `alignOffset` when default anchoring is not sufficient.
 
 ## Common pitfalls

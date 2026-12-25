@@ -12,12 +12,12 @@ export function Particle() {
         {(validity) => (
           <div className="flex w-full flex-col gap-2">
             {validity.error && (
-              <p className="text-destructive-foreground text-xs">
+              <p className="text-xs text-destructive-foreground">
                 {validity.error}
               </p>
             )}
             <div className="w-full rounded-md bg-background-muted p-2">
-              <pre className="max-h-60 overflow-y-auto font-mono text-xs [scrollbar-width:none]">
+              <pre className="max-h-60 [scrollbar-width:none] overflow-y-auto font-mono text-xs">
                 {JSON.stringify(validity, null, 2)}
               </pre>
             </div>

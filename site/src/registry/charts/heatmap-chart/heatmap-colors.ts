@@ -67,55 +67,61 @@ export const HEATMAP_DEFAULT_LEVEL_STYLES = [
   },
 ] as const satisfies HeatmapLevelStyles;
 
-export function heatmapLevelPatternId(level: number): string {
+export function heatmapLevelPatternId(level: number) {
   return `heatmap-level-${level}`;
 }
 
-export function isHeatmapLevelPattern(style: HeatmapLevelStyle): boolean {
+export function isHeatmapLevelPattern(style: HeatmapLevelStyle) {
   return (
     style.fillMode === "pattern" &&
-    style.pattern != null &&
+    style.pattern !== undefined &&
     style.pattern !== "none"
   );
 }
 
-export function heatmapPatternStrokeFallback(color: string): string {
+export function heatmapPatternStrokeFallback(color: string) {
   return `color-mix(in oklch, ${color} 45%, white)`;
+}
+
+function nonBlank(value: string | undefined) {
+  const trimmed = value?.trim();
+
+  return trimmed === "" ? undefined : trimmed;
 }
 
 export function heatmapLevelPatternRenderOptions(style: HeatmapLevelStyle) {
   const preset = style.pattern ?? "diagonal";
   let defaultScale = 1;
+
   if (preset === "cross") {
     defaultScale = 1.33;
   }
 
   return {
     color:
-      style.patternColor?.trim() ||
+      nonBlank(style.patternColor) ??
       (preset === "accent"
         ? "#e879f9"
         : heatmapPatternStrokeFallback(style.color)),
     complement: style.patternComplement,
     dotFill: style.patternDotsFill,
-    fill: style.patternFill?.trim() || undefined,
+    fill: nonBlank(style.patternFill),
     radius: style.patternRadius,
     scale: style.patternScale ?? defaultScale,
     strokeWidth: style.patternStrokeWidth,
-    tileBackground: style.patternTileBackground?.trim() || style.color,
+    tileBackground: nonBlank(style.patternTileBackground) ?? style.color,
   };
 }
 
-export function heatmapLevelCellFillOpacity(style: HeatmapLevelStyle): number {
+export function heatmapLevelCellFillOpacity(style: HeatmapLevelStyle) {
   if (!isHeatmapLevelPattern(style)) {
     return 1;
   }
+
   return style.patternOpacity ?? 1;
 }
 
-export function levelColorsFromStyles(
-  levelStyles: HeatmapLevelStyles
-): HeatmapLevelColors {
+export function levelColorsFromStyles(levelStyles: HeatmapLevelStyles) {
   return [
     levelStyles[0].color,
     levelStyles[1].color,
@@ -125,49 +131,46 @@ export function levelColorsFromStyles(
   ];
 }
 
-export function levelStylesFromColors(
-  levelColors: HeatmapLevelColors
-): HeatmapLevelStyles {
+export function levelStylesFromColors(levelColors: HeatmapLevelColors) {
   return [
     { color: levelColors[0], fillMode: "solid", pattern: "none" },
     { color: levelColors[1], fillMode: "solid", pattern: "none" },
     { color: levelColors[2], fillMode: "solid", pattern: "none" },
     { color: levelColors[3], fillMode: "solid", pattern: "none" },
     { color: levelColors[4], fillMode: "solid", pattern: "none" },
-  ];
+  ] satisfies HeatmapLevelStyles;
 }
 
 export function resolveHeatmapLevelStyles(
   levelColors?: HeatmapLevelColors,
   levelStyles?: HeatmapLevelStyles
-): HeatmapLevelStyles {
+) {
   if (levelStyles) {
     return levelStyles;
   }
+
   if (levelColors) {
     return levelStylesFromColors(levelColors);
   }
-  return HEATMAP_DEFAULT_LEVEL_STYLES;
-}
 
-export function buildHeatmapColorScale(
-  levelColors: HeatmapLevelColors
-): (count: number | null | undefined) => string {
-  return buildHeatmapColorScaleFromStyles(levelStylesFromColors(levelColors));
+  return HEATMAP_DEFAULT_LEVEL_STYLES;
 }
 
 export function buildHeatmapColorScaleFromStyles(
   levelStyles: HeatmapLevelStyles
-): (count: number | null | undefined) => string {
+) {
   return (count: number | null | undefined) => {
     const level = getHeatmapContributionLevel(count ?? 0);
+
     return levelStyles[level]?.color ?? levelStyles[0].color;
   };
 }
 
-export function buildHeatmapFillScale(
-  levelStyles: HeatmapLevelStyles
-): (count: number | null | undefined) => string {
+export function buildHeatmapColorScale(levelColors: HeatmapLevelColors) {
+  return buildHeatmapColorScaleFromStyles(levelStylesFromColors(levelColors));
+}
+
+export function buildHeatmapFillScale(levelStyles: HeatmapLevelStyles) {
   return (count: number | null | undefined) => {
     const level = getHeatmapContributionLevel(count ?? 0);
     const style = levelStyles[level] ?? levelStyles[0];

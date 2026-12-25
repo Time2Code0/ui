@@ -15,23 +15,27 @@ import {
   AutocompleteSeparator,
 } from "@/registry/ui/autocomplete";
 
-// Grouped items demo
-type Tag = { id: string; label: string; group: "Status" | "Priority" | "Team" };
-type TagGroup = { value: string; items: Tag[] };
+interface Tag {
+  id: string;
+  label: string;
+  group: "Status" | "Priority" | "Team";
+}
+
+interface TagGroup {
+  value: string;
+  items: Tag[];
+}
 
 const tagsData: Tag[] = [
-  // Status
   { group: "Status", id: "s-open", label: "Open" },
   { group: "Status", id: "s-in-progress", label: "In progress" },
   { group: "Status", id: "s-blocked", label: "Blocked" },
   { group: "Status", id: "s-resolved", label: "Resolved" },
   { group: "Status", id: "s-closed", label: "Closed" },
-  // Priority
   { group: "Priority", id: "p-low", label: "Low" },
   { group: "Priority", id: "p-medium", label: "Medium" },
   { group: "Priority", id: "p-high", label: "High" },
   { group: "Priority", id: "p-urgent", label: "Urgent" },
-  // Team
   { group: "Team", id: "t-design", label: "Design" },
   { group: "Team", id: "t-frontend", label: "Frontend" },
   { group: "Team", id: "t-backend", label: "Backend" },
@@ -67,16 +71,16 @@ const tagsData: Tag[] = [
   { group: "Team", id: "t-management", label: "Management" },
 ];
 
-function groupTags(tags: Tag[]): TagGroup[] {
+function groupTags(tags: Tag[]) {
   const groups: Record<string, Tag[]> = {};
+
   for (const tag of tags) {
-    if (!groups[tag.group]) {
-      groups[tag.group] = [];
-    }
+    groups[tag.group] ??= [];
     groups[tag.group]?.push(tag);
   }
 
-  const order: Array<TagGroup["value"]> = ["Status", "Priority", "Team"];
+  const order: TagGroup["value"][] = ["Status", "Priority", "Team"];
+
   return order.map((value) => ({ items: groups[value] ?? [], value }));
 }
 

@@ -122,4 +122,3 @@ anchoredToastManager.add({
 - anchored tooltip-style confirmation: `p-toast-7`
 - anchored error toast with manual lifecycle handling: `p-toast-8`
 - deduplicated toasts (stable `id`): `p-toast-10`, `p-toast-12` (anchored)
-

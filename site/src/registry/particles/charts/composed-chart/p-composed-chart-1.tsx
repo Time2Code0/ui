@@ -26,7 +26,6 @@ import {
   SelectValue,
 } from "@/registry/ui/select";
 
-/** Smoother path through dense daily points (hero + docs preview revenue / runRate). */
 const composedHeroSmoothCurve = curveCatmullRom.alpha(0.42);
 
 const HERO_CURVE_OPTIONS = [
@@ -50,12 +49,11 @@ function ChartHeroCurveToolbar({
   onValueChange: (v: string) => void;
 }) {
   return (
-    // Right inset clears the frame's top-right Replay overlay.
-    <div className="flex flex-wrap items-center justify-end gap-2 pr-6 sm:pr-4">
-      <span className="text-foreground-muted text-xs">Curve</span>
+    <div className="flex flex-wrap items-center justify-end gap-2 pe-6 sm:pe-4">
+      <span className="text-xs text-foreground-muted">Curve</span>
       <Select
         onValueChange={(v) => {
-          if (v != null) {
+          if (v !== null) {
             onValueChange(v);
           }
         }}
@@ -63,6 +61,7 @@ function ChartHeroCurveToolbar({
       >
         <SelectTrigger
           aria-label="Chart curve"
+          // oxlint-disable-next-line shadcn/no-restyle, outtrue/layout-only-classname -- matches the size of the axis labels
           className="w-[min(100%,11rem)] text-xs"
           size="sm"
         >
@@ -82,22 +81,20 @@ function ChartHeroCurveToolbar({
 
 const COMPOSED_DEMO_DAY_COUNT = 30;
 
-/** One slow cycle across the window + light ripples (readable, not “ECG” noise). */
-function smoothCycle(i: number, phase: number): number {
+function smoothCycle(i: number, phase: number) {
   const u = i / (COMPOSED_DEMO_DAY_COUNT - 1);
+
   return Math.sin(u * Math.PI * 2 + phase);
 }
 
 const START_MS = Date.UTC(2024, 0, 1, 12, 0, 0);
 
-/** UTC noon per day so x positions and labels stay stable across time zones. */
 const DAY_MS = 86_400_000;
 
-function isoDay(i: number): string {
+function isoDay(i: number) {
   return new Date(START_MS + i * DAY_MS).toISOString();
 }
 
-/** Daily rows: units (bars), revenue + runRate (line / area) — gentle variation. */
 const composedDemoData = Array.from(
   { length: COMPOSED_DEMO_DAY_COUNT },
   (_, i) => {
@@ -107,18 +104,21 @@ const composedDemoData = Array.from(
         6 * Math.sin(i / 14) +
         (i / COMPOSED_DEMO_DAY_COUNT) * 10
     );
+
     const revenue = Math.round(
       96 +
         11 * smoothCycle(i, 1.05) +
         5 * Math.sin(i / 17) +
         (i / COMPOSED_DEMO_DAY_COUNT) * 18
     );
+
     const runRate = Math.round(
       82 +
         9 * smoothCycle(i, 1.9) +
         5 * Math.cos(i / 16) +
         (i / COMPOSED_DEMO_DAY_COUNT) * 8
     );
+
     return {
       date: isoDay(i),
       revenue: Math.max(72, Math.min(155, revenue)),
@@ -130,8 +130,10 @@ const composedDemoData = Array.from(
 
 export function Particle() {
   const [curveId, setCurveId] = useState("catmullRom");
+
   const curve = useMemo(() => {
     const hit = HERO_CURVE_OPTIONS.find((o) => o.value === curveId);
+
     return hit?.curve ?? composedHeroSmoothCurve;
   }, [curveId]);
 
@@ -141,7 +143,7 @@ export function Particle() {
       <ComposedChart
         aspectRatio="2 / 1"
         barGap={0}
-        data={composedDemoData as unknown as Record<string, unknown>[]}
+        data={composedDemoData}
         margin={{ bottom: 40, left: 8, right: 8, top: 20 }}
         maxBarSize={32}
         xDataKey="date"

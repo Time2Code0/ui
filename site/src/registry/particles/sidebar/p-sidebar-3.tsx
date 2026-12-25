@@ -28,7 +28,7 @@ const items = [
 
 export function Particle() {
   return (
-    <div className="h-120 w-full overflow-hidden rounded-xl border [transform:translateZ(0)]">
+    <div className="h-120 w-full [transform:translateZ(0)] overflow-hidden rounded-xl border">
       <SidebarProvider className="h-full min-h-0">
         <Sidebar className="h-full" collapsible="icon" variant="inset">
           <SidebarContent>
@@ -64,7 +64,7 @@ export function Particle() {
         <SidebarInset>
           <header className="flex h-12 items-center gap-2 border-b px-3">
             <SidebarTrigger />
-            <span className="font-medium text-sm">Home</span>
+            <span className="text-sm font-medium">Home</span>
           </header>
           <div className="flex flex-1 flex-col gap-3 p-4">
             <div className="h-24 rounded-lg bg-background-muted" />

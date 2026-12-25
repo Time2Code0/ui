@@ -5,7 +5,7 @@ export function Particle() {
   return (
     <Button disabled>
       <Spinner />
-      Loading...
+      Loading…
     </Button>
   );
 }

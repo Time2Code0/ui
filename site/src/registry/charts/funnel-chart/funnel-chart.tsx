@@ -1,23 +1,17 @@
 "use client";
 
 import type { Transition } from "motion/react";
+import type { CSSProperties, ReactNode } from "react";
 
-import {
-  type CSSProperties,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { cn } from "cn";
 import { motion, useTransform } from "motion/react";
 
+import { intFmt } from "../chart-utils/formatters";
+import { isNumber, isObject } from "../chart-utils/type-guards";
 import { useEnterComplete } from "../chart-utils/use-enter-complete";
 import { useMountProgress } from "../chart-utils/use-mount-progress";
-
-// ─── Public types ───────────────────────────────────────────────────
 
 export interface FunnelGradientStop {
   color: string;
@@ -129,20 +123,9 @@ export interface FunnelChartProps {
   style?: CSSProperties;
 }
 
-// ─── Defaults ───────────────────────────────────────────────────────
-
-import { intFmt } from "../chart-utils/formatters";
-
 const fmtPct = (p: number) => `${Math.round(p)}%`;
 const fmtVal = intFmt;
 
-// ─── SVG helpers ────────────────────────────────────────────────────
-
-/**
- * Builds a single segment path for one stage in the funnel.
- * Each segment is a smooth trapezoid-like shape transitioning from
- * the height of the current norm to the next norm.
- */
 function hSegmentPath(
   normStart: number,
   normEnd: number,
@@ -162,6 +145,7 @@ function hSegmentPath(
   const cx = segW * 0.55;
   const top = `M 0 ${my - h0} C ${cx} ${my - h0}, ${segW - cx} ${my - h1}, ${segW} ${my - h1}`;
   const bot = `L ${segW} ${my + h1} C ${segW - cx} ${my + h1}, ${cx} ${my + h0}, 0 ${my + h0}`;
+
   return `${top} ${bot} Z`;
 }
 
@@ -184,10 +168,9 @@ function vSegmentPath(
   const cy = segH * 0.55;
   const left = `M ${mx - w0} 0 C ${mx - w0} ${cy}, ${mx - w1} ${segH - cy}, ${mx - w1} ${segH}`;
   const right = `L ${mx + w1} ${segH} C ${mx + w1} ${segH - cy}, ${mx + w0} ${cy}, ${mx + w0} 0`;
+
   return `${left} ${right} Z`;
 }
-
-// ─── Animated Segment ───────────────────────────────────────────────
 
 function FunnelRing({
   d,
@@ -209,7 +192,6 @@ function FunnelRing({
   totalRings: number;
 }) {
   const extraScale = 1 + (ringIndex / Math.max(totalRings - 1, 1)) * 0.12;
-  // Rings swell across the flow direction on hover.
   const scale = hovered ? extraScale : 1;
 
   return (
@@ -228,11 +210,6 @@ function FunnelRing({
   );
 }
 
-/**
- * One funnel stage: `layers` nested rings from `normStart` to `normEnd`.
- * `length` runs along the flow (width when horizontal, height when vertical)
- * and `cross` across it.
- */
 function FunnelSegment({
   index,
   normStart,
@@ -269,11 +246,13 @@ function FunnelSegment({
   const axis = horizontal ? "h" : "v";
   const patternId = `funnel-${axis}-pattern-${index}`;
   const gradientId = `funnel-${axis}-grad-${index}`;
+
   const mountProgress = useMountProgress(
     enterTransition,
     index * staggerDelay,
     index
   );
+
   const enterComplete = useEnterComplete(mountProgress);
   const entranceScaleX = useTransform(mountProgress, [0, 1], [0, 1]);
   const entranceScaleY = useTransform(mountProgress, [0, 1], [0, 1]);
@@ -281,9 +260,11 @@ function FunnelSegment({
   const width = horizontal ? length : cross;
   const height = horizontal ? cross : length;
   const segmentPath = horizontal ? hSegmentPath : vSegmentPath;
+
   const rings = Array.from({ length: layers }, (_, l) => {
     const scale = 1 - (l / layers) * 0.35;
     const opacity = 0.18 + (l / (layers - 1 || 1)) * 0.65;
+
     return {
       d: segmentPath(normStart, normEnd, length, cross, scale, straight),
       opacity,
@@ -293,7 +274,7 @@ function FunnelSegment({
   const svg = (
     <svg
       aria-hidden="true"
-      className="absolute inset-0 h-full w-full overflow-visible"
+      className="absolute inset-0 size-full overflow-visible"
       preserveAspectRatio="none"
       role="presentation"
       viewBox={`0 0 ${width} ${height}`}
@@ -311,9 +292,7 @@ function FunnelSegment({
               <stop
                 key={`${stop.offset}-${stop.color}`}
                 offset={
-                  typeof stop.offset === "number"
-                    ? `${stop.offset * 100}%`
-                    : stop.offset
+                  isNumber(stop.offset) ? `${stop.offset * 100}%` : stop.offset
                 }
                 stopColor={stop.color}
               />
@@ -325,11 +304,13 @@ function FunnelSegment({
       {rings.map((r, i) => {
         const isInnermost = i === rings.length - 1;
         let ringFill: string | undefined;
+
         if (isInnermost && renderPattern) {
           ringFill = `url(#${patternId})`;
         } else if (isInnermost && gradientStops) {
           ringFill = `url(#${gradientId})`;
         }
+
         return (
           <FunnelRing
             color={color}
@@ -350,11 +331,13 @@ function FunnelSegment({
   return (
     <motion.div
       animate={{ opacity: dimmed ? 0.4 : 1 }}
-      className="pointer-events-none relative shrink-0 overflow-visible"
-      style={{ height, width, zIndex: hovered ? 10 : 1 }}
+      className={cn(
+        "pointer-events-none relative shrink-0 overflow-visible",
+        hovered ? "z-10" : "z-1"
+      )}
+      style={{ height, width }}
       transition={{ opacity: { duration: 0.15 } }}
     >
-      {/* Drop the entrance transform layer once the grow-in has finished. */}
       {enterComplete ? (
         <div className="absolute inset-0 overflow-visible">{svg}</div>
       ) : (
@@ -373,31 +356,29 @@ function FunnelSegment({
   );
 }
 
-// ─── Label overlay ──────────────────────────────────────────────────
-
 function SegmentLabel({
   stage,
   pct,
   isHorizontal,
-  showValues,
-  showPercentage,
-  showLabels,
-  formatPercentage,
-  formatValue,
+  showValues = true,
+  showPercentage = true,
+  showLabels = true,
+  formatPercentage = fmtPct,
+  formatValue = fmtVal,
   index,
   staggerDelay,
-  layout = "spread",
+  layout,
   orientation,
   align = "center",
 }: {
   stage: FunnelStage;
   pct: number;
   isHorizontal: boolean;
-  showValues: boolean;
-  showPercentage: boolean;
-  showLabels: boolean;
-  formatPercentage: (p: number) => string;
-  formatValue: (v: number) => string;
+  showValues?: boolean;
+  showPercentage?: boolean;
+  showLabels?: boolean;
+  formatPercentage?: (p: number) => string;
+  formatValue?: (v: number) => string;
   index: number;
   staggerDelay: number;
   layout?: "spread" | "grouped";
@@ -407,23 +388,24 @@ function SegmentLabel({
   const display = stage.displayValue ?? formatValue(stage.value);
 
   const valueEl = showValues && (
-    <span className="whitespace-nowrap font-semibold text-foreground text-sm">
+    <span className="text-sm font-semibold whitespace-nowrap text-foreground">
       {display}
     </span>
   );
+
   const pctEl = showPercentage && (
-    <span className="rounded-full bg-foreground px-3 py-1 font-bold text-background text-xs shadow-sm">
+    <span className="rounded-full bg-foreground px-3 py-1 text-xs font-bold text-background shadow-sm">
       {formatPercentage(pct)}
     </span>
   );
+
   const labelEl = showLabels && (
-    <span className="whitespace-nowrap font-medium text-foreground-muted text-xs">
+    <span className="text-xs font-medium whitespace-nowrap text-foreground-muted">
       {stage.label}
     </span>
   );
 
-  // ── Spread layout (default): items pushed to edges with center element ──
-  if (layout === "spread") {
+  if (layout !== "grouped") {
     return (
       <motion.div
         animate={{ opacity: 1 }}
@@ -452,13 +434,13 @@ function SegmentLabel({
           </>
         ) : (
           <>
-            <div className="flex w-[16%] items-center justify-end pr-2">
+            <div className="flex w-[16%] items-center justify-end pe-2">
               {valueEl}
             </div>
             <div className="flex flex-1 items-center justify-center">
               {pctEl}
             </div>
-            <div className="flex w-[16%] items-center justify-start pl-2">
+            <div className="flex w-[16%] items-center justify-start ps-2">
               {labelEl}
             </div>
           </>
@@ -467,40 +449,38 @@ function SegmentLabel({
     );
   }
 
-  // ── Grouped layout: items stacked tightly together ──
   const resolvedOrientation =
     orientation ?? (isHorizontal ? "vertical" : "horizontal");
+
   const isVerticalStack = resolvedOrientation === "vertical";
 
-  // Map align to flexbox alignment on the cross axes
   const justifyMap = {
     center: "justify-center",
     end: "justify-end",
     start: "justify-start",
   } as const;
+
   const itemsMap = {
     center: "items-center",
     end: "items-end",
     start: "items-start",
   } as const;
 
-  // The outer container uses the chart orientation to position the group,
-  // and the inner group uses the label orientation for stacking.
+  const paddingStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-padding": isHorizontal ? "8% 0" : "0 8%",
+  };
+
   return (
     <motion.div
       animate={{ opacity: 1 }}
       className={cn(
-        "absolute inset-0 flex",
-        // For horizontal funnel, align controls vertical placement
-        // For vertical funnel, align controls horizontal placement
-        isHorizontal
-          ? cn("flex-col items-center", justifyMap[align])
-          : cn("flex-row items-center", justifyMap[align])
+        "absolute inset-0 flex items-center p-(--chart-padding)",
+        isHorizontal ? "flex-col" : "flex-row",
+        justifyMap[align]
       )}
       initial={{ opacity: 0 }}
-      style={{
-        padding: isHorizontal ? "8% 0" : "0 8%",
-      }}
+      style={paddingStyle}
       transition={{
         delay: index * staggerDelay + 0.25,
         duration: 0.35,
@@ -523,7 +503,156 @@ function SegmentLabel({
   );
 }
 
-// ─── Main Component ─────────────────────────────────────────────────
+function useElementBox() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ h: 0, w: 0 });
+
+  useEffect(() => {
+    const { current: element } = ref;
+
+    const measure = () => {
+      if (!element) {
+        return;
+      }
+
+      const { height: h, width: w } = element.getBoundingClientRect();
+
+      if (w > 0 && h > 0) {
+        setBox({ h, w });
+      }
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+
+    if (element) {
+      observer.observe(element);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  return [ref, box] as const;
+}
+
+function useHoveredStage(
+  controlledIndex: FunnelChartProps["hoveredIndex"],
+  onHoverChange: FunnelChartProps["onHoverChange"]
+) {
+  const [internalIndex, setInternalIndex] = useState<number | null>(null);
+  const isControlled = controlledIndex !== undefined;
+
+  const setHoveredIndex = useCallback(
+    (index: number | null) => {
+      if (isControlled) {
+        onHoverChange?.(index);
+      } else {
+        setInternalIndex(index);
+      }
+    },
+    [isControlled, onHoverChange]
+  );
+
+  return [
+    isControlled ? controlledIndex : internalIndex,
+    setHoveredIndex,
+  ] as const;
+}
+
+type FunnelGridConfig = Exclude<FunnelChartProps["grid"], boolean | undefined>;
+
+interface FunnelGridProps extends FunnelGridConfig {
+  chartHeight: number;
+  chartWidth: number;
+  gap: number;
+  isHorizontal: boolean;
+  segmentLength: number;
+  stages: FunnelChartProps["data"];
+}
+
+function FunnelGridBands({
+  bandColor = "var(--color-muted)",
+  bands = true,
+  chartHeight,
+  chartWidth,
+  gap,
+  isHorizontal,
+  segmentLength,
+  stages,
+}: FunnelGridProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 size-full"
+      preserveAspectRatio="none"
+      role="presentation"
+      viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+    >
+      {bands
+        ? stages.map((stage, index) => {
+            const start = (segmentLength + gap) * index;
+
+            return index % 2 === 0 ? (
+              <rect
+                fill={bandColor}
+                height={isHorizontal ? chartHeight : segmentLength}
+                key={stage.label}
+                width={isHorizontal ? segmentLength : chartWidth}
+                x={isHorizontal ? start : 0}
+                y={isHorizontal ? 0 : start}
+              />
+            ) : null;
+          })
+        : null}
+    </svg>
+  );
+}
+
+function FunnelGridLines({
+  chartHeight,
+  chartWidth,
+  gap,
+  isHorizontal,
+  lineColor = "color-mix(in oklab, var(--color-foreground) 10%, transparent)",
+  lineOpacity = 1,
+  lines = true,
+  lineWidth = 1,
+  segmentLength,
+  stages,
+}: FunnelGridProps) {
+  if (!lines) {
+    return null;
+  }
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 size-full"
+      preserveAspectRatio="none"
+      role="presentation"
+      viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+    >
+      {stages.slice(1).map((stage, index) => {
+        const position = segmentLength * (index + 1) + gap * index + gap / 2;
+
+        return (
+          <line
+            key={stage.label}
+            stroke={lineColor}
+            strokeOpacity={lineOpacity}
+            strokeWidth={lineWidth}
+            x1={isHorizontal ? position : 0}
+            x2={isHorizontal ? position : chartWidth}
+            y1={isHorizontal ? 0 : position}
+            y2={isHorizontal ? chartHeight : position}
+          />
+        );
+      })}
+    </svg>
+  );
+}
 
 export function FunnelChart({
   data,
@@ -532,164 +661,94 @@ export function FunnelChart({
   layers = 3,
   className,
   style,
-  showPercentage = true,
-  showValues = true,
-  showLabels = true,
+  showPercentage,
+  showValues,
+  showLabels,
   hoveredIndex: hoveredIndexProp,
   onHoverChange,
-  formatPercentage = fmtPct,
-  formatValue = fmtVal,
+  formatPercentage,
+  formatValue,
   staggerDelay = 0.12,
   enterTransition,
   gap = 4,
   renderPattern,
   edges = "curved",
-  labelLayout = "spread",
+  labelLayout,
   labelOrientation,
-  labelAlign = "center",
+  labelAlign,
   grid: gridProp = false,
 }: FunnelChartProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [sz, setSz] = useState({ h: 0, w: 0 });
-  const [internalHoveredIndex, setInternalHoveredIndex] = useState<
-    number | null
-  >(null);
+  const [ref, { h: H, w: W }] = useElementBox();
 
-  const isControlled = hoveredIndexProp !== undefined;
-  const hoveredIndex = isControlled ? hoveredIndexProp : internalHoveredIndex;
-  const setHoveredIndex = useCallback(
-    (index: number | null) => {
-      if (isControlled) {
-        onHoverChange?.(index);
-      } else {
-        setInternalHoveredIndex(index);
-      }
-    },
-    [isControlled, onHoverChange]
+  const [hoveredIndex, setHoveredIndex] = useHoveredStage(
+    hoveredIndexProp,
+    onHoverChange
   );
 
-  const measure = useCallback(() => {
-    if (!ref.current) {
-      return;
-    }
-    const { width: w, height: h } = ref.current.getBoundingClientRect();
-    if (w > 0 && h > 0) {
-      setSz({ h, w });
-    }
-  }, []);
+  const [first] = data;
 
-  useEffect(() => {
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (ref.current) {
-      ro.observe(ref.current);
-    }
-    return () => ro.disconnect();
-  }, [measure]);
-
-  if (!data.length) {
-    return null;
-  }
-
-  const first = data[0];
   if (!first) {
     return null;
   }
+
   const max = first.value;
   const n = data.length;
   const norms = data.map((d) => d.value / max);
   const horiz = orientation === "horizontal";
-  const { w: W, h: H } = sz;
 
   const totalGap = gap * (n - 1);
   const segW = (W - (horiz ? totalGap : 0)) / n;
   const segH = (H - (horiz ? 0 : totalGap)) / n;
 
-  // Resolve grid config
-  const gridEnabled = gridProp !== false;
-  const gridCfg = typeof gridProp === "object" ? gridProp : {};
-  const showBands = gridEnabled && (gridCfg.bands ?? true);
-  const bandColor = gridCfg.bandColor ?? "var(--color-muted)";
-  const showGridLines = gridEnabled && (gridCfg.lines ?? true);
-  const gridLineColor =
-    gridCfg.lineColor ??
-    "color-mix(in oklab, var(--color-foreground) 10%, transparent)";
-  const gridLineOpacity = gridCfg.lineOpacity ?? 1;
-  const gridLineWidth = gridCfg.lineWidth ?? 1;
+  const gridProps =
+    gridProp === false
+      ? null
+      : {
+          ...(isObject(gridProp) ? gridProp : undefined),
+          chartHeight: H,
+          chartWidth: W,
+          gap,
+          isHorizontal: horiz,
+          segmentLength: horiz ? segW : segH,
+          stages: data,
+        };
+
+  const aspectRatioStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-aspect-ratio": horiz ? "2.2 / 1" : "1 / 1.8",
+    ...style,
+  };
+
+  const gapStyle: React.CSSProperties & Record<`--${string}`, string | number> =
+    { "--chart-gap": `${gap}px` };
 
   return (
     <div
-      className={cn("relative w-full select-none overflow-visible", className)}
+      className={cn(
+        "relative aspect-(--chart-aspect-ratio) w-full overflow-visible select-none",
+        className
+      )}
       ref={ref}
-      style={{
-        aspectRatio: horiz ? "2.2 / 1" : "1 / 1.8",
-        ...style,
-      }}
+      style={aspectRatioStyle}
     >
       {W > 0 && H > 0 && (
         <>
-          {/* Grid layer: background bands + grid lines */}
-          {gridEnabled && (
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full"
-              preserveAspectRatio="none"
-              role="presentation"
-              viewBox={`0 0 ${W} ${H}`}
-            >
-              {/* Background bands — alternating on even segments */}
-              {showBands &&
-                data.map((stage, i) => {
-                  if (i % 2 !== 0) {
-                    return null;
-                  }
-                  if (horiz) {
-                    const x = (segW + gap) * i;
-                    return (
-                      <rect
-                        fill={bandColor}
-                        height={H}
-                        key={`band-${stage.label}`}
-                        width={segW}
-                        x={x}
-                        y={0}
-                      />
-                    );
-                  }
-                  const y = (segH + gap) * i;
-                  return (
-                    <rect
-                      fill={bandColor}
-                      height={segH}
-                      key={`band-${stage.label}`}
-                      width={W}
-                      x={0}
-                      y={y}
-                    />
-                  );
-                })}
-            </svg>
-          )}
+          {gridProps ? <FunnelGridBands {...gridProps} /> : null}
 
-          {/* Segments container — overflow-visible so hover scale is not clipped */}
           <div
             className={cn(
-              "absolute inset-0 flex overflow-visible",
+              "absolute inset-0 flex gap-(--chart-gap) overflow-visible",
               horiz ? "flex-row" : "flex-col"
             )}
-            style={{ gap }}
+            style={gapStyle}
           >
             {data.map((stage, i) => {
               const normStart = norms[i] ?? 0;
               const normEnd = norms[Math.min(i + 1, n - 1)] ?? 0;
-              const firstStop = stage.gradient?.[0];
-              const segColor = firstStop
-                ? firstStop.color
-                : (stage.color ?? color);
 
               return (
                 <FunnelSegment
-                  color={segColor}
+                  color={stage.gradient?.[0]?.color ?? stage.color ?? color}
                   cross={horiz ? H : W}
                   dimmed={hoveredIndex !== null && hoveredIndex !== i}
                   enterTransition={enterTransition}
@@ -710,78 +769,34 @@ export function FunnelChart({
             })}
           </div>
 
-          {/* Grid lines — rendered above segments so they're visible */}
-          {gridEnabled && showGridLines && (
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full"
-              preserveAspectRatio="none"
-              role="presentation"
-              viewBox={`0 0 ${W} ${H}`}
-            >
-              {Array.from({ length: n - 1 }, (_, i) => {
-                const idx = i + 1;
-                const gridKey = `grid-${idx}`;
-                if (horiz) {
-                  const x = segW * idx + gap * i + gap / 2;
-                  return (
-                    <line
-                      key={gridKey}
-                      stroke={gridLineColor}
-                      strokeOpacity={gridLineOpacity}
-                      strokeWidth={gridLineWidth}
-                      x1={x}
-                      x2={x}
-                      y1={0}
-                      y2={H}
-                    />
-                  );
-                }
-                const y = segH * idx + gap * i + gap / 2;
-                return (
-                  <line
-                    key={gridKey}
-                    stroke={gridLineColor}
-                    strokeOpacity={gridLineOpacity}
-                    strokeWidth={gridLineWidth}
-                    x1={0}
-                    x2={W}
-                    y1={y}
-                    y2={y}
-                  />
-                );
-              })}
-            </svg>
-          )}
+          {gridProps ? <FunnelGridLines {...gridProps} /> : null}
 
-          {/* Label overlays — one per segment, positioned over each segment cell.
-              These are the hover triggers for each segment. */}
           {data.map((stage, i) => {
             const pct = (stage.value / max) * 100;
-            const posStyle: CSSProperties = horiz
-              ? {
-                  height: H,
-                  left: (segW + gap) * i,
-                  top: 0,
-                  width: segW,
-                }
-              : {
-                  height: segH,
-                  left: 0,
-                  top: (segH + gap) * i,
-                  width: W,
-                };
+
+            const labelBox = horiz
+              ? { height: H, left: (segW + gap) * i, top: 0, width: segW }
+              : { height: segH, left: 0, top: (segH + gap) * i, width: W };
 
             const isDimmed = hoveredIndex !== null && hoveredIndex !== i;
 
             return (
               <motion.div
                 animate={{ opacity: isDimmed ? 0.4 : 1 }}
-                className="absolute cursor-pointer"
+                className="absolute z-20 cursor-pointer"
                 key={`lbl-${stage.label}`}
-                onMouseEnter={() => setHoveredIndex(i)}
-                onMouseLeave={() => setHoveredIndex(null)}
-                style={{ ...posStyle, zIndex: 20 }}
+                onMouseEnter={() => {
+                  setHoveredIndex(i);
+                }}
+                onMouseLeave={() => {
+                  setHoveredIndex(null);
+                }}
+                style={{
+                  height: labelBox.height,
+                  left: labelBox.left,
+                  top: labelBox.top,
+                  width: labelBox.width,
+                }}
                 transition={{ damping: 24, stiffness: 300, type: "spring" }}
               >
                 <SegmentLabel

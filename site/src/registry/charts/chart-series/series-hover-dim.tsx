@@ -40,12 +40,15 @@ export function SeriesHoverDim({
   const { tooltipData, selection } = useChartHover();
   const { hoveredIndex: legendHoveredIndex } = useChartLegendHover();
   const isChartHovering = tooltipData !== null || selection?.active === true;
+
   const isLegendDimmed =
     legendHoveredIndex !== null &&
     seriesIndex !== undefined &&
     legendHoveredIndex !== seriesIndex;
+
   const opacity =
     enabled && (isChartHovering || isLegendDimmed) ? dimOpacity : 1;
+
   return (
     <motion.g
       animate={{ opacity }}

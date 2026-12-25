@@ -9,22 +9,20 @@ import { Line } from "@/registry/charts/line-chart/line";
 
 const COMPOSED_DEMO_DAY_COUNT = 30;
 
-/** One slow cycle across the window + light ripples (readable, not “ECG” noise). */
-function smoothCycle(i: number, phase: number): number {
+function smoothCycle(i: number, phase: number) {
   const u = i / (COMPOSED_DEMO_DAY_COUNT - 1);
+
   return Math.sin(u * Math.PI * 2 + phase);
 }
 
 const START_MS = Date.UTC(2024, 0, 1, 12, 0, 0);
 
-/** UTC noon per day so x positions and labels stay stable across time zones. */
 const DAY_MS = 86_400_000;
 
-function isoDay(i: number): string {
+function isoDay(i: number) {
   return new Date(START_MS + i * DAY_MS).toISOString();
 }
 
-/** Desktop / mobile / installs with correlated, smoothed motion. */
 const composedTriSeriesData = Array.from(
   { length: COMPOSED_DEMO_DAY_COUNT },
   (_, i) => {
@@ -34,12 +32,15 @@ const composedTriSeriesData = Array.from(
         10 * Math.sin(i / 15) +
         (i / COMPOSED_DEMO_DAY_COUNT) * 14
     );
+
     const mobile = Math.round(
       88 + 22 * smoothCycle(i, 1.2) + 8 * Math.cos(i / 14)
     );
+
     const installs = Math.round(
       (desktop + mobile) * (0.102 + 0.012 * Math.sin(i / 20))
     );
+
     return {
       date: isoDay(i),
       desktop: Math.max(120, Math.min(260, desktop)),
@@ -49,14 +50,12 @@ const composedTriSeriesData = Array.from(
   }
 );
 
-const triCast = composedTriSeriesData as unknown as Record<string, unknown>[];
-
 export function Particle() {
   return (
     <ComposedChart
       aspectRatio="3 / 2"
       barGap={0}
-      data={triCast}
+      data={composedTriSeriesData}
       margin={{ bottom: 40, left: 8, right: 8, top: 20 }}
       maxBarSize={20}
       xDataKey="date"

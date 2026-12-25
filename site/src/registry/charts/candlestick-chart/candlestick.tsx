@@ -1,6 +1,7 @@
 "use client";
 
 import type { Transition } from "motion/react";
+import type { ChartDatum } from "../chart-utils/chart-data";
 
 import { memo, useMemo } from "react";
 
@@ -9,6 +10,7 @@ import { motion } from "motion/react";
 import { useChart } from "../chart-core/chart-context";
 import { useChartLegendHover } from "../chart-core/legend-hover";
 import { transitionWithDelay } from "../chart-utils/animation";
+import { readNumber } from "../chart-utils/chart-data";
 
 const DEFAULT_POSITIVE = "url(#candlestick-positive)";
 const DEFAULT_NEGATIVE = "url(#candlestick-negative)";
@@ -53,28 +55,28 @@ interface CandleGeometry {
   wickTop: number;
 }
 
-function getSolidColor(isPositive: boolean): string {
+function getSolidColor(isPositive: boolean) {
   return isPositive ? SOLID_POSITIVE : SOLID_NEGATIVE;
 }
 
 function computeGeometries(
-  renderData: Record<string, unknown>[],
+  renderData: ChartDatum[],
   xScale: (value: Date) => number | undefined,
   yScale: (value: number) => number | undefined,
-  xAccessor: (d: Record<string, unknown>) => Date,
+  xAccessor: (d: ChartDatum) => Date,
   candleWidth: number,
   positiveFill: string,
   negativeFill: string,
   bodyPatternPositive: string | undefined,
   bodyPatternNegative: string | undefined,
   insideStrokeWidth: number
-): CandleGeometry[] {
+) {
   return renderData.map((d) => {
     const date = xAccessor(d);
-    const open = d.open as number;
-    const high = d.high as number;
-    const low = d.low as number;
-    const close = d.close as number;
+    const open = readNumber(d, "open") ?? Number.NaN;
+    const high = readNumber(d, "high") ?? Number.NaN;
+    const low = readNumber(d, "low") ?? Number.NaN;
+    const close = readNumber(d, "close") ?? Number.NaN;
     const centerX = xScale(date) ?? 0;
     const yHigh = yScale(high) ?? 0;
     const yLow = yScale(low) ?? 0;
@@ -115,24 +117,23 @@ function geometryDimOpacity(
   fadedOpacity: number,
   legendHoveredIndex: number | null,
   hoveredTime: number | null
-): number {
+) {
   if (legendHoveredIndex !== null) {
     const dimFromLegend =
       (legendHoveredIndex === 0 && !geometry.isPositive) ||
       (legendHoveredIndex === 1 && geometry.isPositive);
+
     return dimFromLegend ? fadedOpacity : 1;
   }
+
   if (hoveredTime !== null && geometry.time !== hoveredTime) {
     return fadedOpacity;
   }
+
   return 1;
 }
 
-const CandlestickBody = memo(function CandlestickBody({
-  geometry,
-}: {
-  geometry: CandleGeometry;
-}) {
+const CandlestickBody = memo(({ geometry }: { geometry: CandleGeometry }) => {
   const {
     wickLeft,
     wickTop,
@@ -167,7 +168,7 @@ const CandlestickBody = memo(function CandlestickBody({
         x={bodyLeft}
         y={bodyTop}
       />
-      {bodyPattern ? (
+      {bodyPattern !== undefined && bodyPattern !== "" ? (
         <rect
           fill={bodyPattern}
           height={bodyHeight}
@@ -195,18 +196,20 @@ const CandlestickBody = memo(function CandlestickBody({
   );
 });
 
-const CandlestickBodies = memo(function CandlestickBodies({
-  geometries,
-  fadedOpacity,
-  legendHoveredIndex,
-  hoveredTime,
-}: {
-  geometries: CandleGeometry[];
-  fadedOpacity: number;
-  legendHoveredIndex: number | null;
-  hoveredTime: number | null;
-}) {
-  return (
+CandlestickBody.displayName = "CandlestickBody";
+
+const CandlestickBodies = memo(
+  ({
+    geometries,
+    fadedOpacity,
+    legendHoveredIndex,
+    hoveredTime,
+  }: {
+    geometries: CandleGeometry[];
+    fadedOpacity: number;
+    legendHoveredIndex: number | null;
+    hoveredTime: number | null;
+  }) => (
     <>
       {geometries.map((geometry) => (
         <g
@@ -217,14 +220,17 @@ const CandlestickBodies = memo(function CandlestickBodies({
             legendHoveredIndex,
             hoveredTime
           )}
-          style={{ transition: "opacity 0.15s ease-in-out" }}
+          // oxlint-disable-next-line shadcn/no-arbitrary-values -- the CSS keyword, Tailwind's own curve is a different one
+          className="transition-opacity duration-150 ease-[ease-in-out]"
         >
           <CandlestickBody geometry={geometry} />
         </g>
       ))}
     </>
-  );
-});
+  )
+);
+
+CandlestickBodies.displayName = "CandlestickBodies";
 
 interface AnimatedCandleProps {
   delay: number;
@@ -277,7 +283,7 @@ function AnimatedCandle({
         x={geometry.bodyLeft}
         y={geometry.bodyTop}
       />
-      {geometry.bodyPattern ? (
+      {geometry.bodyPattern !== undefined && geometry.bodyPattern !== "" ? (
         <motion.rect
           animate={{ scaleY: 1 }}
           fill={geometry.bodyPattern}
@@ -319,6 +325,7 @@ export function Candlestick({
     columnWidth,
     hoveredCandleIndex,
   } = useChart();
+
   const { hoveredIndex: legendHoveredIndex } = useChartLegendHover();
 
   const candleWidth = Math.min(bandWidth ?? columnWidth * 0.8, columnWidth);
@@ -352,21 +359,26 @@ export function Candlestick({
   );
 
   const hoveredTime = useMemo(() => {
-    if (hoveredCandleIndex == null) {
+    if (hoveredCandleIndex === undefined || hoveredCandleIndex === null) {
       return null;
     }
+
     const point = data[hoveredCandleIndex];
+
     return point ? xAccessor(point).getTime() : null;
   }, [hoveredCandleIndex, data, xAccessor]);
 
   const highlightGeometry = useMemo(() => {
-    if (hoveredCandleIndex == null) {
+    if (hoveredCandleIndex === undefined || hoveredCandleIndex === null) {
       return null;
     }
+
     const point = data[hoveredCandleIndex];
+
     if (!point) {
       return null;
     }
+
     return (
       computeGeometries(
         [point],
@@ -400,13 +412,15 @@ export function Candlestick({
     duration: 0.8,
     type: "spring",
   };
+
   const enter = enterTransition ?? defaultEnter;
+
   const staggerDelayMs =
     data.length > 0 ? (animationDuration * 0.6) / data.length : 0;
 
   if (animate && !isLoaded) {
     return (
-      <g className="chart-candlesticks">
+      <g data-slot="chart-candlesticks">
         {geometries.map((geometry, index) => (
           <AnimatedCandle
             delay={(index * staggerDelayMs) / 1000}
@@ -421,7 +435,7 @@ export function Candlestick({
   }
 
   return (
-    <g className="chart-candlesticks">
+    <g data-slot="chart-candlesticks">
       <CandlestickBodies
         fadedOpacity={fadedOpacity}
         geometries={geometries}

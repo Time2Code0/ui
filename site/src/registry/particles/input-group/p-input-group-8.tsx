@@ -34,7 +34,7 @@ export function Particle() {
                 aria-label="Copy"
                 onClick={() => {
                   if (inputRef.current) {
-                    copyToClipboard(inputRef.current.value);
+                    void copyToClipboard(inputRef.current.value);
                   }
                 }}
                 size="icon-xs"

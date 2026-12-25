@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { siteConfig } from "@/lib/config";
 import { baseUrl } from "@/lib/utils";
 
-/** The component mosaic of the 404 page with the name in its center. */
 const image = {
   alt: siteConfig.name,
   height: 1260,
@@ -11,7 +10,7 @@ const image = {
   width: 2400,
 };
 
-export function createMetadata(override: Metadata): Metadata {
+export function createMetadata(override: Metadata) {
   return {
     ...override,
     openGraph: {

@@ -7,11 +7,10 @@ import { motion } from "motion/react";
 
 import { useResizeObserver } from "@/registry/hooks/use-resize-observer";
 
-interface AnimatedSizeContainerProps
-  extends Omit<
-    React.ComponentPropsWithRef<typeof motion.div>,
-    "animate" | "children"
-  > {
+interface AnimatedSizeContainerProps extends Omit<
+  React.ComponentPropsWithRef<typeof motion.div>,
+  "animate" | "children"
+> {
   children: React.ReactNode;
   height?: boolean;
   width?: boolean;

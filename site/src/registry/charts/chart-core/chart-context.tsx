@@ -2,23 +2,18 @@
 
 import type { ScaleBand, ScaleLinear, ScaleTime } from "d3-scale";
 import type { Transition } from "motion/react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
+import type { ChartDatum } from "../chart-utils/chart-data";
 import type { ChartPhase, ChartStatus } from "./chart-phase";
 import type { ReferenceAreaConfig } from "./reference-area-config";
 import type { ChartSelection } from "./use-chart-interaction";
 import type { YDomain } from "./y-domain-utils";
 
-import {
-  type Dispatch,
-  type RefObject,
-  type SetStateAction,
-  useEffect,
-  useState,
-} from "react";
+import { useEffect, useState } from "react";
 
 import { createSplitContext } from "../chart-utils/split-context";
 import { DEFAULT_Y_AXIS_ID } from "./y-axis-scales";
 
-// CSS variable references for theming
 export const chartCssVars = {
   background: "var(--color-background)",
   badgeBackground: "var(--color-foreground)",
@@ -67,7 +62,7 @@ export interface TooltipData {
   /** Index in the data array */
   index: number;
   /** The data point being hovered */
-  point: Record<string, unknown>;
+  point: ChartDatum;
   /** X position in pixels (relative to chart area) */
   x: number;
   /** X positions for each series (for grouped bars), keyed by dataKey */
@@ -106,15 +101,12 @@ export interface ChartHoverContextValue {
   /** Clear the current selection */
   clearSelection?: () => void;
 
-  // Bar chart hover (optional - only present in BarChart)
   /** Index of currently hovered bar */
   hoveredBarIndex?: number | null;
 
-  // Candlestick hover (optional - only present in CandlestickChart)
   /** Index of currently hovered candle */
   hoveredCandleIndex?: number | null;
 
-  // Selection state (optional - only present when useChartInteraction is used)
   /** Current drag/pinch selection range */
   selection?: ChartSelection | null;
   /** Setter for hovered bar index */
@@ -123,7 +115,6 @@ export interface ChartHoverContextValue {
   setHoveredCandleIndex?: (index: number | null) => void;
   /** Setter for tooltip data */
   setTooltipData: Dispatch<SetStateAction<TooltipData | null>>;
-  // Tooltip state
   /** Current tooltip data including position */
   tooltipData: TooltipData | null;
 }
@@ -139,21 +130,17 @@ export interface ChartContextValue extends ChartHoverContextValue {
   /** Width of each bar band */
   bandWidth?: number;
 
-  // Bar chart specific (optional - only present in BarChart)
   /** Band scale for categorical x-axis (bar charts) */
   barScale?: ScaleBand<string>;
   /** X accessor for bar charts (returns string instead of Date) */
-  barXAccessor?: (d: Record<string, unknown>) => string;
+  barXAccessor?: (d: ChartDatum) => string;
 
-  // Loading / lifecycle (LineChart status transitions)
   chartPhase: ChartPhase;
   chartStatus: ChartStatus;
 
-  // Column width for spacing calculations
   /** Width of a single data column */
   columnWidth: number;
 
-  // ComposedChart + SeriesBar (optional)
   /** `SeriesBar` dataKeys in tree order, for grouped columns at each x */
   composedBarDataKeys?: string[];
   /** Gap between grouped `SeriesBar` columns in px. */
@@ -169,14 +156,11 @@ export interface ChartContextValue extends ChartHoverContextValue {
   /** Per-row cumulative offsets for stacked `SeriesBar` (data index → dataKey → offset). */
   composedStackOffsets?: Map<number, Map<string, number>>;
 
-  // Container ref for portals
   /** Ref to the chart container (for portals) */
   containerRef: RefObject<HTMLDivElement | null>;
-  // Data
   /** The chart's data array */
-  data: Record<string, unknown>[];
+  data: ChartDatum[];
 
-  // Pre-computed date labels for ticker animation
   /** Pre-computed date labels for the ticker */
   dateLabels: string[];
   /** Motion enter transition (spring or tween) — drives clip reveal when spring. */
@@ -188,11 +172,9 @@ export interface ChartContextValue extends ChartHoverContextValue {
   /** Chart area width (excluding margins) */
   innerWidth: number;
 
-  // Animation state
   /** Whether the chart has finished its initial animation */
   isLoaded: boolean;
 
-  // Line configurations (extracted from children)
   /** Registered line/bar configurations */
   lines: LineConfig[];
   /** Centered label while `chartPhase` shows loading chrome. */
@@ -214,7 +196,7 @@ export interface ChartContextValue extends ChartHoverContextValue {
   /** {@link ReferenceArea} bands — drives y-axis label colors in range. */
   referenceAreas: ReferenceAreaConfig[];
   /** Decimated subset for SVG path rendering; equals `data` when no decimation is needed. */
-  renderData: Record<string, unknown>[];
+  renderData: ChartDatum[];
   /** Increments when enter animation should replay. */
   revealEpoch?: number;
   /** Squares variant — snap tooltip to top square and size ring dots. */
@@ -224,20 +206,17 @@ export interface ChartContextValue extends ChartHoverContextValue {
   /** Stack offsets: Map of data index -> Map of dataKey -> cumulative offset */
   stackOffsets?: Map<number, Map<string, number>>;
 
-  // Dimensions
   /** Total chart width in pixels */
   width: number;
 
-  // X accessor - how to get the x value from data points
   /** Function to get the Date from a data point */
-  xAccessor: (d: Record<string, unknown>) => Date;
+  xAccessor: (d: ChartDatum) => Date;
 
   /** Active brush zoom range — when set, axis ticks align to visible data rows. */
   xDomain?: [Date, Date];
   /** Full dataset length when brush zoom is enabled (for zoom vs full-range detection). */
   xDomainSlotCount?: number;
 
-  // Scales
   /** Time scale for x-axis (line/area charts) */
   xScale: ScaleTime<number, number>;
   /** Nice’d y-domains per axis from skeleton data (placeholder). */
@@ -300,21 +279,24 @@ export { ChartProvider, useChartHover, useChartStable };
  */
 export function useChartPortalContainer<T extends HTMLElement>(
   containerRef: RefObject<T | null> | undefined
-): T | null {
+) {
   const [container, setContainer] = useState<T | null>(null);
   useEffect(() => {
     setContainer(containerRef?.current ?? null);
   }, [containerRef]);
+
   return container;
 }
 
 /** Y-scale for a series axis (`yAxisId` on Line / Area / YAxis). */
-export function useYScale(
-  yAxisId?: string | number
-): ScaleLinear<number, number> {
+export function useYScale(yAxisId?: string | number) {
   const { yScales, yScale } = useChartStable();
+
   const id =
-    yAxisId == null || yAxisId === "" ? DEFAULT_Y_AXIS_ID : String(yAxisId);
+    yAxisId === undefined || yAxisId === ""
+      ? DEFAULT_Y_AXIS_ID
+      : String(yAxisId);
+
   return yScales[id] ?? yScale;
 }
 
@@ -324,11 +306,9 @@ export function useYScale(
  * `useChartStable()` or `useChartHover()` for hot consumers that only need
  * one slice.
  */
-export function useChart(): ChartContextValue {
+export function useChart() {
   const stable = useChartStable();
   const hover = useChartHover();
-  // Identity changes on every hover (hover is the volatile slice) — that's
-  // fine for consumers using this merged hook; they explicitly opted in to
-  // re-rendering on hover.
+
   return { ...stable, ...hover };
 }

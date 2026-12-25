@@ -19,22 +19,22 @@ export default function Layout({ children }: LayoutProps<"/">) {
   return (
     <NextProvider>
       <ColorThemeProvider>
-        <div className="pointer-events-none fixed inset-y-0 left-1/2 hidden w-full max-w-[90rem] -translate-x-1/2 md:block">
+        <div className="pointer-events-none fixed inset-y-0 left-1/2 hidden w-full max-w-360 -translate-x-1/2 md:block">
           <div className="absolute inset-x-4 inset-y-0 border-x lg:inset-x-6" />
         </div>
 
         <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-sm">
-          <div className="mx-auto w-full max-w-[90rem] md:px-4 lg:px-6">
+          <div className="mx-auto w-full max-w-360 md:px-4 lg:px-6">
             <div
               className={cn(
                 "relative flex h-16 items-center justify-between gap-2 border-x px-4 sm:px-6",
-                "before:absolute before:-bottom-0.75 before:left-[-3.5px] before:size-1.5 before:bg-background-muted before:ring-1 before:ring-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-background))] max-md:before:hidden",
-                "after:absolute after:right-[-3.5px] after:-bottom-0.75 after:size-1.5 after:bg-background-muted after:ring-1 after:ring-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-background))] max-md:after:hidden"
+                "before:absolute before:-inset-s-corner before:-bottom-0.75 before:size-1.5 before:bg-background-muted before:ring-1 before:ring-border-solid max-md:before:hidden",
+                "after:absolute after:-inset-e-corner after:-bottom-0.75 after:size-1.5 after:bg-background-muted after:ring-1 after:ring-border-solid max-md:after:hidden"
               )}
             >
               <div className="flex items-center gap-2">
                 <Link href="https://time2code.dev">
-                  <div className="size-8 rounded-lg bg-blue-400" />
+                  <div className="size-8 rounded-lg bg-logo" />
                 </Link>
 
                 <svg
@@ -53,7 +53,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
                 </svg>
 
                 <Link
-                  className="select-none font-redaction text-xl uppercase"
+                  className="font-redaction text-xl uppercase select-none"
                   href="/"
                 >
                   UI
@@ -88,20 +88,20 @@ export default function Layout({ children }: LayoutProps<"/">) {
           </div>
         </header>
 
-        <div className="mx-auto w-full max-w-[90rem] flex-1 md:px-4 lg:px-6">
+        <div className="mx-auto w-full max-w-360 flex-1 md:px-4 lg:px-6">
           {children}
         </div>
 
         <footer className="border-t">
-          <div className="mx-auto w-full max-w-[90rem] md:px-4 lg:px-6">
+          <div className="mx-auto w-full max-w-360 md:px-4 lg:px-6">
             <div
               className={cn(
                 "relative flex h-12 items-center justify-center",
-                "before:absolute before:-top-0.75 before:-left-0.5 before:size-1.5 before:bg-background-muted before:ring-1 before:ring-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-background))] max-md:before:hidden",
-                "after:absolute after:-top-0.75 after:-right-0.75 after:size-1.5 after:bg-background-muted after:ring-1 after:ring-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-background))] max-md:after:hidden"
+                "before:absolute before:-inset-s-0.5 before:-top-0.75 before:size-1.5 before:bg-background-muted before:ring-1 before:ring-border-solid max-md:before:hidden",
+                "after:absolute after:-inset-e-0.75 after:-top-0.75 after:size-1.5 after:bg-background-muted after:ring-1 after:ring-border-solid max-md:after:hidden"
               )}
             >
-              <p className="text-foreground-muted text-sm">
+              <p className="text-sm text-pretty text-foreground-muted">
                 Made by{" "}
                 <Link
                   className="underline underline-offset-2 transition-colors hover:text-foreground"

@@ -27,13 +27,13 @@ export function Particle() {
     <Combobox items={items}>
       <ComboboxInput
         aria-label="Select an item"
-        placeholder="Select an item..."
+        placeholder="Select an item…"
         size="lg"
       />
       <ComboboxPopup>
         <ComboboxEmpty>No results found.</ComboboxEmpty>
         <ComboboxList>
-          {(item) => (
+          {(item: (typeof items)[number]) => (
             <ComboboxItem key={item.value} value={item}>
               {item.label}
             </ComboboxItem>

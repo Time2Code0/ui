@@ -15,7 +15,7 @@ export async function ParticlesDisplay({
 
   if (particles.length === 0) {
     return (
-      <p className="pb-12 text-center text-foreground-muted">
+      <p className="pb-12 text-center text-pretty text-foreground-muted">
         No particles found for the selected filters
       </p>
     );

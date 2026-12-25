@@ -1,11 +1,17 @@
 "use client";
 
+import type { ScaleTime } from "d3-scale";
+import type { CurveFactory } from "d3-shape";
+import type { RefObject } from "react";
 import type { LoadingStyle } from "../chart-core/chart-phase";
 import type { SeriesPointMarkerStyle } from "../chart-series-markers/series-point-marker";
+import type { LineLoadingPulseMode } from "../chart-series/series-loading-pulse";
+import type { ChartDatum } from "../chart-utils/chart-data";
+import type { FadeEdges } from "../chart-utils/fade-edges";
 
-import { type RefObject, useCallback, useId, useMemo, useRef } from "react";
+import { useCallback, useId, useMemo, useRef } from "react";
 
-import { type CurveFactory, curveNatural } from "d3-shape";
+import { curveNatural } from "d3-shape";
 
 import {
   chartCssVars,
@@ -15,6 +21,10 @@ import {
 import { isSeriesContentPhase } from "../chart-core/chart-phase";
 import { linePath } from "../chart-core/line-path";
 import {
+  resolveMarkerColors,
+  SeriesMarkers,
+} from "../chart-series-markers/series-markers";
+import {
   resolveDashTailBounds,
   SeriesDashTailOverlay,
   usePathStrokeMetrics,
@@ -22,17 +32,15 @@ import {
 import { SeriesHighlightLayer } from "../chart-series/series-highlight";
 import { SeriesHoverDim } from "../chart-series/series-hover-dim";
 import {
-  type LineLoadingPulseMode,
   SeriesLoadingOverlays,
   useSeriesLoadingPulse,
 } from "../chart-series/series-loading-pulse";
-import { SeriesMarkers } from "../chart-series-markers/series-markers";
 import {
-  type FadeEdges,
   fadeGradientStops,
   resolveFadeSides,
   viewportFadeGradientAttrs,
 } from "../chart-utils/fade-edges";
+import { isNumber } from "../chart-utils/type-guards";
 import { useAnimatedSeriesPath } from "./use-animated-series-path";
 
 export interface LineProps {
@@ -61,7 +69,6 @@ export interface LineProps {
    * default; set `false` to disable even during loading.
    */
   loading?: boolean;
-  /** Override pulse animation mode (loop / exit / enter). @internal */
   loadingPulseMode?: LineLoadingPulseMode;
   /** Stroke color for the loading pulse overlay. @default var(--color-foreground) */
   loadingStroke?: string;
@@ -104,14 +111,14 @@ function LineSeriesStroke({
 }: {
   animatedPathD: string;
   curve: CurveFactory;
-  getY: (datum: Record<string, unknown>) => number;
+  getY: (datum: ChartDatum) => number;
   pathRef: RefObject<SVGPathElement | null>;
-  renderData: Record<string, unknown>[];
+  renderData: ChartDatum[];
   strokeWidth: number;
   useDataTransitionPath: boolean;
   visibleStroke: string;
-  xAccessor: (datum: Record<string, unknown>) => Date;
-  xScale: (value: Date) => number | undefined;
+  xAccessor: (datum: ChartDatum) => Date;
+  xScale: ScaleTime<number, number>;
 }) {
   const d =
     useDataTransitionPath && animatedPathD
@@ -148,18 +155,12 @@ export function Line({
   dashFromIndex,
   dashArray = "6,4",
   loading,
-  loadingStroke = chartCssVars.foreground,
-  loadingStrokeOpacity = 0.5,
+  loadingStroke,
+  loadingStrokeOpacity,
   loadingPulseMode,
   onLoadingPulseCycleComplete,
-  loadingStyle = "pulse",
+  loadingStyle,
 }: LineProps) {
-  // Stable slice only: hover state lives inside `<SeriesHoverDim>` and
-  // `<SeriesHighlightLayer>` so this component (and its expensive
-  // <SeriesDashTailOverlay> child) does not re-render on cursor motion.
-  // The reveal-clip is now a single shared clipPath at the chart-shell
-  // level (`time-series-chart-shell.tsx`); we no longer render a per-line
-  // `<ChartRevealClip>` or read `revealEpoch` here.
   const {
     data,
     renderData,
@@ -172,8 +173,10 @@ export function Line({
     notifyLoadingPulseComplete,
     yDomainTweenDuration,
   } = useChartStable();
+
   const yScale = useYScale(yAxisId);
   const useDataTransitionPath = animate && chartPhase === "ready";
+
   const { pathD: animatedPathD } = useAnimatedSeriesPath({
     chartPhase,
     curve,
@@ -199,14 +202,17 @@ export function Line({
     notifyLoadingPulseComplete,
     onCycleComplete: onLoadingPulseCycleComplete,
   });
+
   const effectiveShowHighlight = showHighlight && !showLoadingPulse;
 
   const seriesIndex = useMemo(() => {
     const index = lines.findIndex((line) => line.dataKey === dataKey);
-    return index >= 0 ? index : 0;
+
+    return index === -1 ? 0 : index;
   }, [lines, dataKey]);
 
   const pathRef = useRef<SVGPathElement>(null);
+
   const { pathLength, pathD } = usePathStrokeMetrics(pathRef, [
     renderData,
     innerWidth,
@@ -219,9 +225,10 @@ export function Line({
   const gradientId = `line-gradient-${dataKey}-${reactId}`;
 
   const getY = useCallback(
-    (d: Record<string, unknown>) => {
+    (d: ChartDatum) => {
       const value = d[dataKey];
-      return typeof value === "number" ? (yScale(value) ?? 0) : 0;
+
+      return isNumber(value) ? (yScale(value) ?? 0) : 0;
     },
     [dataKey, yScale]
   );
@@ -232,6 +239,7 @@ export function Line({
   const fadeStops = fadeSides.any ? fadeGradientStops(fadeSides) : null;
   const showSeriesStroke = isSeriesContentPhase(chartPhase);
   let visibleStroke = "transparent";
+
   if (showSeriesStroke && !hasDashTail) {
     visibleStroke = lineStroke;
   }
@@ -248,7 +256,8 @@ export function Line({
               <stop
                 key={stop.offset}
                 offset={stop.offset}
-                style={{ stopColor: stroke, stopOpacity: stop.opacity }}
+                stopColor={stroke}
+                stopOpacity={stop.opacity}
               />
             ))}
           </linearGradient>
@@ -293,8 +302,7 @@ export function Line({
           animate={animate}
           dataKey={dataKey}
           {...markers}
-          fill={markers?.fill ?? stroke}
-          stroke={markers?.stroke ?? markers?.fill ?? stroke}
+          {...resolveMarkerColors(markers, stroke)}
         />
       ) : null}
 

@@ -1,40 +1,55 @@
-export function decimateTimeSeries<T extends Record<string, unknown>>(
+import type { ChartDatum } from "../chart-utils/chart-data";
+
+import { isNumber } from "../chart-utils/type-guards";
+
+export function decimateTimeSeries<T extends ChartDatum>(
   data: T[],
   maxPoints: number,
   valueKeys: string[] = []
-): T[] {
+) {
   const len = data.length;
+
   if (maxPoints >= len || maxPoints < 3) {
     return data;
   }
 
-  const getY = (point: T, index: number): number => {
+  const getY = (index: number) => {
+    const point = data[index];
+
+    if (!point) {
+      return index;
+    }
+
     if (valueKeys.length === 0) {
       for (const val of Object.values(point)) {
-        if (typeof val === "number") {
+        if (isNumber(val)) {
           return val;
         }
       }
+
       return index;
     }
 
     let sum = 0;
     let count = 0;
+
     for (const key of valueKeys) {
       const val = point[key];
-      if (typeof val === "number") {
+
+      if (isNumber(val)) {
         sum += val;
-        count++;
+        count += 1;
       }
     }
+
     return count > 0 ? sum / count : index;
   };
 
-  const sampled: T[] = [data[0] as T];
+  const sampled = data.slice(0, 1);
   const bucketSize = (len - 2) / (maxPoints - 2);
   let previousIndex = 0;
 
-  for (let i = 0; i < maxPoints - 2; i++) {
+  for (let i = 0; i < maxPoints - 2; i += 1) {
     const rangeStart = Math.floor((i + 1) * bucketSize) + 1;
     const rangeEnd = Math.min(Math.floor((i + 2) * bucketSize) + 1, len - 1);
 
@@ -43,55 +58,56 @@ export function decimateTimeSeries<T extends Record<string, unknown>>(
     const nextCount = Math.max(0, nextRangeEnd - nextRangeStart);
 
     let avgX = len - 1;
-    let avgY = getY(data[len - 1] as T, len - 1);
+    let avgY = getY(len - 1);
+
     if (nextCount > 0) {
       avgX = 0;
       avgY = 0;
-      for (let j = nextRangeStart; j < nextRangeEnd; j++) {
+
+      for (let j = nextRangeStart; j < nextRangeEnd; j += 1) {
         avgX += j;
-        avgY += getY(data[j] as T, j);
+        avgY += getY(j);
       }
+
       avgX /= nextCount;
       avgY /= nextCount;
     }
 
-    const pointA = data[previousIndex] as T;
     const ax = previousIndex;
-    const ay = getY(pointA, previousIndex);
+    const ay = getY(previousIndex);
 
     let maxArea = -1;
     let maxIndex = rangeStart;
 
-    for (let j = rangeStart; j < rangeEnd; j++) {
+    for (let j = rangeStart; j < rangeEnd; j += 1) {
       const area =
-        Math.abs(
-          (ax - avgX) * (getY(data[j] as T, j) - ay) - (ax - j) * (avgY - ay)
-        ) * 0.5;
+        Math.abs((ax - avgX) * (getY(j) - ay) - (ax - j) * (avgY - ay)) * 0.5;
+
       if (area > maxArea) {
         maxArea = area;
         maxIndex = j;
       }
     }
 
-    sampled.push(data[maxIndex] as T);
+    sampled.push(...data.slice(maxIndex, maxIndex + 1));
     previousIndex = maxIndex;
   }
 
-  sampled.push(data[len - 1] as T);
-  return sampled;
+  return [...sampled, ...data.slice(-1)];
 }
 
 /** ~1.5 points per pixel — enough for crisp curves without over-drawing. */
-export function maxRenderPointsForWidth(innerWidth: number): number {
+export function maxRenderPointsForWidth(innerWidth: number) {
   return Math.max(64, Math.ceil(innerWidth * 1.5));
 }
 
 /** Bucket OHLC rows into fewer candles while preserving high/low extremes. */
-export function decimateOhlcData<T extends Record<string, unknown>>(
+export function decimateOhlcData<T extends ChartDatum>(
   data: T[],
   maxPoints: number
-): T[] {
+) {
   const len = data.length;
+
   if (maxPoints >= len || maxPoints < 2) {
     return data;
   }
@@ -99,26 +115,30 @@ export function decimateOhlcData<T extends Record<string, unknown>>(
   const bucketSize = len / maxPoints;
   const sampled: T[] = [];
 
-  for (let i = 0; i < maxPoints; i++) {
+  for (let i = 0; i < maxPoints; i += 1) {
     const start = Math.floor(i * bucketSize);
     const end = Math.min(len, Math.floor((i + 1) * bucketSize));
-    if (start >= end) {
+
+    const bucket = data.slice(start, end);
+    const first = bucket.at(0);
+    const last = bucket.at(-1);
+
+    if (!(first && last)) {
       continue;
     }
 
-    const bucket = data.slice(start, end);
-    const first = bucket[0] as T;
-    const last = bucket.at(-1) as T;
-
     let high = Number.NEGATIVE_INFINITY;
     let low = Number.POSITIVE_INFINITY;
+
     for (const row of bucket) {
       const rowHigh = row.high;
       const rowLow = row.low;
-      if (typeof rowHigh === "number" && rowHigh > high) {
+
+      if (isNumber(rowHigh) && rowHigh > high) {
         high = rowHigh;
       }
-      if (typeof rowLow === "number" && rowLow < low) {
+
+      if (isNumber(rowLow) && rowLow < low) {
         low = rowLow;
       }
     }
@@ -129,17 +149,17 @@ export function decimateOhlcData<T extends Record<string, unknown>>(
       high: Number.isFinite(high) ? high : last.high,
       low: Number.isFinite(low) ? low : last.low,
       open: first.open,
-    } as T);
+    });
   }
 
   return sampled;
 }
 
 export function filterDataByXDomain(
-  data: Record<string, unknown>[],
+  data: ChartDatum[],
   xDomain: [Date, Date],
-  xAccessor: (d: Record<string, unknown>) => Date
-): Record<string, unknown>[] {
+  xAccessor: (d: ChartDatum) => Date
+) {
   const start = xDomain[0].getTime();
   const end = xDomain[1].getTime();
   const minTime = Math.min(start, end);
@@ -147,14 +167,15 @@ export function filterDataByXDomain(
 
   return data.filter((d) => {
     const time = xAccessor(d).getTime();
+
     return time >= minTime && time <= maxTime;
   });
 }
 
 function resolveDataXExtent(
-  data: Record<string, unknown>[],
-  xAccessor: (d: Record<string, unknown>) => Date
-): [Date, Date] | null {
+  data: ChartDatum[],
+  xAccessor: (d: ChartDatum) => Date
+) {
   if (data.length === 0) {
     return null;
   }
@@ -164,9 +185,11 @@ function resolveDataXExtent(
 
   for (const point of data) {
     const time = xAccessor(point).getTime();
+
     if (time < minTime) {
       minTime = time;
     }
+
     if (time > maxTime) {
       maxTime = time;
     }
@@ -176,21 +199,24 @@ function resolveDataXExtent(
     return null;
   }
 
-  return [new Date(minTime), new Date(maxTime)];
+  return [new Date(minTime), new Date(maxTime)] satisfies [Date, Date];
 }
 
 /** Brush track extent — optionally extends past the last data row (e.g. projections). */
 export function resolveBrushTrackXExtent(
-  data: Record<string, unknown>[],
-  xAccessor: (d: Record<string, unknown>) => Date,
+  data: ChartDatum[],
+  xAccessor: (d: ChartDatum) => Date,
   xExtentMax?: Date
-): [Date, Date] | null {
+) {
   const extent = resolveDataXExtent(data, xAccessor);
+
   if (!extent) {
     return null;
   }
+
   if (!xExtentMax || xExtentMax.getTime() <= extent[1].getTime()) {
     return extent;
   }
-  return [extent[0], xExtentMax];
+
+  return [extent[0], xExtentMax] satisfies [Date, Date];
 }

@@ -31,8 +31,8 @@ export function Particle() {
             <AvatarFallback>{person.initials}</AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-col">
-            <span className="truncate font-medium text-sm">{person.name}</span>
-            <span className="truncate text-foreground-muted text-xs">
+            <span className="truncate text-sm font-medium">{person.name}</span>
+            <span className="truncate text-xs text-foreground-muted">
               {person.role}
             </span>
           </div>

@@ -25,6 +25,143 @@ export const segmentedControlIndicatorSurfaceClassName = "rounded-md bg-accent";
 const SegmentedControlContext: React.Context<SegmentedControlSize> =
   createContext<SegmentedControlSize>("default");
 
+const activeItemSelector =
+  ':scope > [data-checked], :scope > [aria-current="page"], :scope > [data-pressed]';
+
+const observedAttributes: string[] = [
+  "data-checked",
+  "aria-current",
+  "data-pressed",
+];
+
+function isSameRect(a: ActiveItemRect | null, b: ActiveItemRect | null) {
+  return (
+    a?.left === b?.left &&
+    a?.top === b?.top &&
+    a?.width === b?.width &&
+    a?.height === b?.height
+  );
+}
+
+const MAX_LAYOUT_ROUNDING_ERROR = 2;
+
+function getCssSize(element: HTMLElement) {
+  const style = getComputedStyle(element);
+  const width = Number(style.width.replace("px", "")) || 0;
+  const height = Number(style.height.replace("px", "")) || 0;
+
+  if (
+    Math.round(width) !== element.offsetWidth ||
+    Math.round(height) !== element.offsetHeight
+  ) {
+    return { height: element.offsetHeight, width: element.offsetWidth };
+  }
+
+  return { height, width };
+}
+
+function measureItem(item: HTMLElement, root: HTMLElement) {
+  const { width, height } = getCssSize(item);
+  const rootSize = getCssSize(root);
+  const itemRect = item.getBoundingClientRect();
+  const rootRect = root.getBoundingClientRect();
+  const scaleX = rootSize.width > 0 ? rootRect.width / rootSize.width : 1;
+  const scaleY = rootSize.height > 0 ? rootRect.height / rootSize.height : 1;
+
+  const rectLeft =
+    (itemRect.left - rootRect.left) / scaleX -
+    root.clientLeft +
+    root.scrollLeft;
+
+  const rectTop =
+    (itemRect.top - rootRect.top) / scaleY - root.clientTop + root.scrollTop;
+
+  const isUndistorted =
+    Math.abs(rectLeft - item.offsetLeft) <= MAX_LAYOUT_ROUNDING_ERROR &&
+    Math.abs(rectTop - item.offsetTop) <= MAX_LAYOUT_ROUNDING_ERROR;
+
+  return {
+    height,
+    left: isUndistorted ? rectLeft : item.offsetLeft,
+    top: isUndistorted ? rectTop : item.offsetTop,
+    width,
+  };
+}
+
+function SegmentedControlIndicator() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [rect, setRect] = useState<ActiveItemRect | null>(null);
+
+  useLayoutEffect(() => {
+    const follow = (root: HTMLElement) => {
+      const update = () => {
+        const item = root.querySelector<HTMLElement>(activeItemSelector);
+        const next = item ? measureItem(item, root) : null;
+        setRect((previous) => (isSameRect(previous, next) ? previous : next));
+      };
+
+      update();
+
+      const resizeObserver = new ResizeObserver(update);
+
+      const mutationObserver = new MutationObserver((records) => {
+        if (records.some((record) => record.type === "childList")) {
+          observeItems();
+        }
+
+        update();
+      });
+
+      const observeItems = () => {
+        resizeObserver.disconnect();
+        resizeObserver.observe(root);
+
+        for (const child of root.children) {
+          resizeObserver.observe(child);
+          mutationObserver.observe(child, {
+            attributeFilter: observedAttributes,
+            attributes: true,
+          });
+        }
+      };
+
+      mutationObserver.observe(root, { childList: true });
+      observeItems();
+
+      return () => {
+        resizeObserver.disconnect();
+        mutationObserver.disconnect();
+      };
+    };
+
+    const root = ref.current?.parentElement;
+
+    return root ? follow(root) : undefined;
+  }, []);
+
+  const cssVars: React.CSSProperties & Record<`--${string}`, string | number> =
+    {
+      "--active-item-height": `${rect?.height ?? 0}px`,
+      "--active-item-left": `${rect?.left ?? 0}px`,
+      "--active-item-top": `${rect?.top ?? 0}px`,
+      "--active-item-width": `${rect?.width ?? 0}px`,
+    };
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute top-0 left-0 -z-1 h-(--active-item-height) w-(--active-item-width) translate-x-(--active-item-left) translate-y-(--active-item-top) transition-[width,height,translate] duration-200 ease-in-out motion-reduce:transition-none",
+        segmentedControlIndicatorSurfaceClassName
+      )}
+      data-slot="segmented-control-indicator"
+      hidden={!rect}
+      ref={ref}
+      style={cssVars}
+    />
+  );
+}
+
 export function SegmentedControl({
   className,
   children,
@@ -33,7 +170,7 @@ export function SegmentedControl({
   ...props
 }: useRender.ComponentProps<"div"> & {
   size?: SegmentedControlSize;
-}): React.ReactElement {
+}) {
   const defaultProps = {
     children: (
       <>
@@ -69,172 +206,38 @@ export function SegmentedControlItem({
   ...props
 }: useRender.ComponentProps<"button"> & {
   size?: SegmentedControlSize;
-}): React.ReactElement {
+}) {
   const contextSize = use(SegmentedControlContext);
   const resolvedSize = size ?? contextSize;
 
   const defaultProps = {
     className: cn(
-      "relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium text-foreground-muted text-sm outline-2 outline-transparent transition-[color,outline-color] hover:bg-transparent hover:text-foreground-muted focus-visible:outline-foreground",
+      "relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent text-sm font-medium whitespace-nowrap text-foreground-muted outline-2 outline-transparent transition-[color,outline-color] select-none hover:bg-transparent hover:text-foreground-muted focus-visible:outline-foreground",
       "disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50",
       "data-checked:bg-background data-checked:text-foreground",
       "aria-[current=page]:bg-background aria-[current=page]:text-foreground",
       "data-pressed:bg-background data-pressed:text-foreground",
-      "[:has(>[data-slot=segmented-control-indicator]:not([hidden]))>&]:bg-transparent!",
+      "[:has(>[data-slot=segmented-control-indicator]:not([hidden]))>&]:bg-transparent",
       segmentedControlItemLayoutClassName,
       segmentedControlItemSizeClassNames[resolvedSize],
       className
     ),
     "data-size": resolvedSize,
     "data-slot": "segmented-control-item",
-    ...(render ? {} : { type: "button" as const }),
   };
+
+  const buttonProps = render ? undefined : { type: "button" as const };
 
   return useRender({
     defaultTagName: "button",
-    props: mergeProps<"button">(defaultProps, props),
+    props: mergeProps<"button">(buttonProps, defaultProps, props),
     render,
   });
 }
-
-const activeItemSelector =
-  ':scope > [data-checked], :scope > [aria-current="page"], :scope > [data-pressed]';
-
-const observedAttributes: string[] = [
-  "data-checked",
-  "aria-current",
-  "data-pressed",
-];
-
-const MAX_LAYOUT_ROUNDING_ERROR = 2;
 
 interface ActiveItemRect {
   height: number;
   left: number;
   top: number;
   width: number;
-}
-
-function isSameRect(
-  a: ActiveItemRect | null,
-  b: ActiveItemRect | null
-): boolean {
-  return (
-    a?.left === b?.left &&
-    a?.top === b?.top &&
-    a?.width === b?.width &&
-    a?.height === b?.height
-  );
-}
-
-function getCssSize(element: HTMLElement): { height: number; width: number } {
-  const style = getComputedStyle(element);
-  const width = Number.parseFloat(style.width) || 0;
-  const height = Number.parseFloat(style.height) || 0;
-
-  if (
-    Math.round(width) !== element.offsetWidth ||
-    Math.round(height) !== element.offsetHeight
-  ) {
-    return { height: element.offsetHeight, width: element.offsetWidth };
-  }
-
-  return { height, width };
-}
-
-function measureItem(item: HTMLElement, root: HTMLElement): ActiveItemRect {
-  const { width, height } = getCssSize(item);
-  const rootSize = getCssSize(root);
-  const itemRect = item.getBoundingClientRect();
-  const rootRect = root.getBoundingClientRect();
-  const scaleX = rootSize.width > 0 ? rootRect.width / rootSize.width : 1;
-  const scaleY = rootSize.height > 0 ? rootRect.height / rootSize.height : 1;
-
-  const rectLeft =
-    (itemRect.left - rootRect.left) / scaleX -
-    root.clientLeft +
-    root.scrollLeft;
-  const rectTop =
-    (itemRect.top - rootRect.top) / scaleY - root.clientTop + root.scrollTop;
-
-  const isUndistorted =
-    Math.abs(rectLeft - item.offsetLeft) <= MAX_LAYOUT_ROUNDING_ERROR &&
-    Math.abs(rectTop - item.offsetTop) <= MAX_LAYOUT_ROUNDING_ERROR;
-
-  return {
-    height,
-    left: isUndistorted ? rectLeft : item.offsetLeft,
-    top: isUndistorted ? rectTop : item.offsetTop,
-    width,
-  };
-}
-
-function SegmentedControlIndicator(): React.ReactElement {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [rect, setRect] = useState<ActiveItemRect | null>(null);
-
-  useLayoutEffect(() => {
-    const root = ref.current?.parentElement;
-    if (!root) {
-      return;
-    }
-
-    const update = (): void => {
-      const item = root.querySelector<HTMLElement>(activeItemSelector);
-      const next = item ? measureItem(item, root) : null;
-      setRect((previous) => (isSameRect(previous, next) ? previous : next));
-    };
-
-    update();
-
-    const resizeObserver = new ResizeObserver(update);
-    const mutationObserver = new MutationObserver((records) => {
-      if (records.some((record) => record.type === "childList")) {
-        observeItems();
-      }
-      update();
-    });
-
-    const observeItems = (): void => {
-      resizeObserver.disconnect();
-      resizeObserver.observe(root);
-
-      for (const child of root.children) {
-        resizeObserver.observe(child);
-        mutationObserver.observe(child, {
-          attributeFilter: observedAttributes,
-          attributes: true,
-        });
-      }
-    };
-
-    mutationObserver.observe(root, { childList: true });
-    observeItems();
-
-    return () => {
-      resizeObserver.disconnect();
-      mutationObserver.disconnect();
-    };
-  }, []);
-
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "pointer-events-none absolute top-0 left-0 -z-1 h-(--active-item-height) w-(--active-item-width) translate-x-(--active-item-left) translate-y-(--active-item-top) transition-[width,height,translate] duration-200 ease-in-out motion-reduce:transition-none",
-        segmentedControlIndicatorSurfaceClassName
-      )}
-      data-slot="segmented-control-indicator"
-      hidden={!rect}
-      ref={ref}
-      style={
-        {
-          "--active-item-height": `${rect?.height ?? 0}px`,
-          "--active-item-left": `${rect?.left ?? 0}px`,
-          "--active-item-top": `${rect?.top ?? 0}px`,
-          "--active-item-width": `${rect?.width ?? 0}px`,
-        } as React.CSSProperties
-      }
-    />
-  );
 }

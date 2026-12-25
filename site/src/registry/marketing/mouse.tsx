@@ -79,7 +79,7 @@ export function MouseProvider({
     setTargets((prev) => prev.filter((t) => t.id !== targetId));
   }, []);
 
-  const activeTarget = targets.at(-1) as MouseTargetInfo | undefined;
+  const activeTarget = targets.at(-1);
 
   const api = useMemo(
     () => ({
@@ -132,7 +132,7 @@ export function MouseContainer({
     setTargets((prev) => prev.filter((t) => t.id !== targetId));
   }, []);
 
-  const activeTarget = targets.at(-1) as MouseTargetInfo | undefined;
+  const activeTarget = targets.at(-1);
 
   const api = useMemo(
     () => ({
@@ -172,7 +172,7 @@ export function MouseContainer({
   );
 }
 
-export type Loose<T> = T | (string & {});
+export type Loose<T> = T | (string & Record<never, never>);
 
 interface MouseFollowerProps extends Omit<HTMLMotionProps<"div">, "children"> {
   alignX?: Loose<"start" | "end" | "center">;
@@ -180,11 +180,17 @@ interface MouseFollowerProps extends Omit<HTMLMotionProps<"div">, "children"> {
   children: React.ReactNode | ((mouse: MouseContextApi) => React.ReactNode);
 }
 
-const PERCENT_BY_ALIGNMENT: Record<string, string> = {
-  center: "-50%",
-  end: "-100%",
-  start: "0%",
-};
+const PERCENT_BY_ALIGNMENT = new Map([
+  ["center", "-50%"],
+  ["end", "-100%"],
+  ["start", "0%"],
+]);
+
+function isRenderFunction(
+  children: MouseFollowerProps["children"]
+): children is (mouse: MouseContextApi) => React.ReactNode {
+  return typeof children === "function";
+}
 
 export function MouseFollower({
   children,
@@ -195,15 +201,19 @@ export function MouseFollower({
   ...props
 }: MouseFollowerProps) {
   const mouse = useMouse();
+
+  const { x, y } = mouse.position;
+  const offsetX = PERCENT_BY_ALIGNMENT.get(alignX) ?? alignX;
+  const offsetY = PERCENT_BY_ALIGNMENT.get(alignY) ?? alignY;
+
   const transform = useTransform(
-    [mouse.position.x, mouse.position.y],
-    ([x, y]) =>
-      `translateX(${x as number}px) translateY(${y as number}px) translateX(${
-        PERCENT_BY_ALIGNMENT[`${alignX}`] ?? alignX
-      }) translateY(${PERCENT_BY_ALIGNMENT[`${alignY}`] ?? alignY})`
+    () =>
+      `translateX(${x.get()}px) translateY(${y.get()}px) translateX(${offsetX}) translateY(${offsetY})`
   );
-  const resolvedChildren =
-    typeof children === "function" ? children(mouse) : children;
+
+  const resolvedChildren = isRenderFunction(children)
+    ? children(mouse)
+    : children;
 
   return (
     <motion.div
@@ -227,35 +237,36 @@ interface MouseTargetProps extends HTMLMotionProps<"div"> {
   targetId?: string;
 }
 
+const NO_DATA = {};
+
 export function MouseTarget({
   children,
   onMouseEnter,
   onMouseLeave,
-  data = {},
+  data = NO_DATA,
   targetId,
   ...props
 }: MouseTargetProps) {
   const fallbackId = useId();
   const id = targetId ?? fallbackId;
   const ref = useRef(null);
-  const mouse = useMouse();
+  const { popTarget, pushTarget } = useMouse();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Only run once on mount
   useEffect(
     () => () => {
-      mouse.popTarget(id);
+      popTarget(id);
     },
-    []
+    [id, popTarget]
   );
 
   return (
     <motion.div
       onMouseEnter={(e) => {
-        mouse.pushTarget({ data, id });
+        pushTarget({ data, id });
         onMouseEnter?.(e);
       }}
       onMouseLeave={(e) => {
-        mouse.popTarget(id);
+        popTarget(id);
         onMouseLeave?.(e);
       }}
       ref={ref}

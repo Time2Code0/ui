@@ -3,7 +3,10 @@ title: Sankey Chart
 description: A composable sankey diagram for visualizing flow between nodes with animated links and interactive tooltips
 ---
 
-<ComponentPreview name="p-sankey-chart-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-sankey-chart-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -48,25 +51,41 @@ export function FlowDiagram() {
 
 The root component that computes the layout and provides context to children.
 
-<auto-type-table cwd path="src/registry/charts/sankey-chart/sankey-chart.tsx" name="SankeyChartProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sankey-chart/sankey-chart.tsx"
+  name="SankeyChartProps"
+/>
 
 ### SankeyNode
 
 Renders the nodes (bars) in the diagram with animated initialization and internal labels.
 
-<auto-type-table cwd path="src/registry/charts/sankey-chart/sankey-node.tsx" name="SankeyNodeProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sankey-chart/sankey-node.tsx"
+  name="SankeyNodeProps"
+/>
 
 ### SankeyLink
 
 Renders the links (flows) between nodes with animated path reveal and gradient colors.
 
-<auto-type-table cwd path="src/registry/charts/sankey-chart/sankey-link.tsx" name="SankeyLinkProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sankey-chart/sankey-link.tsx"
+  name="SankeyLinkProps"
+/>
 
 ### SankeyTooltip
 
 Displays tooltips for nodes and links on hover.
 
-<auto-type-table cwd path="src/registry/charts/sankey-chart/sankey-tooltip.tsx" name="SankeyTooltipProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sankey-chart/sankey-tooltip.tsx"
+  name="SankeyTooltipProps"
+/>
 
 ## Data Format
 

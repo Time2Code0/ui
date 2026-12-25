@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import packageJson from "../package.json" with { type: "json" };
-import { createProgram } from "../src/program";
+import { createProgram } from "./program";
 
-describe("createProgram", () => {
+describe(createProgram, () => {
   it("registers add, create and mcp", () => {
     const program = createProgram();
 
-    expect(program.commands.map((command) => command.name())).toEqual([
+    expect(program.commands.map((command) => command.name())).toStrictEqual([
       "add",
       "create",
       "mcp",
@@ -16,11 +16,12 @@ describe("createProgram", () => {
       program.commands
         .find((command) => command.name() === "mcp")
         ?.commands.map((command) => command.name())
-    ).toEqual(["init"]);
+    ).toStrictEqual(["init"]);
   });
 
   it("prints the version", async () => {
     let output = "";
+
     const program = createProgram()
       .exitOverride()
       .configureOutput({
@@ -36,9 +37,11 @@ describe("createProgram", () => {
   });
 
   it("parses add options", () => {
-    const [add] = createProgram().commands;
+    const add = createProgram().commands.find(
+      (command) => command.name() === "add"
+    );
 
-    const { operands } = add.parseOptions([
+    const parsed = add?.parseOptions([
       "button",
       "card",
       "--overwrite",
@@ -46,7 +49,7 @@ describe("createProgram", () => {
       "apps/web",
     ]);
 
-    expect(add.opts()).toMatchObject({ cwd: "apps/web", overwrite: true });
-    expect(operands).toEqual(["button", "card"]);
+    expect(add?.opts()).toMatchObject({ cwd: "apps/web", overwrite: true });
+    expect(parsed?.operands).toStrictEqual(["button", "card"]);
   });
 });

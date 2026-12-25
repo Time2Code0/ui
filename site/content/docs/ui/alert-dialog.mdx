@@ -60,10 +60,10 @@ Trigger button that opens the alert dialog. Alias for `AlertDialog.Trigger` from
 
 Popup container that displays the alert dialog content.
 
-| Prop                  | Type                         | Default | Description                                      |
-| --------------------- | ---------------------------- | ------- | ------------------------------------------------ |
-| `bottomStickOnMobile` | `boolean`                    | `true`  | When true, sticks to the bottom of the screen on mobile devices |
-| `portalProps`         | `AlertDialog.Portal.Props`   | -       | Props forwarded to the internal portal (`keepMounted`, `container`, etc.); see Base UI Alert Dialog portal API |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `bottomStickOnMobile` | `boolean` | `true` | When true, sticks to the bottom of the screen on mobile devices |
+| `portalProps` | `AlertDialog.Portal.Props` | - | Props forwarded to the internal portal (`keepMounted`, `container`, etc.); see Base UI Alert Dialog portal API |
 
 ### AlertDialogHeader
 
@@ -75,9 +75,9 @@ Footer section for action buttons.
 
 Unlike [Dialog](/docs/ui/dialog), alert dialog has no `AlertDialogPanel`. Put title and description in `AlertDialogHeader`, actions in `AlertDialogFooter`, and use a plain element with `className` if you need extra body content between them.
 
-| Prop        | Type                     | Default     | Description                                      |
-| ----------- | ------------------------ | ----------- | ------------------------------------------------ |
-| `variant`   | `"default" \| "bare"`    | `"default"` | Controls the footer styling. `default` includes border and background, `bare` removes them |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `variant` | `"default" \| "bare"` | `"default"` | Controls the footer styling. `default` includes border and background, `bare` removes them |
 
 **Example:**
 

@@ -52,19 +52,19 @@ A provider tracks the cursor and shares it through context. Everything else read
 
 Tracks the cursor across the whole page in viewport coordinates. Wrap your app, or the part of it that uses mouse effects.
 
-| Prop       | Type     | Default | Description                       |
-| ---------- | -------- | ------- | --------------------------------- |
-| `defaultX` | `number` | `-1000` | Position before the first move    |
-| `defaultY` | `number` | `-1000` | Position before the first move    |
+| Prop       | Type     | Default | Description                    |
+| ---------- | -------- | ------- | ------------------------------ |
+| `defaultX` | `number` | `-1000` | Position before the first move |
+| `defaultY` | `number` | `-1000` | Position before the first move |
 
 ## MouseContainer
 
 Like `MouseProvider`, but renders a `motion.div` and tracks the cursor relative to it. Accepts every prop of `motion.div`.
 
-| Prop                   | Type      | Default | Description                                     |
-| ---------------------- | --------- | ------- | ----------------------------------------------- |
-| `defaultX`             | `number`  | `-1000` | Position before the first move                  |
-| `defaultY`             | `number`  | `-1000` | Position before the first move                  |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `defaultX` | `number` | `-1000` | Position before the first move |
+| `defaultY` | `number` | `-1000` | Position before the first move |
 | `resetPositionOnLeave` | `boolean` | `false` | Moves the position back to the defaults on leave |
 
 ## MouseFollower
@@ -79,26 +79,26 @@ Children can be a function that receives the mouse API.
 </MouseFollower>
 ```
 
-| Prop     | Type                                       | Default    | Description                                     |
-| -------- | ------------------------------------------ | ---------- | ----------------------------------------------- |
-| `alignX` | `"start" \| "center" \| "end" \| string`   | `"center"` | Horizontal alignment to the cursor, or a CSS length |
-| `alignY` | `"start" \| "center" \| "end" \| string`   | `"center"` | Vertical alignment to the cursor, or a CSS length   |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `alignX` | `"start" \| "center" \| "end" \| string` | `"center"` | Horizontal alignment to the cursor, or a CSS length |
+| `alignY` | `"start" \| "center" \| "end" \| string` | `"center"` | Vertical alignment to the cursor, or a CSS length |
 
 ## MouseTarget
 
 A `motion.div` that registers itself as a target while hovered. Targets form a stack, so nested targets work: the innermost hovered target becomes the `activeTarget`.
 
-| Prop       | Type      | Default    | Description                                |
-| ---------- | --------- | ---------- | ------------------------------------------ |
-| `data`     | `unknown` | `{}`       | Data exposed through `activeTarget.data`   |
-| `targetId` | `string`  | `useId()`  | Identifier of the target                   |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `data` | `unknown` | `{}` | Data exposed through `activeTarget.data` |
+| `targetId` | `string` | `useId()` | Identifier of the target |
 
 ## MouseSmoothing
 
 Wraps the position or velocity of the parent provider in springs. Components below it receive the smoothed values.
 
-| Prop       | Type            | Description                                    |
-| ---------- | --------------- | ---------------------------------------------- |
+| Prop | Type | Description |
+| --- | --- | --- |
 | `position` | `SpringOptions` | Spring for the position. Unsmoothed if omitted |
 | `velocity` | `SpringOptions` | Spring for the velocity. Unsmoothed if omitted |
 
@@ -106,14 +106,14 @@ Wraps the position or velocity of the parent provider in springs. Components bel
 
 Returns the API of the nearest provider. Throws when used outside of one.
 
-| Property       | Type                                   | Description                          |
-| -------------- | -------------------------------------- | ------------------------------------ |
-| `position`     | `{ x: MotionValue<number>; y: MotionValue<number> }` | Cursor position        |
-| `velocity`     | `{ x: MotionValue<number>; y: MotionValue<number> }` | Cursor velocity        |
-| `activeTarget` | `{ id: string; data: unknown } \| undefined` | Innermost hovered target       |
-| `targets`      | `{ id: string; data: unknown }[]`      | All hovered targets                  |
-| `pushTarget`   | `(target) => void`                     | Registers a target manually          |
-| `popTarget`    | `(targetId: string) => void`           | Removes a target manually            |
+| Property | Type | Description |
+| --- | --- | --- |
+| `position` | `{ x: MotionValue<number>; y: MotionValue<number> }` | Cursor position |
+| `velocity` | `{ x: MotionValue<number>; y: MotionValue<number> }` | Cursor velocity |
+| `activeTarget` | `{ id: string; data: unknown } \| undefined` | Innermost hovered target |
+| `targets` | `{ id: string; data: unknown }[]` | All hovered targets |
+| `pushTarget` | `(target) => void` | Registers a target manually |
+| `popTarget` | `(targetId: string) => void` | Removes a target manually |
 
 ## Credits
 

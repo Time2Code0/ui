@@ -1,5 +1,9 @@
 "use client";
 
+import type { Transition } from "motion/react";
+import type { ChartDatum } from "../chart-utils/chart-data";
+import type { FadeEdges, FadeSides } from "../chart-utils/fade-edges";
+
 import {
   useEffect,
   useId,
@@ -12,7 +16,6 @@ import {
 import {
   animate as animateValue,
   motion,
-  type Transition,
   useReducedMotion,
 } from "motion/react";
 
@@ -22,11 +25,8 @@ import {
   useYScale,
 } from "../chart-core/chart-context";
 import { LINE_LOADING_PULSE_EASE } from "../chart-core/chart-phase";
-import {
-  type FadeEdges,
-  type FadeSides,
-  resolveFadeSides,
-} from "../chart-utils/fade-edges";
+import { resolveFadeSides } from "../chart-utils/fade-edges";
+import { isNumber } from "../chart-utils/type-guards";
 
 export type TrendLineStrokeStyle = "solid" | "gradient" | "dashed";
 
@@ -61,49 +61,50 @@ export interface TrendLineProps {
 
 const ENTER_FADE_MS = 420;
 
-function clampFadeLength(length: number): number {
+function clampFadeLength(length: number) {
   return Math.min(50, Math.max(0, length));
 }
 
-function isVisiblePhase(phase: string): boolean {
+function isVisiblePhase(phase: string) {
   return phase === "revealing" || phase === "ready" || phase === "exitingReady";
 }
 
 function resolveFadeTransition(
   skipMotion: boolean,
   enterTransition: Transition | undefined
-): Transition {
+) {
   if (skipMotion) {
-    return { duration: 0 };
+    return { duration: 0 } satisfies Transition;
   }
-  return enterTransition && typeof enterTransition === "object"
-    ? enterTransition
-    : { duration: ENTER_FADE_MS / 1000, ease: "easeOut" };
+
+  return (enterTransition ?? {
+    duration: ENTER_FADE_MS / 1000,
+    ease: "easeOut",
+  }) satisfies Transition;
 }
 
-function segmentSignature(segment: TrendSegment | null): string {
+function segmentSignature(segment: TrendSegment | null) {
   return segment
     ? `${segment.x1}|${segment.y1}|${segment.x2}|${segment.y2}`
     : "";
 }
 
-/** Data-space segment → plot pixels. Horizontal bars swap the axes. */
 function projectTrendSegment(
   segment: TrendSegment,
   mapAlong: (x: number) => number,
   valueScale: (value: number) => number | undefined,
   swapAxes: boolean
-): TrendSegment {
+) {
   const along1 = mapAlong(segment.x1);
   const along2 = mapAlong(segment.x2);
   const value1 = valueScale(segment.y1) ?? 0;
   const value2 = valueScale(segment.y2) ?? 0;
+
   return swapAxes
     ? { x1: value1, x2: value2, y1: along1, y2: along2 }
     : { x1: along1, x2: along2, y1: value1, y2: value2 };
 }
 
-/** Gradient vector pinned to the line endpoints (start → end). */
 function lineGradientVector(pixels: TrendSegment) {
   return {
     gradientUnits: "userSpaceOnUse" as const,
@@ -114,10 +115,6 @@ function lineGradientVector(pixels: TrendSegment) {
   };
 }
 
-/**
- * Luminance mask fading the line ends along its own direction, so the fade
- * composes with gradient and dashed strokes.
- */
 function TrendLineFadeMask({
   fadeLength,
   id,
@@ -136,27 +133,31 @@ function TrendLineFadeMask({
   const y = Math.min(pixels.y1, pixels.y2) - pad;
   const width = Math.abs(pixels.x2 - pixels.x1) + pad * 2;
   const height = Math.abs(pixels.y2 - pixels.y1) + pad * 2;
+
   return (
     <>
       <linearGradient id={gradientId} {...lineGradientVector(pixels)}>
         <stop
           offset="0%"
-          style={{ stopColor: "white", stopOpacity: sides.left ? 0 : 1 }}
+          stopColor="var(--color-white)"
+          stopOpacity={sides.left ? 0 : 1}
         />
         <stop
           offset={`${sides.left ? fadeLength : 0}%`}
-          style={{ stopColor: "white", stopOpacity: 1 }}
+          stopColor="var(--color-white)"
+          stopOpacity={1}
         />
         <stop
           offset={`${sides.right ? 100 - fadeLength : 100}%`}
-          style={{ stopColor: "white", stopOpacity: 1 }}
+          stopColor="var(--color-white)"
+          stopOpacity={1}
         />
         <stop
           offset="100%"
-          style={{ stopColor: "white", stopOpacity: sides.right ? 0 : 1 }}
+          stopColor="var(--color-white)"
+          stopOpacity={sides.right ? 0 : 1}
         />
       </linearGradient>
-      {/* userSpaceOnUse: a horizontal line has a zero-height bbox. */}
       <mask
         height={height}
         id={id}
@@ -177,11 +178,19 @@ function TrendLineFadeMask({
   );
 }
 
-/**
- * Pixel endpoints, tweened when the fitted segment changes. Mirrors
- * `useAnimatedSeriesPath`: the target is read live each frame so a
- * concurrent y-domain tween (new scale per frame) doesn't stop the tween.
- */
+function interpolateTrendSegment(
+  from: TrendSegment,
+  to: TrendSegment,
+  t: number
+) {
+  return {
+    x1: from.x1 + (to.x1 - from.x1) * t,
+    x2: from.x2 + (to.x2 - from.x2) * t,
+    y1: from.y1 + (to.y1 - from.y1) * t,
+    y2: from.y2 + (to.y2 - from.y2) * t,
+  };
+}
+
 function useAnimatedTrendPixels({
   dataSignature,
   durationMs,
@@ -192,66 +201,74 @@ function useAnimatedTrendPixels({
   durationMs: number;
   enabled: boolean;
   targetPixels: TrendSegment | null;
-}): TrendSegment | null {
+}) {
   const reducedMotion = useReducedMotion();
   const [animated, setAnimated] = useState<TrendSegment | null>(null);
   const displayedRef = useRef<TrendSegment | null>(targetPixels);
   const animatingRef = useRef(false);
   const prevSignatureRef = useRef(dataSignature);
   const latestTargetRef = useRef(targetPixels);
-  // Synced before the tween layout effect below (not during render).
+  // WARNING: declare this before the tween effect, layout effects run in order and the tween reads the ref.
   useLayoutEffect(() => {
     latestTargetRef.current = targetPixels;
   });
 
-  const shouldAnimate = enabled && !reducedMotion && durationMs > 0;
+  const shouldAnimate = enabled && reducedMotion !== true && durationMs > 0;
 
-  // Layout effect so frame 0 (previous endpoints) commits before paint.
-  // Target pixels are read live via latestTargetRef (the y-domain tween
-  // rebuilds scales every frame); only a new fit should restart the tween.
+  // WARNING: must stay a layout effect that restarts only for a new fit, or the line flashes and the tween stops.
   useLayoutEffect(() => {
     const dataChanged = prevSignatureRef.current !== dataSignature;
     prevSignatureRef.current = dataSignature;
 
     const from = displayedRef.current;
     const target = latestTargetRef.current;
+
     if (!(shouldAnimate && dataChanged && from && target)) {
       animatingRef.current = false;
       displayedRef.current = target;
       setAnimated(null);
-      return;
     }
 
-    animatingRef.current = true;
-    const renderFrame = (progress: number) => {
-      const to = latestTargetRef.current;
-      if (!to) {
-        return;
-      }
-      const next = interpolateTrendSegment(from, to, progress);
-      displayedRef.current = next;
-      setAnimated(next);
-    };
-    renderFrame(0);
+    const tween = (start: NonNullable<typeof from>) => {
+      animatingRef.current = true;
 
-    const control = animateValue(0, 1, {
-      duration: durationMs / 1000,
-      ease: [...LINE_LOADING_PULSE_EASE],
-      onComplete: () => {
+      const renderFrame = (progress: number) => {
+        const to = latestTargetRef.current;
+
+        if (!to) {
+          return;
+        }
+
+        const next = interpolateTrendSegment(start, to, progress);
+        displayedRef.current = next;
+        setAnimated(next);
+      };
+
+      renderFrame(0);
+
+      const control = animateValue(0, 1, {
+        duration: durationMs / 1000,
+        ease: [...LINE_LOADING_PULSE_EASE],
+        onComplete: () => {
+          animatingRef.current = false;
+          displayedRef.current = latestTargetRef.current;
+          setAnimated(null);
+        },
+        onUpdate: renderFrame,
+      });
+
+      return () => {
+        control.stop();
         animatingRef.current = false;
-        displayedRef.current = latestTargetRef.current;
-        setAnimated(null);
-      },
-      onUpdate: renderFrame,
-    });
-
-    return () => {
-      control.stop();
-      animatingRef.current = false;
+      };
     };
+
+    return shouldAnimate && dataChanged && from && target
+      ? tween(from)
+      : undefined;
   }, [dataSignature, durationMs, shouldAnimate]);
 
-  // After the tween effect: a data change needs the old endpoints as `from`.
+  // WARNING: declare this after the tween effect, which needs the previous endpoints as its start.
   useEffect(() => {
     if (!animatingRef.current) {
       displayedRef.current = targetPixels;
@@ -261,128 +278,114 @@ function useAnimatedTrendPixels({
   return animated ?? targetPixels;
 }
 
-export function TrendLine({
-  dataKey,
-  stroke = chartCssVars.linePrimary,
-  strokeWidth = 2,
-  strokeStyle = "dashed",
-  strokeDasharray = "6,4",
-  gradientStart,
-  gradientEnd = "var(--color-chart-5)",
-  fadeEdges = false,
-  fadeEdgesLength = 15,
-  opacity = 1,
-  yAxisId,
-  animate = true,
-  className,
-}: TrendLineProps) {
-  const {
-    data,
-    xScale,
-    xAccessor,
-    barScale,
-    barXAccessor,
-    bandWidth = 0,
-    orientation,
-    chartPhase,
-    enterTransition,
-    isLoaded,
-    yDomainTweenDuration,
-  } = useChartStable();
-  const valueScale = useYScale(yAxisId);
-  const uniqueId = useId().replace(/:/g, "");
-  const gradientId = `chart-trend-line-gradient-${uniqueId}`;
-  const maskId = `chart-trend-line-fade-${uniqueId}`;
+function computeLinearRegression(points: TrendPoint[]) {
+  let n = 0;
+  let sumX = 0;
+  let sumY = 0;
 
-  // BarChart exposes a band scale; regression x is the category index there.
-  const isBar = barScale != null && barXAccessor != null;
-  const isHorizontal = isBar && orientation === "horizontal";
-
-  const points = useMemo<TrendPoint[]>(
-    () =>
-      data.map((d, index) => {
-        const value = d[dataKey];
-        return {
-          x: isBar ? index : xAccessor(d).getTime(),
-          y: typeof value === "number" ? value : Number.NaN,
-        };
-      }),
-    [data, dataKey, isBar, xAccessor]
-  );
-
-  const segment = useMemo(() => computeTrendSegment(points), [points]);
-
-  const targetPixels = useMemo<TrendSegment | null>(() => {
-    if (!segment) {
-      return null;
+  for (const { x, y } of points) {
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      n += 1;
+      sumX += x;
+      sumY += y;
     }
-    let mapAlong: (x: number) => number;
-    if (isBar) {
-      // Bands are evenly spaced, so centers are linear in the index.
-      const bandCenter = (d: Record<string, unknown> | undefined) =>
-        (d ? (barScale(barXAccessor(d)) ?? 0) : 0) + bandWidth / 2;
-      const firstCenter = bandCenter(data[0]);
-      const lastCenter = bandCenter(data.at(-1));
-      const span = Math.max(1, data.length - 1);
-      mapAlong = (x) => firstCenter + ((lastCenter - firstCenter) * x) / span;
-    } else {
-      mapAlong = (x) => xScale(new Date(x)) ?? 0;
-    }
-    return projectTrendSegment(segment, mapAlong, valueScale, isHorizontal);
-  }, [
-    bandWidth,
-    barScale,
-    barXAccessor,
-    data,
-    isBar,
-    isHorizontal,
-    segment,
-    valueScale,
-    xScale,
-  ]);
+  }
 
-  const reducedMotion = useReducedMotion();
-  const pixels = useAnimatedTrendPixels({
-    dataSignature: segmentSignature(segment),
-    durationMs: yDomainTweenDuration,
-    enabled: animate && chartPhase === "ready",
-    targetPixels,
-  });
-
-  if (!pixels) {
+  if (n < 2) {
     return null;
   }
 
-  // Bars grow in first; the trend line fades in once they've landed.
-  const visible =
-    isVisiblePhase(chartPhase) && (!isBar || isLoaded || !animate);
-  const skipMotion = !animate || reducedMotion === true;
-  const fadeTransition = resolveFadeTransition(skipMotion, enterTransition);
+  const meanX = sumX / n;
+  const meanY = sumY / n;
+  let covXY = 0;
+  let varX = 0;
 
+  for (const { x, y } of points) {
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      const dx = x - meanX;
+      covXY += dx * (y - meanY);
+      varX += dx * dx;
+    }
+  }
+
+  if (varX === 0) {
+    return null;
+  }
+
+  const slope = covXY / varX;
+
+  return { intercept: meanY - slope * meanX, slope };
+}
+
+function computeTrendSegment(points: TrendPoint[]) {
+  const fit = computeLinearRegression(points);
+
+  if (!fit) {
+    return null;
+  }
+
+  let minX = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+
+  for (const { x, y } of points) {
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+    }
+  }
+
+  return {
+    x1: minX,
+    x2: maxX,
+    y1: fit.slope * minX + fit.intercept,
+    y2: fit.slope * maxX + fit.intercept,
+  };
+}
+
+interface TrendLineStrokeProps extends Pick<
+  TrendLineProps,
+  | "fadeEdges"
+  | "fadeEdgesLength"
+  | "gradientEnd"
+  | "gradientStart"
+  | "strokeDasharray"
+  | "strokeStyle"
+> {
+  pixels: TrendSegment;
+  stroke: string;
+  strokeWidth: number;
+}
+
+function TrendLineStroke({
+  fadeEdges = false,
+  fadeEdgesLength = 15,
+  gradientEnd = "var(--color-chart-5)",
+  pixels,
+  stroke,
+  gradientStart = stroke,
+  strokeDasharray = "6,4",
+  strokeStyle = "dashed",
+  strokeWidth,
+}: TrendLineStrokeProps) {
+  const uniqueId = useId().replaceAll(":", "");
+  const gradientId = `chart-trend-line-gradient-${uniqueId}`;
+  const maskId = `chart-trend-line-fade-${uniqueId}`;
   const fadeSides = resolveFadeSides(fadeEdges);
-  const fadeLength = clampFadeLength(fadeEdgesLength);
-  const gradientVector = lineGradientVector(pixels);
   const isGradient = strokeStyle === "gradient";
 
   return (
-    <motion.g
-      animate={{ opacity: visible ? opacity : 0 }}
-      aria-hidden="true"
-      className={className ?? "chart-trend-line"}
-      initial={skipMotion ? false : { opacity: 0 }}
-      transition={fadeTransition}
-    >
+    <>
       {isGradient || fadeSides.any ? (
         <defs>
           {isGradient ? (
-            <linearGradient id={gradientId} {...gradientVector}>
-              <stop offset="0%" stopColor={gradientStart ?? stroke} />
+            <linearGradient id={gradientId} {...lineGradientVector(pixels)}>
+              <stop offset="0%" stopColor={gradientStart} />
               <stop offset="100%" stopColor={gradientEnd} />
             </linearGradient>
           ) : null}
           {fadeSides.any ? (
             <TrendLineFadeMask
-              fadeLength={fadeLength}
+              fadeLength={clampFadeLength(fadeEdgesLength)}
               id={maskId}
               pad={strokeWidth + 2}
               pixels={pixels}
@@ -403,6 +406,130 @@ export function TrendLine({
         y1={pixels.y1}
         y2={pixels.y2}
       />
+    </>
+  );
+}
+
+export function TrendLine({
+  dataKey,
+  stroke = chartCssVars.linePrimary,
+  strokeWidth = 2,
+  strokeStyle,
+  strokeDasharray,
+  gradientStart,
+  gradientEnd,
+  fadeEdges,
+  fadeEdgesLength,
+  opacity = 1,
+  yAxisId,
+  animate = true,
+  className,
+}: TrendLineProps) {
+  const {
+    data,
+    xScale,
+    xAccessor,
+    barScale,
+    barXAccessor,
+    bandWidth = 0,
+    orientation,
+    chartPhase,
+    enterTransition,
+    isLoaded,
+    yDomainTweenDuration,
+  } = useChartStable();
+
+  const valueScale = useYScale(yAxisId);
+
+  const isBar = barScale !== undefined && barXAccessor !== undefined;
+  const isHorizontal = isBar && orientation === "horizontal";
+
+  const points = useMemo<TrendPoint[]>(
+    () =>
+      data.map((d, index) => {
+        const value = d[dataKey];
+
+        return {
+          x: isBar ? index : xAccessor(d).getTime(),
+          y: isNumber(value) ? value : Number.NaN,
+        };
+      }),
+    [data, dataKey, isBar, xAccessor]
+  );
+
+  const segment = useMemo(() => computeTrendSegment(points), [points]);
+
+  const targetPixels = useMemo<TrendSegment | null>(() => {
+    if (!segment) {
+      return null;
+    }
+
+    let mapAlong: (x: number) => number;
+
+    if (isBar) {
+      const bandCenter = (d: ChartDatum | undefined) =>
+        (d ? (barScale(barXAccessor(d)) ?? 0) : 0) + bandWidth / 2;
+
+      const firstCenter = bandCenter(data[0]);
+      const lastCenter = bandCenter(data.at(-1));
+      const span = Math.max(1, data.length - 1);
+      mapAlong = (x) => firstCenter + ((lastCenter - firstCenter) * x) / span;
+    } else {
+      mapAlong = (x) => xScale(new Date(x)) ?? 0;
+    }
+
+    return projectTrendSegment(segment, mapAlong, valueScale, isHorizontal);
+  }, [
+    bandWidth,
+    barScale,
+    barXAccessor,
+    data,
+    isBar,
+    isHorizontal,
+    segment,
+    valueScale,
+    xScale,
+  ]);
+
+  const reducedMotion = useReducedMotion();
+
+  const pixels = useAnimatedTrendPixels({
+    dataSignature: segmentSignature(segment),
+    durationMs: yDomainTweenDuration,
+    enabled: animate && chartPhase === "ready",
+    targetPixels,
+  });
+
+  if (!pixels) {
+    return null;
+  }
+
+  const visible =
+    isVisiblePhase(chartPhase) && (!isBar || isLoaded || !animate);
+
+  const skipMotion = !animate || reducedMotion === true;
+  const fadeTransition = resolveFadeTransition(skipMotion, enterTransition);
+
+  return (
+    <motion.g
+      animate={{ opacity: visible ? opacity : 0 }}
+      aria-hidden="true"
+      className={className}
+      data-slot="chart-trend-line"
+      initial={skipMotion ? false : { opacity: 0 }}
+      transition={fadeTransition}
+    >
+      <TrendLineStroke
+        fadeEdges={fadeEdges}
+        fadeEdgesLength={fadeEdgesLength}
+        gradientEnd={gradientEnd}
+        gradientStart={gradientStart}
+        pixels={pixels}
+        stroke={stroke}
+        strokeDasharray={strokeDasharray}
+        strokeStyle={strokeStyle}
+        strokeWidth={strokeWidth}
+      />
     </motion.g>
   );
 }
@@ -414,92 +541,10 @@ export interface TrendPoint {
   y: number;
 }
 
-interface LinearRegression {
-  intercept: number;
-  slope: number;
-}
-
 /** Fitted segment endpoints in data space (regression x units → value). */
 export interface TrendSegment {
   x1: number;
   x2: number;
   y1: number;
   y2: number;
-}
-
-/**
- * Ordinary least-squares fit `y = slope * x + intercept`.
- * Non-finite points are skipped. Returns `null` for fewer than two finite
- * points or zero x-variance (vertical / single-x data).
- *
- * Mean-centered so large x values (epoch ms) don't lose precision.
- */
-function computeLinearRegression(
-  points: TrendPoint[]
-): LinearRegression | null {
-  let n = 0;
-  let sumX = 0;
-  let sumY = 0;
-  for (const { x, y } of points) {
-    if (Number.isFinite(x) && Number.isFinite(y)) {
-      n += 1;
-      sumX += x;
-      sumY += y;
-    }
-  }
-  if (n < 2) {
-    return null;
-  }
-  const meanX = sumX / n;
-  const meanY = sumY / n;
-  let covXY = 0;
-  let varX = 0;
-  for (const { x, y } of points) {
-    if (Number.isFinite(x) && Number.isFinite(y)) {
-      const dx = x - meanX;
-      covXY += dx * (y - meanY);
-      varX += dx * dx;
-    }
-  }
-  if (varX === 0) {
-    return null;
-  }
-  const slope = covXY / varX;
-  return { intercept: meanY - slope * meanX, slope };
-}
-
-/** Regression line evaluated at the min / max finite x of `points`. */
-function computeTrendSegment(points: TrendPoint[]): TrendSegment | null {
-  const fit = computeLinearRegression(points);
-  if (!fit) {
-    return null;
-  }
-  let minX = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY;
-  for (const { x, y } of points) {
-    if (Number.isFinite(x) && Number.isFinite(y)) {
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x);
-    }
-  }
-  return {
-    x1: minX,
-    x2: maxX,
-    y1: fit.slope * minX + fit.intercept,
-    y2: fit.slope * maxX + fit.intercept,
-  };
-}
-
-/** Linear blend between two segments (`t` in 0…1). */
-function interpolateTrendSegment(
-  from: TrendSegment,
-  to: TrendSegment,
-  t: number
-): TrendSegment {
-  return {
-    x1: from.x1 + (to.x1 - from.x1) * t,
-    x2: from.x2 + (to.x2 - from.x2) * t,
-    y1: from.y1 + (to.y1 - from.y1) * t,
-    y2: from.y2 + (to.y2 - from.y2) * t,
-  };
 }

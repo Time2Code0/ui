@@ -1,5 +1,7 @@
 "use client";
 
+import type { ChartBrushLayoutState } from "@/registry/charts/chart-brush/chart-brush-layout";
+
 import { XAxis } from "@/registry/charts/chart-axis/x-axis";
 import { ChartBrush } from "@/registry/charts/chart-brush/chart-brush";
 import { ChartBrushLayout } from "@/registry/charts/chart-brush/chart-brush-layout";
@@ -13,6 +15,7 @@ const DATA_KEY = "value";
 const brushData = Array.from({ length: 30 }, (_, index) => {
   const date = new Date("2025-01-01");
   date.setDate(date.getDate() + index);
+
   return {
     date,
     [DATA_KEY]: Math.round(420 + Math.sin(index * 0.7) * 90 + index * 14),
@@ -21,49 +24,54 @@ const brushData = Array.from({ length: 30 }, (_, index) => {
 
 const brushStripMargin = { bottom: 4, left: 40, right: 40, top: 4 };
 
+function renderBrushStrip({
+  brushSelection,
+  onBrushSelectionChange,
+}: ChartBrushLayoutState) {
+  return (
+    <LineChart
+      animationDuration={0}
+      className="aspect-auto size-full h-full"
+      data={brushData}
+      margin={brushStripMargin}
+      status="ready"
+    >
+      <Line
+        animate={false}
+        dataKey={DATA_KEY}
+        fadeEdges
+        showHighlight={false}
+        stroke="var(--color-chart-1)"
+        strokeWidth={2}
+      />
+      <ChartBrush
+        initialSelection={brushSelection ?? undefined}
+        onSelectionChange={onBrushSelectionChange}
+        selectionPattern={{
+          color: "var(--color-chart-1)",
+          preset: "diagonal",
+        }}
+      />
+    </LineChart>
+  );
+}
+
 export function Particle() {
   return (
-    <div className="w-full" style={{ height: 360 }}>
+    <div className="h-90 w-full">
       <ChartBrushLayout
-        brushStrip={(brushLayout) => (
-          <LineChart
-            animationDuration={0}
-            className="size-full"
-            data={brushData}
-            margin={brushStripMargin}
-            status="ready"
-            style={{ aspectRatio: "unset", height: "100%" }}
-          >
-            <Line
-              animate={false}
-              dataKey={DATA_KEY}
-              fadeEdges
-              showHighlight={false}
-              stroke="var(--color-chart-1)"
-              strokeWidth={2}
-            />
-            <ChartBrush
-              initialSelection={brushLayout.brushSelection ?? undefined}
-              onSelectionChange={brushLayout.onBrushSelectionChange}
-              selectionPattern={{
-                color: "var(--color-chart-1)",
-                preset: "diagonal",
-              }}
-            />
-          </LineChart>
-        )}
+        brushStrip={renderBrushStrip}
         data={brushData}
         enabled
         height={72}
       >
-        {(brushLayout) => (
+        {({ xDomain, xDomainSlotCount }) => (
           <LineChart
-            className="size-full"
+            className="aspect-auto size-full h-full"
             data={brushData}
-            style={{ aspectRatio: "unset", height: "100%" }}
             tweenYDomainOnXDomainChange
-            xDomain={brushLayout.xDomain}
-            xDomainSlotCount={brushLayout.xDomainSlotCount}
+            xDomain={xDomain}
+            xDomainSlotCount={xDomainSlotCount}
             yDomainTween
           >
             <Grid

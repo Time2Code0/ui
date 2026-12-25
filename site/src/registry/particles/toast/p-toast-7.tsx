@@ -19,6 +19,7 @@ export function Particle() {
 
   async function handleCopy() {
     await copyToClipboard("https://ui.time2code.dev");
+
     if (copyButtonRef.current) {
       anchoredToastManager.add({
         data: {
@@ -40,7 +41,9 @@ export function Particle() {
           <Button
             aria-label="Copy link"
             disabled={isCopied}
-            onClick={handleCopy}
+            onClick={() => {
+              void handleCopy();
+            }}
             ref={copyButtonRef}
             size="icon"
             variant="outline"

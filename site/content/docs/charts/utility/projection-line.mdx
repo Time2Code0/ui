@@ -3,7 +3,10 @@ title: Projection Line
 description: Forecast segment extending a line series past the last data point — dashed stroke, gradient, and horizon marker
 ---
 
-<ComponentPreview name="p-line-chart-2" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-line-chart-2"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -60,27 +63,45 @@ The chart extends its x-domain to fit the projection horizon. Projections are in
 
 ## ProjectionLine props
 
-<auto-type-table cwd path="src/registry/charts/line-chart/projection-line.tsx" name="ProjectionLineProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/line-chart/projection-line.tsx"
+  name="ProjectionLineProps"
+/>
 
 ## buildProjectionPath
 
-<auto-type-table cwd path="src/registry/charts/time-series-chart/projection-utils.ts" name="BuildProjectionPathOptions" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/time-series-chart/projection-utils.ts"
+  name="BuildProjectionPathOptions"
+/>
 
 ## Terminal marker
 
 `LineSeriesTerminalMarker` renders a hollow ring at the last data point for the given `dataKey`. It fades in after the clip reveal completes.
 
-<auto-type-table cwd path="src/registry/charts/line-chart/line-series-terminal-marker.tsx" name="LineSeriesTerminalMarkerProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/line-chart/line-series-terminal-marker.tsx"
+  name="LineSeriesTerminalMarkerProps"
+/>
 
 ## Examples
 
 ### Auto forecast with terminal marker
 
-<ComponentPreview name="p-line-chart-2" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-line-chart-2"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Gradient stroke
 
-<ComponentPreview name="p-line-chart-27" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-line-chart-27"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Gallery
 

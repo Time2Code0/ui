@@ -21,21 +21,26 @@ export function Particle() {
         type="email"
       />
       <InputGroupAddon align="block-start">
-        <Label className="text-foreground" htmlFor="email-1">
-          Email
-        </Label>
+        <Label htmlFor="email-1">Email</Label>
         <Popover>
           <PopoverTrigger
-            className="ml-auto"
+            className="ms-auto"
             openOnHover
             render={
-              <Button className="-m-1" size="icon-xs" variant="ghost">
+              <Button
+                aria-label="About this field"
+                className="-m-1"
+                size="icon-xs"
+                variant="ghost"
+              >
                 <Icon icon={InfoIcon} />
               </Button>
             }
           />
           <PopoverPopup side="top" tooltipStyle>
-            <p>We&apos;ll use this to send you notifications</p>
+            <p className="text-pretty">
+              We&apos;ll use this to send you notifications
+            </p>
           </PopoverPopup>
         </Popover>
       </InputGroupAddon>

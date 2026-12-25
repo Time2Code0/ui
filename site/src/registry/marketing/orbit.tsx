@@ -2,10 +2,17 @@
 
 import type { HTMLMotionProps, MotionValue } from "motion/react";
 
-import { createContext, use, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { cn } from "cn";
-import { motion, useMotionTemplate, useTransform } from "motion/react";
+import { motion, useTransform } from "motion/react";
 
 import { useCoerceToMotionValue } from "@/registry/hooks/use-coerce-to-motion-value";
 
@@ -36,25 +43,20 @@ export function Orbit({ children, className, ...props }: OrbitProps) {
   const [orbitRadius, setOrbitRadius] = useState("0px");
 
   useEffect(() => {
-    // @ts-expect-error: TODO: fix later
-    const computedRadius = getComputedStyle(svgRef.current).getPropertyValue(
-      "border-radius"
-    );
-    setOrbitRadius(computedRadius);
+    if (svgRef.current) {
+      setOrbitRadius(getComputedStyle(svgRef.current).borderRadius);
+    }
   }, []);
 
+  const context = useMemo(() => ({ orbitRef: pathRef }), []);
+
   return (
-    <OrbitContext.Provider value={{ orbitRef: pathRef }}>
+    <OrbitContext.Provider value={context}>
       <motion.div className={cn("relative", className)} {...props}>
         <svg
           preserveAspectRatio="none"
           ref={svgRef}
-          style={{
-            borderRadius: "inherit",
-            height: "100%",
-            position: "absolute",
-            width: "100%",
-          }}
+          className="absolute size-full rounded-inherit"
           xmlns="http://www.w3.org/2000/svg"
         >
           <title>Orbiter</title>
@@ -90,7 +92,7 @@ export function Satellite({
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    // this timeout is required for firefox to have a path length ready
+    // WARNING: Firefox reports no path length until the next task.
     setTimeout(() => {
       setReady(true);
     }, 0);
@@ -98,7 +100,8 @@ export function Satellite({
 
   const offset = useTransform(angle, (val) => {
     const length = orbit.orbitRef.current?.getTotalLength();
-    if (length) {
+
+    if (length !== undefined && length !== 0) {
       return mod((val / 360) * length, length);
     }
 
@@ -109,21 +112,25 @@ export function Satellite({
     offset,
     (val) => orbit.orbitRef.current?.getPointAtLength(val).x
   );
+
   const y = useTransform(
     offset,
     (val) => orbit.orbitRef.current?.getPointAtLength(val).y
   );
 
-  const transform = useMotionTemplate`translateX(${x}px) translateY(${y}px) translateX(-50%) translateY(-50%)`;
+  const transform = useTransform(
+    () =>
+      `translateX(${x.get()}px) translateY(${y.get()}px) translateX(-50%) translateY(-50%)`
+  );
 
   return (
     <motion.div
-      className={cn("absolute top-0 left-0 inline-block", className)}
-      style={{
-        transform,
-        visibility: ready ? "visible" : "hidden",
-        ...style,
-      }}
+      className={cn(
+        ready ? "visible" : "invisible",
+        "absolute top-0 left-0 inline-block",
+        className
+      )}
+      style={{ transform, ...style }}
       {...props}
     />
   );

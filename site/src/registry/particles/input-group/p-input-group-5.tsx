@@ -10,14 +10,13 @@ export function Particle() {
     <InputGroup>
       <InputGroupInput
         aria-label="Enter your domain"
-        className="*:[input]:px-0!"
         placeholder="time2code"
         type="text"
       />
-      <InputGroupAddon>
+      <InputGroupAddon className="-me-2">
         <InputGroupText>https://</InputGroupText>
       </InputGroupAddon>
-      <InputGroupAddon align="inline-end">
+      <InputGroupAddon align="inline-end" className="-ms-2">
         <InputGroupText>.com</InputGroupText>
       </InputGroupAddon>
     </InputGroup>

@@ -13,7 +13,7 @@ export function Particle() {
         clock={clock}
         duration={8000}
       >
-        <div className="flex size-full items-center justify-around font-medium text-sm">
+        <div className="flex size-full items-center justify-around text-sm font-medium">
           <span>Design</span>
           <span>·</span>
           <span>Develop</span>
@@ -27,7 +27,7 @@ export function Particle() {
         direction="vertical"
         duration={4000}
       >
-        <div className="flex size-full items-center justify-center font-medium text-sm">
+        <div className="flex size-full items-center justify-center text-sm font-medium">
           Vertical
         </div>
       </Ticker>

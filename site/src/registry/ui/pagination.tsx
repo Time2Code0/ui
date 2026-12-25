@@ -1,5 +1,7 @@
 "use client";
 
+import type { Button } from "./button";
+
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import {
@@ -9,13 +11,13 @@ import {
 } from "@hugeicons/core-free-icons";
 import { cn } from "cn";
 
-import { type Button, buttonVariants } from "./button";
+import { buttonVariants } from "./button";
 import { Icon } from "./icon";
 
 export function Pagination({
   className,
   ...props
-}: React.ComponentProps<"nav">): React.ReactElement {
+}: React.ComponentProps<"nav">) {
   return (
     <nav
       aria-label="pagination"
@@ -29,7 +31,7 @@ export function Pagination({
 export function PaginationContent({
   className,
   ...props
-}: React.ComponentProps<"ul">): React.ReactElement {
+}: React.ComponentProps<"ul">) {
   return (
     <ul
       className={cn("flex flex-row items-center gap-1", className)}
@@ -39,9 +41,7 @@ export function PaginationContent({
   );
 }
 
-export function PaginationItem({
-  ...props
-}: React.ComponentProps<"li">): React.ReactElement {
+export function PaginationItem({ ...props }: React.ComponentProps<"li">) {
   return <li data-slot="pagination-item" {...props} />;
 }
 
@@ -56,15 +56,15 @@ export function PaginationLink({
   size = "icon",
   render,
   ...props
-}: PaginationLinkProps): React.ReactElement {
+}: PaginationLinkProps) {
   const defaultProps = {
-    "aria-current": isActive ? ("page" as const) : undefined,
+    "aria-current": isActive === true ? ("page" as const) : undefined,
     className: render
       ? className
       : cn(
           buttonVariants({
             size,
-            variant: isActive ? "outline" : "ghost",
+            variant: isActive === true ? "outline" : "ghost",
           }),
           className
         ),
@@ -82,7 +82,7 @@ export function PaginationLink({
 export function PaginationPrevious({
   className,
   ...props
-}: React.ComponentProps<typeof PaginationLink>): React.ReactElement {
+}: React.ComponentProps<typeof PaginationLink>) {
   return (
     <PaginationLink
       aria-label="Go to previous page"
@@ -99,7 +99,7 @@ export function PaginationPrevious({
 export function PaginationNext({
   className,
   ...props
-}: React.ComponentProps<typeof PaginationLink>): React.ReactElement {
+}: React.ComponentProps<typeof PaginationLink>) {
   return (
     <PaginationLink
       aria-label="Go to next page"
@@ -116,7 +116,7 @@ export function PaginationNext({
 export function PaginationEllipsis({
   className,
   ...props
-}: React.ComponentProps<"span">): React.ReactElement {
+}: React.ComponentProps<"span">) {
   return (
     <span
       aria-hidden

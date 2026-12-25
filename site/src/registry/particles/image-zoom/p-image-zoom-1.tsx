@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noImgElement: static demo image */
 import { ImageZoom } from "@/registry/marketing/image-zoom";
 
 export function Particle() {

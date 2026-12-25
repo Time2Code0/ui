@@ -1,4 +1,5 @@
 "use client";
+
 import type { DropdownProps } from "@daypicker/react";
 
 import * as React from "react";
@@ -33,9 +34,12 @@ function CalendarDropdown(props: DropdownProps) {
 
   const handleValueChange = (newValue: DropdownItem | null) => {
     if (onChange && newValue) {
+      // SAFETY: DayPicker only reads `event.target.value`.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the select above it isn't a native one, so there is no change event to pass on
       const syntheticEvent = {
         target: { value: newValue.value },
       } as React.ChangeEvent<HTMLSelectElement>;
+
       onChange(syntheticEvent);
     }
   };
@@ -49,8 +53,10 @@ function CalendarDropdown(props: DropdownProps) {
       value={selectedItem}
     >
       <ComboboxInput
-        className="**:[input]:w-0 **:[input]:flex-1"
-        onFocus={(e) => e.currentTarget.select()}
+        size={4}
+        onFocus={(e) => {
+          e.currentTarget.select();
+        }}
       />
       <ComboboxPopup aria-label={ariaLabel}>
         <ComboboxEmpty>No items found.</ComboboxEmpty>
@@ -71,7 +77,8 @@ function CalendarDropdown(props: DropdownProps) {
 }
 
 export function Particle() {
-  const [date, setDate] = React.useState<Date | undefined>(new Date());
+  const [date, setDate] = React.useState<Date | undefined>(() => new Date());
+
   return (
     <Calendar
       captionLayout="dropdown"

@@ -5,6 +5,7 @@ import { Textarea } from "@/registry/ui/textarea";
 
 export function Particle() {
   const id = useId();
+
   return (
     <div className="flex flex-col items-start gap-2">
       <Label htmlFor={id}>Message</Label>

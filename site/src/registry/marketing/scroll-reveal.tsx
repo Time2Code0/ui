@@ -17,12 +17,11 @@ interface Props {
   options?: UseInViewOptions;
 }
 
-export function ScrollReveal({ children, options = { once: true } }: Props) {
+const REVEAL_ONCE: UseInViewOptions = { once: true };
+
+export function ScrollReveal({ children, options = REVEAL_ONCE }: Props) {
   const ref = useRef<React.ComponentRef<"div">>(null);
   const isInView = useInView(ref, options);
 
-  return children({
-    isInView,
-    ref,
-  });
+  return <>{children({ isInView, ref })}</>;
 }

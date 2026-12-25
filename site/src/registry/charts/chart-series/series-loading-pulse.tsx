@@ -24,19 +24,14 @@ const CLIP_PADDING = 10;
 
 export type LineLoadingPulseMode = "loop" | "exit" | "enter";
 
-export function resolveLineLoadingPulseMode(
-  phase: ChartPhase
-): LineLoadingPulseMode | null {
-  switch (phase) {
-    case "loading":
-      return "loop";
-    case "exiting":
-      return "exit";
-    case "revealingLoading":
-      return "enter";
-    default:
-      return null;
-  }
+const PULSE_MODES = new Map<ChartPhase, LineLoadingPulseMode>([
+  ["loading", "loop"],
+  ["exiting", "exit"],
+  ["revealingLoading", "enter"],
+]);
+
+export function resolveLineLoadingPulseMode(phase: ChartPhase) {
+  return PULSE_MODES.get(phase) ?? null;
 }
 
 export interface LineLoadingPulseStrokeProps {
@@ -65,7 +60,9 @@ function useGrowExitClip(
     if (p <= 0.5) {
       return (p / 0.5) * paddedFullWidth;
     }
+
     const shrink = (p - 0.5) / 0.5;
+
     return (1 - shrink) * paddedFullWidth;
   });
 
@@ -73,16 +70,14 @@ function useGrowExitClip(
     if (p <= 0.5) {
       return -CLIP_PADDING;
     }
+
     const shrink = (p - 0.5) / 0.5;
+
     return rightEdge - (1 - shrink) * paddedFullWidth;
   });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: loopEpoch restarts pulse when orchestrator advances
   useEffect(() => {
-    if (innerWidth <= 0) {
-      return;
-    }
-
+    const activeMode = innerWidth > 0 ? mode : null;
     const halfCycleS = LINE_LOADING_PULSE_CYCLE_S / 2;
     let cancelled = false;
     let controls: ReturnType<typeof animate> | undefined;
@@ -102,20 +97,14 @@ function useGrowExitClip(
       });
     };
 
-    if (mode === "loop") {
+    if (activeMode === "loop") {
       progress.set(0);
       controls = animate(progress, 1, {
         duration: LINE_LOADING_PULSE_CYCLE_S,
         ease: [...LINE_LOADING_PULSE_EASE],
         onComplete: finish,
       });
-      return () => {
-        cancelled = true;
-        controls?.stop();
-      };
-    }
-
-    if (mode === "exit") {
+    } else if (activeMode === "exit") {
       const current = progress.get();
 
       if (current < 0.5) {
@@ -132,25 +121,20 @@ function useGrowExitClip(
       } else {
         runShrink(current);
       }
-
-      return () => {
-        cancelled = true;
-        controls?.stop();
-      };
-    }
-
-    if (mode === "enter") {
+    } else if (activeMode === "enter") {
       progress.set(0);
       controls = animate(progress, 0.5, {
         duration: halfCycleS,
         ease: [...LINE_LOADING_PULSE_EASE],
         onComplete: finish,
       });
-      return () => {
-        cancelled = true;
-        controls?.stop();
-      };
     }
+
+    return () => {
+      cancelled = true;
+      controls?.stop();
+    };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new `loopEpoch` starts the next loop
   }, [innerWidth, loopEpoch, mode, onComplete, progress]);
 
   return { clipWidth, clipX };
@@ -171,6 +155,7 @@ export function LineLoadingPulseStroke({
   const gradientId = `line-loading-gradient-${reactId}`;
   const fadeStops = fadeGradientStops(resolveFadeSides(true));
   const clipHeight = innerHeight + CLIP_PADDING * 2;
+
   const { clipX, clipWidth } = useGrowExitClip(
     innerWidth,
     mode,
@@ -240,20 +225,25 @@ export function useSeriesLoadingPulse({
   onCycleComplete?: () => void;
 }) {
   const phasePulseMode = resolveLineLoadingPulseMode(chartPhase);
+
   const pulseMode =
     loading === false
       ? null
       : (loadingPulseMode ?? (loading === true ? "loop" : phasePulseMode));
+
   const [pulseEpoch, setPulseEpoch] = useState(0);
 
   const handleLoadingPulseComplete = useCallback(() => {
     onCycleComplete?.();
+
     if (pulseMode === "loop") {
       window.setTimeout(() => {
         setPulseEpoch((epoch) => epoch + 1);
       }, LINE_LOADING_LOOP_PAUSE_MS);
+
       return;
     }
+
     notifyLoadingPulseComplete?.();
   }, [notifyLoadingPulseComplete, onCycleComplete, pulseMode]);
 
@@ -261,7 +251,7 @@ export function useSeriesLoadingPulse({
     handleLoadingPulseComplete,
     pulseEpoch,
     pulseMode,
-    showLoadingPulse: pulseMode != null,
+    showLoadingPulse: pulseMode !== null,
   };
 }
 
@@ -274,9 +264,9 @@ export function SeriesLoadingOverlays({
   curve,
   handleLoadingPulseComplete,
   innerWidth,
-  loadingStroke,
-  loadingStrokeOpacity,
-  loadingStyle,
+  loadingStroke = chartCssVars.foreground,
+  loadingStrokeOpacity = 0.5,
+  loadingStyle = "pulse",
   pathD,
   pulseEpoch,
   pulseMode,
@@ -287,9 +277,9 @@ export function SeriesLoadingOverlays({
   curve: CurveFactory;
   handleLoadingPulseComplete: () => void;
   innerWidth: number;
-  loadingStroke: string;
-  loadingStrokeOpacity: number;
-  loadingStyle: LoadingStyle;
+  loadingStroke?: string;
+  loadingStrokeOpacity?: number;
+  loadingStyle?: LoadingStyle;
   pathD: string | null;
   pulseEpoch: number;
   pulseMode: LineLoadingPulseMode | null;
@@ -300,6 +290,7 @@ export function SeriesLoadingOverlays({
 }) {
   const sweepLoading =
     showLoadingPulse && innerWidth > 0 && loadingStyle === "sweep";
+
   const pulseLoading = showLoadingPulse && innerWidth > 0 && !sweepLoading;
 
   return (
@@ -316,7 +307,7 @@ export function SeriesLoadingOverlays({
           withArea={withArea}
         />
       ) : null}
-      {pulseLoading && pathD ? (
+      {pulseLoading && pathD !== null && pathD !== "" ? (
         <LineLoadingPulseStroke
           key="loading-pulse"
           loopEpoch={pulseEpoch}

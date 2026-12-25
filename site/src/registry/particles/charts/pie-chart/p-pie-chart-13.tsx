@@ -1,6 +1,5 @@
 "use client";
 
-import type { LegendItemData } from "@/registry/charts/chart-legend/legend";
 import type { PieData } from "@/registry/charts/pie-chart/pie-context";
 
 import { useState } from "react";
@@ -16,16 +15,14 @@ import { PieCenter } from "@/registry/charts/pie-chart/pie-center";
 import { PieChart } from "@/registry/charts/pie-chart/pie-chart";
 import { PieSlice } from "@/registry/charts/pie-chart/pie-slice";
 
-// Convert pie data to legend items
-function toLegendItems(data: PieData[]): LegendItemData[] {
+function toLegendItems(data: PieData[]) {
   return data.map((d) => ({
-    color: d.color || "",
+    color: d.color ?? "",
     label: d.label,
     value: d.value,
   }));
 }
 
-// Sample data for pie charts
 const salesData: PieData[] = [
   { color: "#0ea5e9", label: "Electronics", value: 4250 },
   { color: "#a855f7", label: "Clothing", value: 3120 },
@@ -43,7 +40,7 @@ export function Particle() {
   const legendItems = toLegendItems(salesData);
 
   return (
-    <div className="flex w-full min-w-0 max-w-full flex-col items-center justify-center gap-8 lg:w-auto lg:flex-row lg:gap-12">
+    <div className="flex w-full max-w-full min-w-0 flex-col items-center justify-center gap-8 lg:w-auto lg:flex-row lg:gap-12">
       <PieChart
         data={salesData}
         hoveredIndex={hoveredIndex}

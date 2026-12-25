@@ -1,7 +1,5 @@
 "use client";
 
-import { cn } from "cn";
-
 import { useMediaQuery } from "@/registry/hooks/use-media-query";
 import { Badge } from "@/registry/ui/badge";
 
@@ -14,7 +12,7 @@ function Section({
 }) {
   return (
     <div>
-      <h3 className="mb-2 font-medium text-sm">{title}</h3>
+      <h3 className="mb-2 text-sm font-medium">{title}</h3>
       <ul className="divide-y rounded-xl border">
         {rows.map((row) => (
           <li
@@ -22,24 +20,27 @@ function Section({
             key={row.label}
           >
             <div className="min-w-0">
-              <code className="relative break-all rounded-md bg-background-muted px-[0.3rem] py-[0.2rem] font-mono text-[.8125rem] text-foreground-muted outline-none">
+              <code className="relative rounded-md bg-background-muted px-1.25 py-0.75 font-mono text-2sm break-all text-foreground-muted outline-none dark:text-foreground/75">
                 {row.label}
               </code>
             </div>
             <div className="flex items-center gap-2">
-              {row.description ? (
-                <span className="ms-2 text-foreground-muted text-xs">
+              {row.description !== undefined && row.description !== "" ? (
+                <span className="ms-2 text-xs text-foreground-muted">
                   {row.description}
                 </span>
               ) : null}
               <Badge
-                className={cn(
-                  "min-w-11 shrink-0 rounded-full text-xs sm:h-6 sm:min-w-11",
-                  !row.value && "text-foreground-muted"
-                )}
+                className="h-5.5 min-w-11 sm:h-6"
+                radius="full"
+                size="sm"
                 variant={row.value ? "success" : "secondary"}
               >
-                {row.value ? "true" : "false"}
+                {row.value ? (
+                  "true"
+                ) : (
+                  <span className="text-foreground-muted">false</span>
+                )}
               </Badge>
             </div>
           </li>

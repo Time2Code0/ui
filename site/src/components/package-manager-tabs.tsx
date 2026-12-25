@@ -1,11 +1,9 @@
 "use client";
 
 import type { TabsTab } from "@base-ui/react";
+import type { Cli, PackageManager } from "@/hooks/use-config";
 
 import { useCallback } from "react";
-
-import { Toggle } from "@base-ui/react/toggle";
-import { ToggleGroup } from "@base-ui/react/toggle-group";
 
 import {
   CodeBlockTab,
@@ -14,15 +12,14 @@ import {
   CodeBlockTabsTrigger,
 } from "@/components/codeblock";
 import {
-  type Cli,
   clis,
   getAddCommand,
-  type PackageManager,
+  packageManagers,
   PM_ADD_COMMANDS,
   PM_EXECUTE_COMMANDS,
-  packageManagers,
   useConfig,
 } from "@/hooks/use-config";
+import { RadioGroupPrimitive, RadioPrimitive } from "@/registry/ui/radio-group";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -53,18 +50,18 @@ export function PackageManagerTabs({
 
   const handlePackageManagerChange = useCallback(
     (value: TabsTab.Value) => {
-      setConfig({ ...config, packageManager: value as PackageManager });
+      const packageManager = packageManagers.find((name) => name === value);
+
+      if (packageManager) {
+        setConfig({ ...config, packageManager });
+      }
     },
     [config, setConfig]
   );
 
   const handleCliChange = useCallback(
-    (value: Cli[]) => {
-      // Pressing the selected item again would leave nothing selected.
-      const [cli] = value;
-      if (cli) {
-        setConfig({ ...config, cli });
-      }
+    (cli: Cli) => {
+      setConfig({ ...config, cli });
     },
     [config, setConfig]
   );
@@ -72,7 +69,7 @@ export function PackageManagerTabs({
   const isExecute = command?.startsWith("npx ");
   const isAdd = command?.startsWith("npm ");
 
-  if (command !== undefined && !(isExecute || isAdd)) {
+  if (command !== undefined && !(isExecute === true || isAdd === true)) {
     throw new Error(`"${command}" is not a valid command!`);
   }
 
@@ -81,7 +78,8 @@ export function PackageManagerTabs({
       return getAddCommand({ cli: config.cli, packageManager }, items);
     }
 
-    const commands = isExecute ? PM_EXECUTE_COMMANDS : PM_ADD_COMMANDS;
+    const commands = isExecute === true ? PM_EXECUTE_COMMANDS : PM_ADD_COMMANDS;
+
     return `${commands[packageManager]} ${command?.slice(4)}`;
   };
 
@@ -89,17 +87,22 @@ export function PackageManagerTabs({
     <>
       <SegmentedControl
         aria-label="CLI"
+        // oxlint-disable-next-line shadcn/no-restyle, outtrue/layout-only-classname -- it sits on a bar with the same background, so its own padding would push it off the edge
         className="p-0"
         render={
-          <ToggleGroup onValueChange={handleCliChange} value={[config.cli]} />
+          <RadioGroupPrimitive
+            onValueChange={handleCliChange}
+            value={config.cli}
+          />
         }
         size="sm"
       >
         {clis.map((cli) => (
           <SegmentedControlItem
-            className="h-7 px-2 font-mono font-normal text-[0.8125rem]"
+            // oxlint-disable-next-line shadcn/no-restyle, outtrue/layout-only-classname -- matches the package manager tabs next to it
+            className="h-7 px-2 font-mono text-2sm font-normal"
             key={cli}
-            render={<Toggle value={cli} />}
+            render={<RadioPrimitive.Root value={cli} />}
           >
             {cli}
           </SegmentedControlItem>

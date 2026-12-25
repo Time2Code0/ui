@@ -1,11 +1,13 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import type { HeatmapColumn } from "@/registry/charts/heatmap-chart/heatmap-context";
+
+import { useEffect, useRef, useState } from "react";
 
 import { HeatmapCells } from "@/registry/charts/heatmap-chart/heatmap-cells";
 import { HeatmapChart } from "@/registry/charts/heatmap-chart/heatmap-chart";
 import {
-  type HeatmapColumn,
   HeatmapInteractionBoundary,
   HeatmapInteractionProvider,
 } from "@/registry/charts/heatmap-chart/heatmap-context";
@@ -23,10 +25,12 @@ import { HeatmapXAxis } from "@/registry/charts/heatmap-chart/heatmap-x-axis";
 
 const HEATMAP_DAYS = 7;
 
-function seededRandom(seed: number): () => number {
+function seededRandom(seed: number) {
   let state = seed;
+
   return () => {
     state = (state * 16_807 + 0) % 2_147_483_647;
+
     return (state - 1) / 2_147_483_646;
   };
 }
@@ -36,13 +40,14 @@ function heatmapContributionCount(
   week: number,
   day: number,
   dayOfWeek: number
-): number {
+) {
   const random = seededRandom(seed + week * 1009 + day * 9176);
   const weekRandom = seededRandom(seed + week * 524_287);
 
   const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
   const weekBusy = weekRandom();
   let burst = 0.85 + weekBusy * 0.3;
+
   if (weekBusy > 0.78) {
     burst = 1.75;
   } else if (weekBusy < 0.22) {
@@ -53,28 +58,32 @@ function heatmapContributionCount(
     0.9,
     (isWeekend ? 0.18 : 0.48) * burst + random() * 0.12
   );
+
   if (random() > activityChance) {
     return 0;
   }
 
   const level = random();
+
   if (level < 0.52) {
     return 1;
   }
+
   if (level < 0.76) {
     return 2;
   }
+
   if (level < 0.91) {
     return 3;
   }
+
   return 4;
 }
 
-/** GitHub-style contribution grid for docs and gallery demos. */
 function getHeatmapDemoData(
   seed = 0,
   calendarMonths: number = HEATMAP_MONTHS_ONE_YEAR
-): HeatmapColumn[] {
+) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -85,14 +94,14 @@ function getHeatmapDemoData(
   const columns: HeatmapColumn[] = [];
   const cursor = new Date(startDate);
 
-  for (let week = 0; week < weekCount; week++) {
+  for (let week = 0; week < weekCount; week += 1) {
     const bins = Array.from({ length: HEATMAP_DAYS }, (_, day) => {
       const date = new Date(cursor);
       const dayOfWeek = date.getDay();
       cursor.setDate(cursor.getDate() + 1);
 
       const isOutOfRange =
-        date > today || (rangeStart != null && date < rangeStart);
+        date > today || (rangeStart !== undefined && date < rangeStart);
 
       return {
         bin: day,
@@ -126,6 +135,7 @@ function getHeatmapScrollBinSize(
   }
 
   const plotWidth = viewportWidth * (columnCount / visibleWeeks) - marginRight;
+
   return plotWidth / columnCount;
 }
 
@@ -167,18 +177,18 @@ export function Particle() {
 
   useEffect(() => {
     const element = scrollRef.current;
-    if (!element) {
-      return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      setViewportWidth(entry?.contentRect.width ?? 0);
+    });
+
+    if (element) {
+      observer.observe(element);
     }
 
-    const updateWidth = () => {
-      setViewportWidth(element.clientWidth);
+    return () => {
+      observer.disconnect();
     };
-
-    updateWidth();
-    const observer = new ResizeObserver(updateWidth);
-    observer.observe(element);
-    return () => observer.disconnect();
   }, []);
 
   const binSize = getHeatmapScrollBinSize(
@@ -188,39 +198,47 @@ export function Particle() {
     HEATMAP_SCROLL_MARGIN.right
   );
 
+  const sizeStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--width": `${HEATMAP_GALLERY_MARGIN.left}px`,
+  };
+
+  const sizeStyle2: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--width": `${innerWidthRatio * 100}%`,
+  };
+
   return (
     <HeatmapExampleShell>
       <div className="flex w-full flex-col gap-2">
         <div className="flex w-full min-w-0">
-          <div
-            className="relative shrink-0"
-            style={{ width: HEATMAP_GALLERY_MARGIN.left }}
-          >
+          <div className="relative w-(--width) shrink-0" style={sizeStyle}>
             {binSize > 0
-              ? HEATMAP_SCROLL_Y_LABELS.map((item) => (
-                  <div
-                    className="pointer-events-none absolute right-1 flex w-[calc(100%-4px)] items-center justify-end"
-                    key={item.label}
-                    style={{
-                      top:
-                        HEATMAP_SCROLL_MARGIN.top +
-                        item.row * binSize +
-                        (binSize - HEATMAP_GALLERY_GAP) / 2,
-                      transform: "translateY(-50%)",
-                    }}
-                  >
-                    <span className="whitespace-nowrap text-foreground-muted text-xs">
-                      {item.label}
-                    </span>
-                  </div>
-                ))
+              ? HEATMAP_SCROLL_Y_LABELS.map((item) => {
+                  const positionStyle: React.CSSProperties &
+                    Record<`--${string}`, string | number> = {
+                    "--top": `${HEATMAP_SCROLL_MARGIN.top + item.row * binSize + (binSize - HEATMAP_GALLERY_GAP) / 2}px`,
+                  };
+
+                  return (
+                    <div
+                      className="pointer-events-none absolute inset-e-1 top-(--top) flex w-[calc(100%-4px)] -translate-y-1/2 items-center justify-end"
+                      key={item.label}
+                      style={positionStyle}
+                    >
+                      <span className="text-xs whitespace-nowrap text-foreground-muted">
+                        {item.label}
+                      </span>
+                    </div>
+                  );
+                })
               : null}
           </div>
           <div
-            className="scroll-fade-x no-scrollbar min-w-0 flex-1 overflow-x-auto overscroll-x-contain"
+            className="no-scrollbar min-w-0 flex-1 overflow-x-auto overscroll-x-contain"
             ref={scrollRef}
           >
-            <div style={{ width: `${innerWidthRatio * 100}%` }}>
+            <div className="w-(--width)" style={sizeStyle2}>
               <HeatmapChart
                 className="w-full"
                 data={heatmapContributionData}

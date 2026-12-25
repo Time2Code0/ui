@@ -68,15 +68,15 @@ function Layout() {
 
 The hook includes a static breakpoint map that must match your Tailwind config. Default values:
 
-| Name   | Value    |
-|--------|----------|
-| `sm`   | 640px    |
-| `md`   | 800px    |
-| `lg`   | 1024px   |
-| `xl`   | 1280px   |
-| `2xl`  | 1536px   |
-| `3xl`  | 1600px   |
-| `4xl`  | 2000px   |
+| Name  | Value  |
+| ----- | ------ |
+| `sm`  | 640px  |
+| `md`  | 800px  |
+| `lg`  | 1024px |
+| `xl`  | 1280px |
+| `2xl` | 1536px |
+| `3xl` | 1600px |
+| `4xl` | 2000px |
 
 If you override breakpoints in your Tailwind CSS `@theme`, update the `BREAKPOINTS` constant in the hook to match.
 
@@ -91,7 +91,7 @@ function useMediaQuery(
 ### String queries
 
 | Pattern | Example | Matches |
-|---------|---------|---------|
+| --- | --- | --- |
 | `"{bp}"` | `"md"` | Viewport ≥ breakpoint |
 | `"max-{bp}"` | `"max-md"` | Viewport < breakpoint |
 | `"{bp}:max-{bp}"` | `"md:max-lg"` | Between two breakpoints |
@@ -100,7 +100,7 @@ function useMediaQuery(
 ### Object queries
 
 | Property | Type | Description |
-|----------|------|-------------|
+| --- | --- | --- |
 | `min` | `Breakpoint \| number` | Min-width breakpoint name or px value |
 | `max` | `Breakpoint \| number` | Max-width breakpoint name or px value |
 | `pointer` | `"coarse" \| "fine"` | Pointer type (`coarse` for touch, `fine` for mouse) |

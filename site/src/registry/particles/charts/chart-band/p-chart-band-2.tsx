@@ -15,12 +15,12 @@ import { LineChart } from "@/registry/charts/line-chart/line-chart";
 
 const BAND_DEMO_POINT_COUNT = 24;
 
-/** Two teams: per-day min / max and the average inside it. */
 const teamData = Array.from({ length: BAND_DEMO_POINT_COUNT }, (_, i) => {
   const teamA = 34 + Math.sin(i / 3.4) * 9 + i * 0.6;
   const teamB = 62 + Math.cos(i / 4.1) * 10 - i * 0.4;
   const spreadA = 6 + Math.sin(i / 2.2) * 2;
   const spreadB = 8 + Math.cos(i / 2.7) * 3;
+
   return {
     date: new Date(2024, 0, i + 1),
     teamA: Math.round(teamA),
@@ -32,7 +32,6 @@ const teamData = Array.from({ length: BAND_DEMO_POINT_COUNT }, (_, i) => {
   };
 });
 
-/** One legend entry per series — each band shares its line's colour. */
 const TEAM_LEGEND_ITEMS = [
   { color: "var(--color-chart-1)", label: "Team A", value: 0 },
   { color: "var(--color-chart-3)", label: "Team B", value: 0 },

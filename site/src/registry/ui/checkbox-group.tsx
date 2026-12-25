@@ -6,7 +6,7 @@ import { cn } from "cn";
 export function CheckboxGroup({
   className,
   ...props
-}: CheckboxGroupPrimitive.Props): React.ReactElement {
+}: CheckboxGroupPrimitive.Props) {
   return (
     <CheckboxGroupPrimitive
       className={cn("flex flex-col items-start gap-3", className)}

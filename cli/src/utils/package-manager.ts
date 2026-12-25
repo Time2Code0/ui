@@ -14,7 +14,7 @@ const LOCKFILES: [string, PackageManager][] = [
 /** The package manager that ran the CLI, e.g. `pnpm` for `pnpm dlx time2code`. */
 export function getUserAgentPackageManager(
   userAgent = process.env.npm_config_user_agent
-): PackageManager | null {
+) {
   const name = userAgent?.split("/")[0];
 
   if (name === "pnpm" || name === "bun" || name === "yarn" || name === "npm") {
@@ -25,7 +25,7 @@ export function getUserAgentPackageManager(
 }
 
 /** The package manager of the project, from the closest lockfile. */
-export function getPackageManager(cwd: string): PackageManager {
+export function getPackageManager(cwd: string) {
   let dir = path.resolve(cwd);
   let parent = dir;
 
@@ -44,16 +44,14 @@ export function getPackageManager(cwd: string): PackageManager {
   return getUserAgentPackageManager() ?? "npm";
 }
 
+const PACKAGE_RUNNERS = {
+  bun: "bunx --bun",
+  npm: "npx",
+  pnpm: "pnpm dlx",
+  yarn: "yarn dlx",
+} satisfies Record<PackageManager, string>;
+
 /** The command that runs a package without installing it. */
 export function getPackageRunner(packageManager: PackageManager) {
-  switch (packageManager) {
-    case "pnpm":
-      return "pnpm dlx";
-    case "bun":
-      return "bunx --bun";
-    case "yarn":
-      return "yarn dlx";
-    default:
-      return "npx";
-  }
+  return PACKAGE_RUNNERS[packageManager];
 }

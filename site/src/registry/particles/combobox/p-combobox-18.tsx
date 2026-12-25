@@ -37,15 +37,14 @@ export function Particle() {
       <ComboboxPopup aria-label="Select a fruit">
         <div className="border-b p-2">
           <ComboboxInput
-            className="rounded-md before:rounded-[calc(var(--radius-md)-1px)]"
-            placeholder="Search fruits..."
+            placeholder="Search fruits…"
             showTrigger={false}
             startAddon={<Icon icon={SearchIcon} />}
           />
         </div>
         <ComboboxEmpty>No items found.</ComboboxEmpty>
         <ComboboxList>
-          {(item) => (
+          {(item: (typeof items)[number]) => (
             <ComboboxItem key={item.value} value={item}>
               {item.label}
             </ComboboxItem>

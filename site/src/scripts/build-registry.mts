@@ -1,4 +1,4 @@
-import { exec } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -8,25 +8,12 @@ const indexFile = fileURLToPath(
   new URL("../registry/__index__.tsx", import.meta.url)
 );
 
-async function run(command: string) {
-  return await new Promise((resolve, reject) => {
-    const process = exec(command);
-
-    process.on("exit", (code) => {
-      if (code === 0) {
-        resolve(undefined);
-      } else {
-        reject(new Error(`Process exited with code ${code}`));
-      }
-    });
-  });
-}
-
-const componentExtensionRegex = /\.(?:jsx|tsx)$/;
-const identifierRegex = /^[A-Z_$][\w$]*$/i;
+const componentExtensionRegex = /\.(?:jsx|tsx)$/u;
+const identifierRegex = /^[A-Z_$][\w$]*$/iu;
 
 async function buildRegistryIndex() {
   const registry = await loadRegistry();
+
   const entries = registry.items
     .flatMap((item) => {
       const file =
@@ -53,7 +40,7 @@ async function buildRegistryIndex() {
 
       return [{ importPath, name: item.name }];
     })
-    .sort((left, right) => left.name.localeCompare(right.name));
+    .toSorted((left, right) => left.name.localeCompare(right.name));
 
   const indexEntries = entries
     .map(
@@ -84,18 +71,24 @@ ${indexEntries}
 >;
 `;
 
-  await writeFile(indexFile, source, "utf8");
+  await writeFile(indexFile, source, "utf-8");
 
   console.log(`#️⃣ ${entries.length} registry entries generated.`);
 }
 
 try {
   console.log("💅 Building registry...");
-  await run("pnpm dlx shadcn@4.23.0 build");
+
+  const build = spawnSync("pnpm", ["dlx", "shadcn@4.23.0", "build"], {
+    encoding: "utf-8",
+  });
+
+  if (build.status !== 0) {
+    throw new Error(`shadcn build failed:\n${build.stdout}${build.stderr}`);
+  }
 
   console.log("🏗️ Building registry/__index__.tsx...");
   await buildRegistryIndex();
-  await run(`pnpm --workspace-root fix ${JSON.stringify(indexFile)}`);
 
   console.log("✅ Registry build completed successfully!");
 } catch (error) {

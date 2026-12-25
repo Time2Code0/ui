@@ -4,7 +4,7 @@ export function Particle() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <p className="mb-2 text-foreground-muted text-sm">Single keys:</p>
+        <p className="mb-2 text-sm text-foreground-muted">Single keys:</p>
         <div className="flex gap-2">
           <Kbd>K</Kbd>
           <Kbd>⌘</Kbd>
@@ -13,7 +13,7 @@ export function Particle() {
         </div>
       </div>
       <div>
-        <p className="mb-2 text-foreground-muted text-sm">Key combinations:</p>
+        <p className="mb-2 text-sm text-foreground-muted">Key combinations:</p>
         <div className="flex gap-2">
           <KbdGroup>
             <Kbd>⌘</Kbd>

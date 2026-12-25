@@ -15,7 +15,7 @@ export function Particle() {
       className="relative h-64 w-full overflow-hidden rounded-xl border bg-background-muted"
       ref={ref}
     >
-      <span className="absolute inset-0 flex items-center justify-center text-foreground-muted text-sm">
+      <span className="absolute inset-0 flex items-center justify-center text-sm text-foreground-muted">
         Move your cursor here
       </span>
       <motion.div

@@ -2,38 +2,41 @@
 
 import type { FeatureCollection, GeoJSON, Geometry } from "geojson";
 import type { Transition } from "motion/react";
+import type { ReactNode } from "react";
+import type {
+  ChoroplethFeature,
+  ChoroplethFeatureProperties,
+  Margin,
+} from "./choropleth-context";
+import type {
+  ChoroplethZoomInstance,
+  ChoroplethZoomOptions,
+  TransformMatrix,
+} from "./use-choropleth-zoom-state";
 
-import React, {
-  memo,
-  type ReactNode,
-  useCallback,
-  useMemo,
-  useRef,
-} from "react";
+import React, { memo, useCallback, useMemo, useRef } from "react";
 
 import { cn } from "cn";
 import { geoMercator, geoPath } from "d3-geo";
 
+import {
+  getComponentName,
+  toChildList,
+  withIndexKey,
+} from "../chart-utils/chart-children";
 import { ParentSize } from "../chart-utils/parent-size";
+import { isObject, isString } from "../chart-utils/type-guards";
 import { useRevealReplay } from "../chart-utils/use-reveal-replay";
 import {
-  type ChoroplethFeature,
-  type ChoroplethFeatureProperties,
   ChoroplethInteractionShell,
   ChoroplethStableProvider,
   ChoroplethZoomContext,
-  type Margin,
   useChoroplethInteraction,
 } from "./choropleth-context";
 import { ChoroplethFeature as ChoroplethFeatureLayer } from "./choropleth-feature";
 import { ChoroplethGraticule as ChoroplethGraticuleLayer } from "./choropleth-graticule";
 import { ChoroplethTooltip as ChoroplethTooltipLayer } from "./choropleth-tooltip";
-import {
-  type ChoroplethZoomInstance,
-  type ChoroplethZoomOptions,
-  type TransformMatrix,
-  useChoroplethZoomState,
-} from "./use-choropleth-zoom-state";
+import { useChoroplethZoomState } from "./use-choropleth-zoom-state";
 
 export interface ChoroplethChartProps {
   /** Animation duration in milliseconds. @default 800 */
@@ -54,7 +57,6 @@ export interface ChoroplethChartProps {
   initialZoom?: TransformMatrix;
   /** Chart margins @default { top: 0, right: 0, bottom: 0, left: 0 } */
   margin?: Partial<Margin>;
-  /** Signature of motion URL state — triggers enter replay when it changes. @internal */
   revealSignature?: string;
   /** Projection scale. If not provided, auto-calculated based on width */
   scale?: number;
@@ -70,86 +72,62 @@ export interface ChoroplethChartProps {
 
 const DEFAULT_MARGIN: Margin = { bottom: 0, left: 0, right: 0, top: 0 };
 
-// Known SVG component displayNames
 const SVG_COMPONENT_NAMES = new Set([
   "ChoroplethFeature",
   "ChoroplethGraticule",
   "ChoroplethTooltip",
 ]);
 
-const SVG_COMPONENT_TYPES = new Set([
+const SVG_COMPONENT_TYPES = new Set<React.ReactElement["type"]>([
   ChoroplethFeatureLayer,
   ChoroplethGraticuleLayer,
   ChoroplethTooltipLayer,
 ]);
 
-function resolveComponentType(type: unknown): unknown {
-  if (
-    typeof type === "object" &&
-    type !== null &&
-    "type" in type &&
-    (type as { type?: unknown }).type
-  ) {
-    return (type as { type: unknown }).type;
-  }
-  return type;
+function isMemoComponent(
+  type: React.ReactElement["type"]
+): type is React.ReactElement["type"] & { type: React.ReactElement["type"] } {
+  return isObject(type) && "type" in type;
 }
 
-function getComponentDisplayName(type: unknown): string | null {
-  if (typeof type === "function") {
-    const fn = type as { displayName?: string; name?: string };
-    return fn.displayName ?? fn.name ?? null;
-  }
-  if (typeof type === "object" && type !== null) {
-    const wrapped = type as {
-      displayName?: string;
-      type?: { displayName?: string; name?: string };
-    };
-    if (wrapped.displayName) {
-      return wrapped.displayName;
-    }
-    const inner = wrapped.type;
-    if (typeof inner === "function") {
-      const innerFn = inner as { displayName?: string; name?: string };
-      return innerFn.displayName ?? innerFn.name ?? null;
-    }
-  }
-  return null;
+function resolveComponentType(type: React.ReactElement["type"]) {
+  return isMemoComponent(type) ? type.type : type;
 }
 
-function isChoroplethSvgChild(type: unknown): boolean {
-  if (SVG_COMPONENT_TYPES.has(type as never)) {
+function isChoroplethSvgChild(type: React.ReactElement["type"]) {
+  if (SVG_COMPONENT_TYPES.has(type)) {
     return true;
   }
+
   const resolved = resolveComponentType(type);
-  if (resolved !== type && SVG_COMPONENT_TYPES.has(resolved as never)) {
+
+  if (resolved !== type && SVG_COMPONENT_TYPES.has(resolved)) {
     return true;
   }
-  const displayName = getComponentDisplayName(type);
-  return displayName !== null && SVG_COMPONENT_NAMES.has(displayName);
+
+  return (
+    SVG_COMPONENT_NAMES.has(getComponentName(type)) ||
+    SVG_COMPONENT_NAMES.has(getComponentName(resolved))
+  );
 }
 
-// HTML elements that should render in overlay layer
 const HTML_ELEMENTS = new Set(["div", "span", "button", "p", "a"]);
 
-// Separate children into SVG and overlay layers
-function separateChildren(children: ReactNode): {
-  svgChildren: React.ReactNode[];
-  overlayChildren: React.ReactNode[];
-} {
-  const childArray = React.Children.toArray(children);
+function separateChildren(children: ReactNode) {
   const svgChildren: React.ReactNode[] = [];
   const overlayChildren: React.ReactNode[] = [];
 
-  for (const child of childArray) {
-    if (!React.isValidElement(child)) {
-      svgChildren.push(child);
+  for (const [index, node] of toChildList(children).entries()) {
+    if (!React.isValidElement<object>(node)) {
+      svgChildren.push(node);
       continue;
     }
 
+    const child = withIndexKey(node, index);
+
     if (isChoroplethSvgChild(child.type)) {
       svgChildren.push(child);
-    } else if (typeof child.type === "string") {
+    } else if (isString(child.type)) {
       if (HTML_ELEMENTS.has(child.type)) {
         overlayChildren.push(child);
       } else {
@@ -162,6 +140,8 @@ function separateChildren(children: ReactNode): {
 
   return { overlayChildren, svgChildren };
 }
+
+const DEFAULT_CENTER: [number, number] = [0, 20];
 
 const DEFAULT_INITIAL_ZOOM: TransformMatrix = {
   scaleX: 1,
@@ -177,7 +157,6 @@ interface MercatorRenderProps {
   projection: (coords: [number, number]) => [number, number] | null | undefined;
 }
 
-/** Wheel step: zoom out 5% per notch down, in 5% per notch up. */
 function wheelZoomFactor(event: WheelEvent) {
   return event.deltaY > 0 ? 0.95 : 1.05;
 }
@@ -188,7 +167,9 @@ function ChoroplethZoom({
 }: ChoroplethZoomOptions & {
   children: (zoom: ChoroplethZoomInstance) => ReactNode;
 }) {
-  return children(useChoroplethZoomState(options));
+  const zoom = useChoroplethZoomState(options);
+
+  return <>{children(zoom)}</>;
 }
 
 interface ChoroplethMercatorContentProps {
@@ -209,147 +190,162 @@ interface ChoroplethMercatorContentProps {
   zoom?: ChoroplethZoomInstance;
 }
 
-const ChoroplethSvg = memo(function ChoroplethSvg({
-  height,
-  width,
-  svgChildren,
-  zoom,
-}: {
-  height: number;
-  width: number;
-  svgChildren: React.ReactNode[];
-  zoom?: ChoroplethZoomInstance;
-}) {
-  const { setHoveredFeatureIndex, setTooltipData } = useChoroplethInteraction();
+const ChoroplethSvg = memo(
+  ({
+    height,
+    width,
+    svgChildren,
+    zoom,
+  }: {
+    height: number;
+    width: number;
+    svgChildren: React.ReactNode[];
+    zoom?: ChoroplethZoomInstance;
+  }) => {
+    const { setHoveredFeatureIndex, setTooltipData } =
+      useChoroplethInteraction();
 
-  const handleMouseLeave = useCallback(() => {
-    setHoveredFeatureIndex(null);
-    setTooltipData(null);
-  }, [setHoveredFeatureIndex, setTooltipData]);
+    const handleMouseLeave = useCallback(() => {
+      setHoveredFeatureIndex(null);
+      setTooltipData(null);
+    }, [setHoveredFeatureIndex, setTooltipData]);
 
-  return (
-    <svg
-      aria-hidden="true"
-      height={height}
-      onMouseLeave={handleMouseLeave}
-      ref={zoom?.containerRef}
-      style={{
-        contain: "layout style paint",
-        cursor: zoom?.isDragging ? "grabbing" : "grab",
-        touchAction: "none",
-      }}
-      width={width}
-    >
-      <g
-        style={{
-          transition: zoom?.isDragging ? "none" : "transform 0.18s ease-out",
-        }}
-        transform={zoom ? zoom.toString() : undefined}
+    return (
+      <svg
+        aria-hidden="true"
+        height={height}
+        onMouseLeave={handleMouseLeave}
+        ref={zoom?.containerRef}
+        className={cn(
+          "touch-none contain-content",
+          zoom?.isDragging === true ? "cursor-grabbing" : "cursor-grab"
+        )}
+        width={width}
       >
-        {svgChildren}
-      </g>
-    </svg>
-  );
-});
+        <g
+          className={cn(
+            zoom?.isDragging === true
+              ? "transition-none"
+              : // oxlint-disable-next-line shadcn/no-arbitrary-values -- the CSS keyword, Tailwind's own curve is a different one
+                "transition-transform duration-180 ease-[ease-out]"
+          )}
+          transform={zoom ? zoom.toString() : undefined}
+        >
+          {svgChildren}
+        </g>
+      </svg>
+    );
+  }
+);
 
-const ChoroplethMercatorContent = memo(function ChoroplethMercatorContent({
-  mercator,
-  data,
-  width,
-  height,
-  innerWidth,
-  innerHeight,
-  margin,
-  animationDuration,
-  enterTransition,
-  revealEpoch,
-  isLoaded,
-  containerRef,
-  svgChildren,
-  overlayChildren,
-  zoom,
-}: ChoroplethMercatorContentProps) {
-  const featurePaths = data.features.map(
-    (feature) => mercator.path(feature) ?? null
-  ) as (string | null)[];
+ChoroplethSvg.displayName = "ChoroplethSvg";
 
-  const pathGenerator = useCallback(
-    (feature: ChoroplethFeature) => mercator.path(feature) ?? undefined,
-    [mercator]
-  );
+const ChoroplethMercatorContent = memo(
+  ({
+    mercator,
+    data,
+    width,
+    height,
+    innerWidth,
+    innerHeight,
+    margin,
+    animationDuration,
+    enterTransition,
+    revealEpoch,
+    isLoaded,
+    containerRef,
+    svgChildren,
+    overlayChildren,
+    zoom,
+  }: ChoroplethMercatorContentProps) => {
+    const featurePaths = data.features.map(
+      (feature) => mercator.path(feature) ?? null
+    );
 
-  const rawPathGenerator = useCallback(
-    (geo: GeoJSON) => mercator.path(geo),
-    [mercator]
-  );
+    const pathGenerator = useCallback(
+      (feature: ChoroplethFeature) => mercator.path(feature) ?? undefined,
+      [mercator]
+    );
 
-  const projectPoint = useCallback(
-    (coords: [number, number]): [number, number] | null => {
-      const projected = mercator.projection(coords);
-      if (!projected) {
-        return null;
-      }
-      return projected as [number, number];
-    },
-    [mercator]
-  );
+    const rawPathGenerator = useCallback(
+      (geo: GeoJSON) => mercator.path(geo),
+      [mercator]
+    );
 
-  const stableValue = useMemo(
-    () => ({
-      animationDuration,
-      containerRef,
-      enterTransition,
-      featureCollection: data,
-      featurePaths,
-      features: data.features,
-      height,
-      innerHeight,
-      innerWidth,
-      isLoaded,
-      margin,
-      pathGenerator,
-      projectPoint,
-      rawPathGenerator,
-      revealEpoch,
-      width,
-    }),
-    [
-      animationDuration,
-      containerRef,
-      data,
-      enterTransition,
-      featurePaths,
-      height,
-      innerHeight,
-      innerWidth,
-      isLoaded,
-      margin,
-      pathGenerator,
-      projectPoint,
-      rawPathGenerator,
-      revealEpoch,
-      width,
-    ]
-  );
+    const projectPoint = useCallback(
+      (coords: [number, number]) => {
+        const projected = mercator.projection(coords);
 
-  return (
-    <ChoroplethZoomContext.Provider value={{ zoom: zoom ?? null }}>
-      <ChoroplethStableProvider value={stableValue}>
-        <ChoroplethInteractionShell>
-          <div className="relative h-full w-full" ref={containerRef}>
-            <ChoroplethSvg
-              height={height}
-              svgChildren={svgChildren}
-              width={width}
-              zoom={zoom}
-            />
-            {overlayChildren}
-          </div>
-        </ChoroplethInteractionShell>
-      </ChoroplethStableProvider>
-    </ChoroplethZoomContext.Provider>
-  );
-});
+        if (!projected) {
+          return null;
+        }
+
+        return projected;
+      },
+      [mercator]
+    );
+
+    const stableValue = useMemo(
+      () => ({
+        animationDuration,
+        containerRef,
+        enterTransition,
+        featureCollection: data,
+        featurePaths,
+        features: data.features,
+        height,
+        innerHeight,
+        innerWidth,
+        isLoaded,
+        margin,
+        pathGenerator,
+        projectPoint,
+        rawPathGenerator,
+        revealEpoch,
+        width,
+      }),
+      [
+        animationDuration,
+        containerRef,
+        data,
+        enterTransition,
+        featurePaths,
+        height,
+        innerHeight,
+        innerWidth,
+        isLoaded,
+        margin,
+        pathGenerator,
+        projectPoint,
+        rawPathGenerator,
+        revealEpoch,
+        width,
+      ]
+    );
+
+    const zoomValue = useMemo(() => ({ zoom: zoom ?? null }), [zoom]);
+
+    return (
+      <ChoroplethZoomContext.Provider value={zoomValue}>
+        <ChoroplethStableProvider value={stableValue}>
+          <ChoroplethInteractionShell>
+            <div className="relative size-full" ref={containerRef}>
+              <ChoroplethSvg
+                height={height}
+                svgChildren={svgChildren}
+                width={width}
+                zoom={zoom}
+              />
+              {overlayChildren}
+            </div>
+          </ChoroplethInteractionShell>
+        </ChoroplethStableProvider>
+      </ChoroplethZoomContext.Provider>
+    );
+  }
+);
+
+ChoroplethMercatorContent.displayName = "ChoroplethMercatorContent";
 
 function ChoroplethChartInner({
   data,
@@ -385,6 +381,7 @@ function ChoroplethChartInner({
   children: ReactNode;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+
   const { isLoaded, revealEpoch } = useRevealReplay({
     delayMs: animationDuration,
     replayKey: [animationDuration, revealSignature],
@@ -407,11 +404,13 @@ function ChoroplethChartInner({
 
   const [translateX, translateY] = translate;
   const [centerLon, centerLat] = center;
+
   const mercator = useMemo<MercatorRenderProps>(() => {
     const projection = geoMercator()
       .translate([translateX, translateY])
       .scale(scale)
       .center([centerLon, centerLat]);
+
     return { path: geoPath(projection), projection };
   }, [centerLat, centerLon, scale, translateX, translateY]);
 
@@ -469,7 +468,7 @@ export function ChoroplethChart({
   revealSignature,
   aspectRatio = "16 / 9",
   scale,
-  center = [0, 20],
+  center = DEFAULT_CENTER,
   translate,
   zoomEnabled = false,
   zoomMin = 0.5,
@@ -480,8 +479,16 @@ export function ChoroplethChart({
 }: ChoroplethChartProps) {
   const margin = { ...DEFAULT_MARGIN, ...marginProp };
 
+  const aspectRatioStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-aspect-ratio": aspectRatio,
+  };
+
   return (
-    <div className={cn("relative w-full", className)} style={{ aspectRatio }}>
+    <div
+      className={cn("relative aspect-(--chart-aspect-ratio) w-full", className)}
+      style={aspectRatioStyle}
+    >
       <ParentSize debounceTime={10}>
         {({ width, height }) =>
           width > 0 && height > 0 ? (

@@ -27,13 +27,13 @@ import { Input } from "@/components/ui/input"
 ```tsx
 <Form
   className="flex w-full flex-col gap-4"
-  onSubmit={(e) => {
-    /* handle submit */
+  onFormSubmit={(values) => {
+    /* values.email */
   }}
 >
-  <Field>
+  <Field name="email">
     <FieldLabel>Email</FieldLabel>
-    <Input name="email" type="email" required />
+    <Input type="email" required />
     <FieldError>Please enter a valid email.</FieldError>
   </Field>
 </Form>
@@ -44,6 +44,18 @@ import { Input } from "@/components/ui/input"
 ### Form
 
 Thin wrapper around Base UI `Form` with no default layout. Pass **`className`** for spacing and structure (for example `flex w-full flex-col gap-4` for a vertical field stack).
+
+`onFormSubmit` runs once the fields are valid, prevents the native submission and receives the values keyed by each field's `name`. They are loosely typed by default; pass the shape as a type argument to type them:
+
+```tsx
+<Form<{ email: string }>
+  onFormSubmit={({ email }) => {
+    subscribe(email)
+  }}
+>
+```
+
+Use `onSubmit` when you need the native event, for example to read `FormData` yourself.
 
 **Dialog, sheet, drawer:** Place **`DialogHeader`** (or sheet/drawer header) **outside** the form. Wrap **`DialogPanel`** and **`DialogFooter`** only in **`<Form className="contents">`** (or **`<form className="contents">`**). The **`contents`** display value keeps panel and footer participating correctly in the popup flex layout without nesting the header inside the `<form>`.
 

@@ -1,6 +1,8 @@
 import type { HeatmapLevelStyles } from "./heatmap-colors";
 import type { HeatmapBin, HeatmapColumn } from "./heatmap-context";
 
+import { isFunction, isNumber } from "../chart-utils/type-guards";
+
 /** Calendar months shown in default one-year contribution grids. */
 export const HEATMAP_MONTHS_ONE_YEAR = 12;
 
@@ -11,35 +13,38 @@ export const HEATMAP_MONTHS_SIX = 6;
 export const HEATMAP_WEEKS_ONE_YEAR = 52;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 const MS_PER_WEEK = MS_PER_DAY * 7;
 
-export function getHeatmapCalendarRangeStart(
-  today: Date,
-  months: number
-): Date {
+export function getHeatmapCalendarRangeStart(today: Date, months: number) {
   const monthOffset = months === HEATMAP_MONTHS_SIX ? months : months - 1;
+
   const start = new Date(
     today.getFullYear(),
     today.getMonth() - monthOffset,
     1
   );
+
   start.setHours(0, 0, 0, 0);
+
   return start;
 }
 
-export function getHeatmapYearStartMonth(today: Date): Date {
+export function getHeatmapYearStartMonth(today: Date) {
   return getHeatmapCalendarRangeStart(today, HEATMAP_MONTHS_ONE_YEAR);
 }
 
-export function getHeatmapWeekStartSunday(date: Date): Date {
+export function getHeatmapWeekStartSunday(date: Date) {
   const sunday = new Date(date);
   sunday.setDate(sunday.getDate() - sunday.getDay());
   sunday.setHours(0, 0, 0, 0);
+
   return sunday;
 }
 
-export function getHeatmapWeekCount(startSunday: Date, endDate: Date): number {
+export function getHeatmapWeekCount(startSunday: Date, endDate: Date) {
   const endSunday = getHeatmapWeekStartSunday(endDate);
+
   return (
     Math.floor((endSunday.getTime() - startSunday.getTime()) / MS_PER_WEEK) + 1
   );
@@ -49,17 +54,18 @@ export function getHeatmapWeekCount(startSunday: Date, endDate: Date): number {
 export function countHeatmapWeekDaysOnOrAfter(
   weekStart: Date,
   threshold: Date
-): number {
+) {
   const day = new Date(weekStart);
   day.setHours(0, 0, 0, 0);
   const cutoff = new Date(threshold);
   cutoff.setHours(0, 0, 0, 0);
   let count = 0;
 
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 7; i += 1) {
     if (day >= cutoff) {
-      count++;
+      count += 1;
     }
+
     day.setDate(day.getDate() + 1);
   }
 
@@ -73,12 +79,11 @@ export function countHeatmapWeekDaysOnOrAfter(
 export function getHeatmapWeekStartAlignedToRange(
   rangeStart: Date,
   minDaysInFirstWeek = 4
-): Date {
+) {
   const startDate = getHeatmapWeekStartSunday(rangeStart);
   const weekEnd = new Date(startDate);
   weekEnd.setDate(weekEnd.getDate() + 6);
 
-  // Keep the Sun–Sat column that contains the 1st (e.g. Jan 1 in a partial lead week).
   if (rangeStart >= startDate && rangeStart <= weekEnd) {
     return startDate;
   }
@@ -92,12 +97,30 @@ export function getHeatmapWeekStartAlignedToRange(
   return startDate;
 }
 
+/** Label column snapped to the start of a separator group. */
+export function getHeatmapSeparatorGroupStartColumn(
+  columnIndex: number,
+  atColumns: number[]
+) {
+  let groupStart = 0;
+
+  for (const start of atColumns) {
+    if (start <= columnIndex) {
+      groupStart = start;
+    } else {
+      break;
+    }
+  }
+
+  return groupStart;
+}
+
 /** Column index for a month label — snaps to separator group start when layout is set. */
 export function getHeatmapMonthLabelColumnIndex(
   columnIndex: number,
   separatorLayout: Pick<HeatmapSeparatorLayout, "atColumns"> | null
-): number {
-  if (!separatorLayout?.atColumns.length) {
+) {
+  if (separatorLayout === null || separatorLayout.atColumns.length === 0) {
     return columnIndex;
   }
 
@@ -118,13 +141,14 @@ export interface HeatmapWeekRange {
 export function resolveHeatmapWeekRange(
   today: Date,
   weeks: number = HEATMAP_WEEKS_ONE_YEAR
-): HeatmapWeekRange {
+) {
   const endDate = new Date(today);
   endDate.setHours(0, 0, 0, 0);
 
   if (weeks === HEATMAP_WEEKS_ONE_YEAR) {
     const rangeStart = getHeatmapYearStartMonth(endDate);
     const startDate = getHeatmapWeekStartAlignedToRange(rangeStart);
+
     return {
       rangeStart,
       startDate,
@@ -145,16 +169,15 @@ export function resolveHeatmapWeekRange(
 }
 
 /** Month label anchor for a week column — prefers the 1st, else the 1st of the first bin's month. */
-export function getHeatmapColumnMonthAnchor(
-  column: HeatmapColumn
-): Date | null {
+export function getHeatmapColumnMonthAnchor(column: HeatmapColumn) {
   for (const bin of column.bins) {
-    if (bin.date && bin.date.getDate() === 1) {
+    if (bin.date?.getDate() === 1) {
       return bin.date;
     }
   }
 
   const firstDate = column.bins[0]?.date;
+
   if (!firstDate) {
     return null;
   }
@@ -162,43 +185,47 @@ export function getHeatmapColumnMonthAnchor(
   return new Date(firstDate.getFullYear(), firstDate.getMonth(), 1);
 }
 
-export function getHeatmapColumnStartDate(column: HeatmapColumn): Date | null {
+export function getHeatmapColumnStartDate(column: HeatmapColumn) {
   return column.bins[0]?.date ?? null;
 }
 
-export function getHeatmapColumnEndDate(column: HeatmapColumn): Date | null {
+export function getHeatmapColumnEndDate(column: HeatmapColumn) {
   const lastBin = column.bins.at(-1);
+
   return lastBin?.date ?? null;
 }
 
-export function getHeatmapTimeExtent(
-  columns: HeatmapColumn[]
-): [Date, Date] | null {
+export function getHeatmapTimeExtent(columns: HeatmapColumn[]) {
   if (columns.length === 0) {
     return null;
   }
 
-  const firstColumn = columns[0];
+  const [firstColumn] = columns;
+
   if (!firstColumn) {
     return null;
   }
+
   const start = getHeatmapColumnStartDate(firstColumn);
   const lastColumn = columns.at(-1);
+
   if (!lastColumn) {
     return null;
   }
+
   const end = getHeatmapColumnEndDate(lastColumn);
+
   if (!(start && end)) {
     return null;
   }
 
-  return [start, end];
+  return [start, end] satisfies [Date, Date];
 }
 
 export function filterHeatmapColumns(
   columns: HeatmapColumn[],
   xDomain?: [Date, Date]
-): HeatmapColumn[] {
+) {
   if (!xDomain) {
     return columns;
   }
@@ -209,9 +236,11 @@ export function filterHeatmapColumns(
   return columns.filter((column) => {
     const weekStart = getHeatmapColumnStartDate(column)?.getTime();
     const weekEnd = getHeatmapColumnEndDate(column)?.getTime();
-    if (weekStart == null || weekEnd == null) {
+
+    if (weekStart === undefined || weekEnd === undefined) {
       return false;
     }
+
     return weekEnd >= start && weekStart <= end;
   });
 }
@@ -224,41 +253,47 @@ const heatmapTooltipWeekdayFmt = new Intl.DateTimeFormat("en-US", {
   weekday: "long",
 });
 
-function formatHeatmapOrdinalDay(day: number): string {
+function formatHeatmapOrdinalDay(day: number) {
   if (day >= 11 && day <= 13) {
     return `${day}th`;
   }
 
   switch (day % 10) {
-    case 1:
+    case 1: {
       return `${day}st`;
-    case 2:
+    }
+
+    case 2: {
       return `${day}nd`;
-    case 3:
+    }
+
+    case 3: {
       return `${day}rd`;
-    default:
+    }
+
+    default: {
       return `${day}th`;
+    }
   }
 }
 
 /** Tooltip header date — e.g. `January 20th 2026`. */
-export function formatHeatmapTooltipDate(date: Date): string {
+export function formatHeatmapTooltipDate(date: Date) {
   const month = heatmapTooltipMonthFmt.format(date);
   const day = formatHeatmapOrdinalDay(date.getDate());
+
   return `${month} ${day} ${date.getFullYear()}`;
 }
 
 /** Tooltip weekday line — e.g. `Monday`. */
-export function formatHeatmapTooltipWeekday(date: Date): string {
+export function formatHeatmapTooltipWeekday(date: Date) {
   return heatmapTooltipWeekdayFmt.format(date);
 }
 
 /** Tooltip contribution line — e.g. `3 contributions`. */
-export function formatHeatmapContributionLabel(
-  count: number,
-  _date?: Date
-): string {
+export function formatHeatmapContributionLabel(count: number, _date?: Date) {
   const word = count === 1 ? "contribution" : "contributions";
+
   return `${count} ${word}`;
 }
 
@@ -277,9 +312,7 @@ export const HEATMAP_DAY_LABELS = [
 export type HeatmapWeekStartDay = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Day labels with row 0 aligned to `weekStartDay`. */
-export function getHeatmapDayLabels(
-  weekStartDay: HeatmapWeekStartDay = 0
-): readonly string[] {
+export function getHeatmapDayLabels(weekStartDay: HeatmapWeekStartDay = 0) {
   if (weekStartDay === 0) {
     return HEATMAP_DAY_LABELS;
   }
@@ -294,7 +327,7 @@ export function getHeatmapDayLabels(
 export function rotateHeatmapColumnBins(
   columns: HeatmapColumn[],
   weekStartDay: HeatmapWeekStartDay = 0
-): HeatmapColumn[] {
+) {
   if (weekStartDay === 0) {
     return columns;
   }
@@ -317,23 +350,30 @@ export type HeatmapYAxisLabelFormat = "full" | "initial";
 export function formatHeatmapYAxisLabel(
   label: string,
   labelFormat: HeatmapYAxisLabelFormat
-): string {
+) {
   return labelFormat === "initial" ? label.charAt(0) : label;
 }
 
 export function shouldShowHeatmapYAxisTick(
   row: number,
   tickFilter: HeatmapYAxisTickFilter
-): boolean {
+) {
   switch (tickFilter) {
-    case "all":
+    case "all": {
       return true;
-    case "odd":
+    }
+
+    case "odd": {
       return row % 2 === 1;
-    case "even":
+    }
+
+    case "even": {
       return row % 2 === 0;
-    default:
+    }
+
+    default: {
       return row % 2 === 1;
+    }
   }
 }
 
@@ -385,11 +425,11 @@ export interface HeatmapSeparatorGradientStop {
 export function buildHeatmapSeparatorGradientStops(
   gradient: HeatmapSeparatorGradient,
   strokeOpacity = 1
-): HeatmapSeparatorGradientStop[] {
+) {
   const scaleOpacity = (value: number | undefined, fallback = 1) =>
     (value ?? fallback) * strokeOpacity;
 
-  if (gradient.via != null) {
+  if (gradient.via !== undefined) {
     return [
       {
         color: gradient.from,
@@ -426,15 +466,12 @@ export function buildHeatmapSeparatorGradientStops(
 export function resolveHeatmapSeparatorStrokeDasharray(
   strokeStyle: HeatmapSeparatorStrokeStyle = "solid",
   strokeDasharray?: string
-): string | undefined {
-  if (strokeStyle !== "dashed") {
-    return undefined;
-  }
-  return strokeDasharray ?? "4,4";
+) {
+  return strokeStyle === "dashed" ? (strokeDasharray ?? "4,4") : undefined;
 }
 
 /** Calendar quarter (1–4) for Jan–Mar, Apr–Jun, Jul–Sep, Oct–Dec. */
-export function getCalendarQuarter(date: Date): number {
+export function getCalendarQuarter(date: Date) {
   return Math.floor(date.getMonth() / 3) + 1;
 }
 
@@ -444,7 +481,7 @@ const CALENDAR_QUARTER_START_MONTHS = [0, 3, 6, 9] as const;
 export function getCalendarQuarterStartDatesBetween(
   gridStart: Date,
   gridEnd: Date
-): Date[] {
+) {
   const startTime = gridStart.getTime();
   const endTime = gridEnd.getTime();
   const dates: Date[] = [];
@@ -452,12 +489,13 @@ export function getCalendarQuarterStartDatesBetween(
   for (
     let year = gridStart.getFullYear();
     year <= gridEnd.getFullYear();
-    year++
+    year += 1
   ) {
     for (const month of CALENDAR_QUARTER_START_MONTHS) {
       const date = new Date(year, month, 1);
       date.setHours(0, 0, 0, 0);
       const time = date.getTime();
+
       if (time > startTime && time <= endTime) {
         dates.push(date);
       }
@@ -471,25 +509,28 @@ export function getCalendarQuarterStartDatesBetween(
 export function findHeatmapColumnIndexForDate(
   columns: HeatmapColumn[],
   date: Date
-): number | null {
+) {
   const target = new Date(date);
   target.setHours(0, 0, 0, 0);
   const targetTime = target.getTime();
 
-  for (let columnIndex = 0; columnIndex < columns.length; columnIndex++) {
+  for (let columnIndex = 0; columnIndex < columns.length; columnIndex += 1) {
     const column = columns[columnIndex];
+
     if (!column) {
       continue;
     }
 
     const weekStart = getHeatmapColumnStartDate(column);
     const weekEnd = getHeatmapColumnEndDate(column);
+
     if (!(weekStart && weekEnd)) {
       continue;
     }
 
     weekStart.setHours(0, 0, 0, 0);
     weekEnd.setHours(0, 0, 0, 0);
+
     if (targetTime >= weekStart.getTime() && targetTime <= weekEnd.getTime()) {
       return columnIndex;
     }
@@ -499,16 +540,14 @@ export function findHeatmapColumnIndexForDate(
 }
 
 /** Quarter anchor for a week column — prefers the 1st of a quarter month, else the quarter of the first bin. */
-export function getHeatmapColumnQuarterAnchor(column: HeatmapColumn): {
-  quarter: number;
-  year: number;
-  date: Date;
-} | null {
+export function getHeatmapColumnQuarterAnchor(column: HeatmapColumn) {
   for (const bin of column.bins) {
-    if (!bin.date) {
+    if (bin.date === undefined) {
       continue;
     }
+
     const month = bin.date.getMonth();
+
     if (bin.date.getDate() === 1 && month % 3 === 0) {
       return {
         date: bin.date,
@@ -519,11 +558,13 @@ export function getHeatmapColumnQuarterAnchor(column: HeatmapColumn): {
   }
 
   const firstDate = column.bins[0]?.date;
+
   if (!firstDate) {
     return null;
   }
 
   const quarter = getCalendarQuarter(firstDate);
+
   return {
     date: new Date(firstDate.getFullYear(), (quarter - 1) * 3, 1),
     quarter,
@@ -531,34 +572,17 @@ export function getHeatmapColumnQuarterAnchor(column: HeatmapColumn): {
   };
 }
 
-/** Label column snapped to the start of a separator group. */
-export function getHeatmapSeparatorGroupStartColumn(
-  columnIndex: number,
-  atColumns: number[]
-): number {
-  let groupStart = 0;
-
-  for (const start of atColumns) {
-    if (start <= columnIndex) {
-      groupStart = start;
-    } else {
-      break;
-    }
-  }
-
-  return groupStart;
-}
-
 /** Column indices (0-based) where a vertical separator is drawn (fixed interval). */
 export function getHeatmapSeparatorColumnIndices(
   columnCount: number,
   every: number
-): number[] {
+) {
   if (every <= 0 || columnCount <= every) {
     return [];
   }
 
   const indices: number[] = [];
+
   for (
     let columnIndex = every;
     columnIndex < columnCount;
@@ -566,19 +590,20 @@ export function getHeatmapSeparatorColumnIndices(
   ) {
     indices.push(columnIndex);
   }
+
   return indices;
 }
 
 /** Matches demo-style calendar grids to their range start (Jan 1, etc.). */
-export function inferHeatmapCalendarRangeStart(
-  columns: HeatmapColumn[]
-): Date | null {
-  const firstColumn = columns[0];
+export function inferHeatmapCalendarRangeStart(columns: HeatmapColumn[]) {
+  const [firstColumn] = columns;
+
   if (!firstColumn) {
     return null;
   }
 
   const gridStart = getHeatmapColumnStartDate(firstColumn);
+
   if (!gridStart) {
     return null;
   }
@@ -589,6 +614,7 @@ export function inferHeatmapCalendarRangeStart(
   for (const months of [HEATMAP_MONTHS_SIX, HEATMAP_MONTHS_ONE_YEAR]) {
     const rangeStart = getHeatmapCalendarRangeStart(today, months);
     const alignedStart = getHeatmapWeekStartAlignedToRange(rangeStart);
+
     if (gridStart.getTime() === alignedStart.getTime()) {
       return rangeStart;
     }
@@ -597,24 +623,64 @@ export function inferHeatmapCalendarRangeStart(
   return null;
 }
 
-export function buildHeatmapQuarterSeparatorGroups(
-  columns: HeatmapColumn[]
-): HeatmapSeparatorGroup[] {
+/**
+ * Infers GitHub-style display range for calendar-month contribution grids.
+ * Custom data that does not match a known grid shape returns null bounds (show all).
+ */
+export function resolveHeatmapDisplayRange(columns: HeatmapColumn[]) {
+  if (columns.length === 0) {
+    return { end: null, start: null };
+  }
+
+  const extent = getHeatmapTimeExtent(columns);
+
+  if (!extent) {
+    return { end: null, start: null };
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const [firstColumn] = columns;
+
+  if (!firstColumn) {
+    return { end: null, start: null };
+  }
+
+  const gridStart = getHeatmapColumnStartDate(firstColumn);
+
+  if (!gridStart) {
+    return { end: null, start: null };
+  }
+
+  const inferredStart = inferHeatmapCalendarRangeStart(columns);
+
+  if (inferredStart && extent[1].getTime() >= today.getTime()) {
+    return { end: today, start: inferredStart };
+  }
+
+  return { end: null, start: null };
+}
+
+export function buildHeatmapQuarterSeparatorGroups(columns: HeatmapColumn[]) {
   if (columns.length === 0) {
     return [];
   }
 
   const extent = getHeatmapTimeExtent(columns);
+
   if (!extent) {
     return [];
   }
 
   const [extentStart, gridEnd] = extent;
   const displayRange = resolveHeatmapDisplayRange(columns);
+
   const quarterRangeStart =
     displayRange.start ??
     inferHeatmapCalendarRangeStart(columns) ??
     extentStart;
+
   const firstQuarter = getCalendarQuarter(quarterRangeStart);
 
   const groups: HeatmapSeparatorGroup[] = [
@@ -628,6 +694,7 @@ export function buildHeatmapQuarterSeparatorGroups(
   ];
 
   const usedColumns = new Set<number>([0]);
+
   const quarterStarts = getCalendarQuarterStartDatesBetween(
     quarterRangeStart,
     gridEnd
@@ -635,8 +702,9 @@ export function buildHeatmapQuarterSeparatorGroups(
 
   for (const quarterStart of quarterStarts) {
     const columnIndex = findHeatmapColumnIndexForDate(columns, quarterStart);
+
     if (
-      columnIndex == null ||
+      columnIndex === null ||
       columnIndex === 0 ||
       usedColumns.has(columnIndex)
     ) {
@@ -655,19 +723,21 @@ export function buildHeatmapQuarterSeparatorGroups(
   }
 
   groups.sort((a, b) => a.startColumnIndex - b.startColumnIndex);
+
   return groups;
 }
 
 export function resolveHeatmapSeparatorLayout(
   config: HeatmapSeparatorParsedConfig | null,
   columns: HeatmapColumn[]
-): HeatmapSeparatorLayout | null {
+) {
   if (!config) {
     return null;
   }
 
   if (config.groupBy === "quarter") {
     const groups = buildHeatmapQuarterSeparatorGroups(columns);
+
     if (groups.length === 0) {
       return null;
     }
@@ -681,7 +751,7 @@ export function resolveHeatmapSeparatorLayout(
     };
   }
 
-  if (!config.every || config.every <= 0) {
+  if (config.every === undefined || config.every === 0 || config.every <= 0) {
     return null;
   }
 
@@ -699,7 +769,7 @@ export function resolveHeatmapSeparatorLayout(
 
 export function getHeatmapSeparatorCount(
   separator: Pick<HeatmapSeparatorLayout, "atColumns"> | null
-): number {
+) {
   return separator?.atColumns.length ?? 0;
 }
 
@@ -707,10 +777,11 @@ export function getHeatmapSeparatorCount(
 export function getHeatmapColumnXOffset(
   columnIndex: number,
   separator: Pick<HeatmapSeparatorLayout, "spacing" | "atColumns"> | null
-): number {
+) {
   if (!separator || separator.spacing <= 0) {
     return 0;
   }
+
   if (columnIndex <= 0) {
     return 0;
   }
@@ -718,6 +789,7 @@ export function getHeatmapColumnXOffset(
   const separatorCount = separator.atColumns.filter(
     (atColumn) => atColumn <= columnIndex
   ).length;
+
   return separatorCount * separator.spacing;
 }
 
@@ -725,8 +797,9 @@ export function getHeatmapPlotInnerWidth(
   columnCount: number,
   binWidth: number,
   separator: Pick<HeatmapSeparatorLayout, "spacing" | "atColumns"> | null
-): number {
+) {
   const separatorCount = separator ? getHeatmapSeparatorCount(separator) : 0;
+
   return columnCount * binWidth + separatorCount * (separator?.spacing ?? 0);
 }
 
@@ -742,10 +815,11 @@ export function getHeatmapSeparatorLineY({
   /** Distance from the chart container top to the line start. Defaults to the plot top. */
   startOffset?: number;
   paddingY?: number;
-}): { y1: number; y2: number } {
+}) {
   const resolvedStart = startOffset ?? marginTop;
   const y1 = resolvedStart - marginTop + paddingY;
   const y2 = Math.max(innerHeight - paddingY, y1);
+
   return { y1, y2 };
 }
 
@@ -755,10 +829,11 @@ export function getHeatmapSeparatorX(
   gap: number,
   separator: Pick<HeatmapSeparatorLayout, "spacing">,
   xScale: (columnIndex: number) => number
-): number {
+) {
   if (separator.spacing > 0) {
     return xScale(columnIndex) - separator.spacing / 2;
   }
+
   return xScale(columnIndex) - gap / 2;
 }
 
@@ -768,72 +843,38 @@ export interface HeatmapDisplayRange {
 }
 
 /** Whether a bin falls outside the contribution display window (not merely inactive). */
-export function isHeatmapGhostBin(
-  bin: HeatmapBin,
-  range: HeatmapDisplayRange
-): boolean {
+export function isHeatmapGhostBin(bin: HeatmapBin, range: HeatmapDisplayRange) {
   const time = bin.date.getTime();
+
   if (range.end && time > range.end.getTime()) {
     return true;
   }
+
   if (range.start && time < range.start.getTime()) {
     return true;
   }
+
   return false;
 }
 
-/**
- * Infers GitHub-style display range for calendar-month contribution grids.
- * Custom data that does not match a known grid shape returns null bounds (show all).
- */
-export function resolveHeatmapDisplayRange(
-  columns: HeatmapColumn[]
-): HeatmapDisplayRange {
-  if (columns.length === 0) {
-    return { end: null, start: null };
-  }
-
-  const extent = getHeatmapTimeExtent(columns);
-  if (!extent) {
-    return { end: null, start: null };
-  }
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const firstColumn = columns[0];
-  if (!firstColumn) {
-    return { end: null, start: null };
-  }
-
-  const gridStart = getHeatmapColumnStartDate(firstColumn);
-  if (!gridStart) {
-    return { end: null, start: null };
-  }
-
-  const inferredStart = inferHeatmapCalendarRangeStart(columns);
-
-  if (inferredStart && extent[1].getTime() >= today.getTime()) {
-    return { end: today, start: inferredStart };
-  }
-
-  return { end: null, start: null };
-}
-
 /** Maps a contribution count to the GitHub-style legend level (0–4). */
-export function getHeatmapContributionLevel(count: number): number {
+export function getHeatmapContributionLevel(count: number) {
   if (count <= 0) {
     return 0;
   }
+
   if (count === 1) {
     return 1;
   }
+
   if (count === 2) {
     return 2;
   }
+
   if (count === 3) {
     return 3;
   }
+
   return 4;
 }
 
@@ -844,9 +885,7 @@ export interface HeatmapHoverStyleParams {
 }
 
 /** Whether hover styling runs (disabled when all scale/opacity props are 1). */
-export function isHeatmapHoverEffectEnabled(
-  params: HeatmapHoverStyleParams
-): boolean {
+export function isHeatmapHoverEffectEnabled(params: HeatmapHoverStyleParams) {
   return (
     params.inactiveOpacity !== 1 ||
     params.inactiveScale !== 1 ||
@@ -858,7 +897,7 @@ export function isHeatmapHoverEffectEnabled(
 export function isHeatmapInactiveEffectEnabled(
   inactiveOpacity: number,
   inactiveScale: number
-): boolean {
+) {
   return isHeatmapHoverEffectEnabled({
     activeScale: 1,
     inactiveOpacity,
@@ -871,7 +910,7 @@ export function resolveHeatmapHoverStyle(
   isHighlighted: boolean,
   isDimmed: boolean,
   params: HeatmapHoverStyleParams
-): { opacity: number; scale: number } {
+) {
   if (isHighlighted && params.activeScale !== 1) {
     return { opacity: 1, scale: params.activeScale };
   }
@@ -891,7 +930,7 @@ export function resolveHeatmapInactiveStyle(
   isInactive: boolean,
   inactiveOpacity: number,
   inactiveScale: number
-): { opacity: number; scale: number } {
+) {
   return resolveHeatmapHoverStyle(false, isInactive, {
     activeScale: 1,
     inactiveOpacity,
@@ -903,12 +942,12 @@ export function resolveHeatmapInactiveStyle(
 export function resolveHeatmapRowOpacity(
   row: number,
   rowOpacity?: number | readonly number[]
-): number {
-  if (rowOpacity == null) {
+) {
+  if (rowOpacity === undefined) {
     return 1;
   }
 
-  if (typeof rowOpacity === "number") {
+  if (isNumber(rowOpacity)) {
     return rowOpacity;
   }
 
@@ -925,29 +964,31 @@ export function buildHeatmapRowOpacity(
   fadedOpacity = 0.35,
   activeOpacity = 1,
   rowCount = 7
-): number[] {
-  if (typeof match === "function") {
+) {
+  if (isFunction(match)) {
     return Array.from({ length: rowCount }, (_, row) =>
       match(row) ? fadedOpacity : activeOpacity
     );
   }
 
-  const opacity = new Array<number>(rowCount).fill(activeOpacity);
+  const opacity = Array.from({ length: rowCount }, () => activeOpacity);
+
   for (const row of match) {
     if (row >= 0 && row < rowCount) {
       opacity[row] = fadedOpacity;
     }
   }
+
   return opacity;
 }
 
 /** CSS `linear-gradient` for a continuous legend bar from level styles. */
-export function buildHeatmapLegendGradient(
-  levelStyles: HeatmapLevelStyles
-): string {
+export function buildHeatmapLegendGradient(levelStyles: HeatmapLevelStyles) {
   const lastIndex = levelStyles.length - 1;
+
   const stops = levelStyles.map((style, index) => {
     const offset = lastIndex === 0 ? 0 : (index / lastIndex) * 100;
+
     return `${style.color} ${offset}%`;
   });
 

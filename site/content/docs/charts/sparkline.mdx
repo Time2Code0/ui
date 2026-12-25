@@ -3,7 +3,10 @@ title: Sparkline
 description: Tiny line, area and bar charts built for density — one path per chart, a shared resize observer, lightweight enter animations and a minimal hover crosshair
 ---
 
-<ComponentPreview name="p-sparkline-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-sparkline-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -44,11 +47,17 @@ const shown = hover.datum ?? rows.at(-1)
 
 Spread the same props onto several sparklines to sync their crosshairs:
 
-<ComponentPreview name="p-sparkline-18" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-sparkline-18"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Crosshair styles
 
-<ComponentPreview name="p-sparkline-16" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-sparkline-16"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Hover feel
 
@@ -61,13 +70,19 @@ The crosshair and dot spring between points with the same spring as the main cha
 <BarSparkline data={rows} dataKey="value" hoverTransition={false} />
 ```
 
-<ComponentPreview name="p-sparkline-17" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-sparkline-17"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Many on one page
 
 Each sparkline renders a single `<path>` (bars included), animates with the Web Animations API, and only the hovered instance re-renders. 200 instances:
 
-<ComponentPreview name="p-sparkline-19" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-sparkline-19"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Migrating
 
@@ -84,19 +99,31 @@ Each sparkline renders a single `<path>` (bars included), animates with the Web 
 
 ### LineSparkline
 
-<auto-type-table cwd path="src/registry/charts/sparkline/sparkline.tsx" name="LineSparklineProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sparkline/sparkline.tsx"
+  name="LineSparklineProps"
+/>
 
 ### AreaSparkline
 
 Everything on `LineSparkline`, plus:
 
-<auto-type-table cwd path="src/registry/charts/sparkline/sparkline.tsx" name="AreaSparklineProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sparkline/sparkline.tsx"
+  name="AreaSparklineProps"
+/>
 
 ### BarSparkline
 
 Shares the base props (no `curve`, `strokeWidth` or `endDot`; `padding` defaults to `2`). Bars always include zero and support negative values.
 
-<auto-type-table cwd path="src/registry/charts/sparkline/sparkline.tsx" name="BarSparklineProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/sparkline/sparkline.tsx"
+  name="BarSparklineProps"
+/>
 
 ### useSparklineHover
 

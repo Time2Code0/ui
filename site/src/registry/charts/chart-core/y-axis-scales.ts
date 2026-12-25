@@ -1,29 +1,34 @@
+import type { ScaleLinear } from "d3-scale";
+import type { ChartDatum } from "../chart-utils/chart-data";
 import type { LineConfig } from "./chart-context";
 
-import { type ScaleLinear, scaleLinear } from "d3-scale";
+import { scaleLinear } from "d3-scale";
+
+import { DEFAULT_Y_DOMAIN } from "./chart-phase";
 
 /** Default axis id when `yAxisId` is omitted (Recharts-style `0` / primary left axis). */
 export const DEFAULT_Y_AXIS_ID = "left";
 
 export type YAxisOrientation = "left" | "right";
 
-export function normalizeYAxisId(id?: string | number): string {
-  if (id == null || id === "") {
+export function normalizeYAxisId(id?: string | number) {
+  if (id === undefined || id === "") {
     return DEFAULT_Y_AXIS_ID;
   }
+
   return String(id);
 }
 
-export function groupLinesByYAxisId(
-  lines: LineConfig[]
-): Map<string, LineConfig[]> {
+export function groupLinesByYAxisId(lines: LineConfig[]) {
   const groups = new Map<string, LineConfig[]>();
+
   for (const line of lines) {
     const axisId = normalizeYAxisId(line.yAxisId);
     const bucket = groups.get(axisId) ?? [];
     bucket.push(line);
     groups.set(axisId, bucket);
   }
+
   return groups;
 }
 
@@ -32,12 +37,15 @@ type YScale = ScaleLinear<number, number>;
 export function getPrimaryYScale(
   yScales: Record<string, YScale>,
   fallback: YScale
-): YScale {
+) {
   const primary = yScales[DEFAULT_Y_AXIS_ID];
+
   if (primary) {
     return primary;
   }
-  const first = Object.values(yScales)[0];
+
+  const [first] = Object.values(yScales);
+
   return first ?? fallback;
 }
 
@@ -48,10 +56,10 @@ export function buildYScalesForLines({
 }: {
   lines: LineConfig[];
   /** Passed by callers; domain is resolved via `resolveDomain`. */
-  data?: Record<string, unknown>[];
+  data?: ChartDatum[];
   innerHeight: number;
   resolveDomain: (dataKeys: string[]) => [number, number];
-}): Record<string, YScale> {
+}) {
   const groups = groupLinesByYAxisId(lines);
   const scales: Record<string, YScale> = {};
 
@@ -64,14 +72,19 @@ export function buildYScalesForLines({
       .range([innerHeight, 0]);
   }
 
-  if (!scales[DEFAULT_Y_AXIS_ID]) {
-    scales[DEFAULT_Y_AXIS_ID] = scaleLinear()
-      .domain([0, 100])
-      .nice()
-      .range([innerHeight, 0]);
-  }
+  scales[DEFAULT_Y_AXIS_ID] ??= scaleLinear()
+    .domain([0, 100])
+    .nice()
+    .range([innerHeight, 0]);
 
   return scales;
+}
+
+/** Endpoints of a y-scale's domain. */
+export function readYDomain(yScale: YScale) {
+  const [min = 0, max = 0] = yScale.domain();
+
+  return [min, max] satisfies [number, number];
 }
 
 /** Build y-scales from pre-computed (already nice'd) domain endpoints. */
@@ -83,7 +96,7 @@ export function buildYScalesFromDomains({
   lines: LineConfig[];
   innerHeight: number;
   domainsByAxis: Record<string, [number, number]>;
-}): Record<string, YScale> {
+}) {
   const groups = groupLinesByYAxisId(lines);
   const scales: Record<string, YScale> = {};
 
@@ -91,20 +104,19 @@ export function buildYScalesFromDomains({
     const domain =
       domainsByAxis[axisId] ??
       domainsByAxis[DEFAULT_Y_AXIS_ID] ??
-      ([0, 100] as [number, number]);
+      DEFAULT_Y_DOMAIN;
+
     scales[axisId] = scaleLinear().domain(domain).range([innerHeight, 0]);
   }
 
-  if (!scales[DEFAULT_Y_AXIS_ID]) {
-    scales[DEFAULT_Y_AXIS_ID] = scaleLinear()
-      .domain(domainsByAxis[DEFAULT_Y_AXIS_ID] ?? [0, 100])
-      .range([innerHeight, 0]);
-  }
+  scales[DEFAULT_Y_AXIS_ID] ??= scaleLinear()
+    .domain(domainsByAxis[DEFAULT_Y_AXIS_ID] ?? DEFAULT_Y_DOMAIN)
+    .range([innerHeight, 0]);
 
   return scales;
 }
 
 /** Single-axis charts (bar, scatter, candlestick, live line). */
-export function wrapSingleYScale(yScale: YScale): Record<string, YScale> {
-  return { [DEFAULT_Y_AXIS_ID]: yScale };
+export function wrapSingleYScale(yScale: YScale) {
+  return Object.fromEntries([[DEFAULT_Y_AXIS_ID, yScale]]);
 }

@@ -1,9 +1,11 @@
 "use client";
 
+import type { RefObject } from "react";
+
 import {
-  type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -63,10 +65,9 @@ export interface ChoroplethZoomOptions {
   width: number;
 }
 
-/** Pointer travel (px) before a press becomes a drag, so clicks still land. */
 const DRAG_THRESHOLD_PX = 3;
 
-function multiply(a: TransformMatrix, b: TransformMatrix): TransformMatrix {
+function multiply(a: TransformMatrix, b: TransformMatrix) {
   return {
     scaleX: a.scaleX * b.scaleX + a.skewX * b.skewY,
     scaleY: a.skewY * b.skewX + a.scaleY * b.scaleY,
@@ -77,8 +78,9 @@ function multiply(a: TransformMatrix, b: TransformMatrix): TransformMatrix {
   };
 }
 
-function invert(m: TransformMatrix): TransformMatrix {
+function invert(m: TransformMatrix) {
   const det = m.scaleX * m.scaleY - m.skewY * m.skewX;
+
   return {
     scaleX: m.scaleY / det,
     scaleY: m.scaleX / det,
@@ -89,7 +91,7 @@ function invert(m: TransformMatrix): TransformMatrix {
   };
 }
 
-function apply(m: TransformMatrix, { x, y }: ZoomPoint): ZoomPoint {
+function apply(m: TransformMatrix, { x, y }: ZoomPoint) {
   return {
     x: m.scaleX * x + m.skewX * y + m.translateX,
     y: m.skewY * x + m.scaleY * y + m.translateY,
@@ -101,13 +103,13 @@ function affine(
   scaleY: number,
   translateX: number,
   translateY: number
-): TransformMatrix {
+) {
   return { scaleX, scaleY, skewX: 0, skewY: 0, translateX, translateY };
 }
 
-/** Pointer position in the svg's pixel space. */
 function svgPoint(svg: SVGSVGElement, event: PointerEvent | WheelEvent) {
   const rect = svg.getBoundingClientRect();
+
   return { x: event.clientX - rect.left, y: event.clientY - rect.top };
 }
 
@@ -123,10 +125,9 @@ export function useChoroplethZoomState({
   scaleMin,
   wheelDelta,
   width,
-}: ChoroplethZoomOptions): ChoroplethZoomInstance {
+}: ChoroplethZoomOptions) {
   const containerRef = useRef<SVGSVGElement>(null);
-  const [transformMatrix, setMatrixState] = useState(initialTransformMatrix);
-  // Gesture handlers read the latest matrix between renders.
+  const [matrix, setMatrix] = useState(initialTransformMatrix);
   const matrixRef = useRef(initialTransformMatrix);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -135,22 +136,20 @@ export function useChoroplethZoomState({
       const outOfBounds = [next.scaleX, next.scaleY].some(
         (s) => s < scaleMin || s > scaleMax
       );
+
       if (!outOfBounds) {
         matrixRef.current = next;
-        setMatrixState(next);
+        setMatrix(next);
       }
     },
     [scaleMax, scaleMin]
   );
 
   const scale = useCallback<ChoroplethZoomInstance["scale"]>(
-    ({
-      scaleX: sx,
-      scaleY: sy = sx,
-      point = { x: width / 2, y: height / 2 },
-    }) => {
+    ({ scaleX: sx, scaleY: sy = sx, point }) => {
       const { current } = matrixRef;
-      const anchor = apply(invert(current), point);
+      const origin = point ?? { x: width / 2, y: height / 2 };
+      const anchor = apply(invert(current), origin);
       setTransformMatrix(
         multiply(
           multiply(current, affine(sx, sy, anchor.x, anchor.y)),
@@ -162,8 +161,9 @@ export function useChoroplethZoomState({
   );
 
   const translate = useCallback<ChoroplethZoomInstance["translate"]>(
-    ({ translateX: dx, translateY: dy }) =>
-      setTransformMatrix(multiply(matrixRef.current, affine(1, 1, dx, dy))),
+    ({ translateX: dx, translateY: dy }) => {
+      setTransformMatrix(multiply(matrixRef.current, affine(1, 1, dx, dy)));
+    },
     [setTransformMatrix]
   );
 
@@ -188,154 +188,171 @@ export function useChoroplethZoomState({
     });
   }, [height, translate, width]);
 
-  const reset = useCallback(
-    () => setTransformMatrix(initialTransformMatrix),
-    [initialTransformMatrix, setTransformMatrix]
-  );
+  const reset = useCallback(() => {
+    setTransformMatrix(initialTransformMatrix);
+  }, [initialTransformMatrix, setTransformMatrix]);
 
   const wheelDeltaRef = useRef(wheelDelta);
-  wheelDeltaRef.current = wheelDelta;
+  useLayoutEffect(() => {
+    wheelDeltaRef.current = wheelDelta;
+  }, [wheelDelta]);
 
   useEffect(() => {
-    const svg = containerRef.current;
-    if (!(svg instanceof SVGSVGElement)) {
-      return;
-    }
+    const attach = (svg: SVGSVGElement) => {
+      const pointers = new Map<number, ZoomPoint>();
 
-    const pointers = new Map<number, ZoomPoint>();
-    let drag: {
-      origin: ZoomPoint;
-      pointerId: number;
-      startTranslate: ZoomPoint;
-      active: boolean;
-    } | null = null;
-    let pinchDistance = 0;
+      let drag: {
+        origin: ZoomPoint;
+        pointerId: number;
+        startTranslate: ZoomPoint;
+        active: boolean;
+      } | null = null;
 
-    const pinchState = () => {
-      const [a, b] = [...pointers.values()];
-      if (!(a && b)) {
-        return null;
-      }
-      return {
-        distance: Math.hypot(a.x - b.x, a.y - b.y),
-        midpoint: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      let pinchDistance = 0;
+
+      const pinchState = () => {
+        const [a, b] = [...pointers.values()];
+
+        if (!(a && b)) {
+          return null;
+        }
+
+        return {
+          distance: Math.hypot(a.x - b.x, a.y - b.y),
+          midpoint: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+        };
+      };
+
+      const endDrag = () => {
+        if (drag?.active === true) {
+          setIsDragging(false);
+        }
+
+        drag = null;
+      };
+
+      const onPointerEnd = (event: PointerEvent) => {
+        pointers.delete(event.pointerId);
+
+        if (drag?.pointerId === event.pointerId || pointers.size === 0) {
+          endDrag();
+        }
+
+        if (pointers.size < 2) {
+          pinchDistance = 0;
+        }
+      };
+
+      const pinchMove = () => {
+        const pinch = pinchState();
+
+        if (pinch && pinchDistance > 0) {
+          scale({
+            point: pinch.midpoint,
+            scaleX: pinch.distance / pinchDistance,
+          });
+        }
+
+        pinchDistance = pinch?.distance ?? 0;
+      };
+
+      const dragMove = (
+        current: NonNullable<typeof drag>,
+        pointerId: number,
+        point: ZoomPoint
+      ) => {
+        const dx = point.x - current.origin.x;
+        const dy = point.y - current.origin.y;
+
+        if (!current.active) {
+          if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) {
+            return;
+          }
+
+          current.active = true;
+          svg.setPointerCapture(pointerId);
+          setIsDragging(true);
+        }
+
+        setTransformMatrix({
+          ...matrixRef.current,
+          translateX: current.startTranslate.x + dx,
+          translateY: current.startTranslate.y + dy,
+        });
+      };
+
+      const onPointerDown = (event: PointerEvent) => {
+        if (event.pointerType === "mouse" && event.button !== 0) {
+          return;
+        }
+
+        pointers.set(event.pointerId, svgPoint(svg, event));
+
+        if (pointers.size === 1) {
+          const { translateX, translateY } = matrixRef.current;
+          drag = {
+            active: false,
+            origin: svgPoint(svg, event),
+            pointerId: event.pointerId,
+            startTranslate: { x: translateX, y: translateY },
+          };
+        } else if (pointers.size === 2) {
+          endDrag();
+          pinchDistance = pinchState()?.distance ?? 0;
+          svg.setPointerCapture(event.pointerId);
+        }
+      };
+
+      const onPointerMove = (event: PointerEvent) => {
+        if (!pointers.has(event.pointerId)) {
+          return;
+        }
+
+        if (event.pointerType === "mouse" && event.buttons === 0) {
+          onPointerEnd(event);
+
+          return;
+        }
+
+        const point = svgPoint(svg, event);
+        pointers.set(event.pointerId, point);
+
+        if (pointers.size === 2) {
+          pinchMove();
+        } else if (drag?.pointerId === event.pointerId) {
+          dragMove(drag, event.pointerId, point);
+        }
+      };
+
+      const onWheel = (event: WheelEvent) => {
+        event.preventDefault();
+        const factor = wheelDeltaRef.current(event);
+        scale({ point: svgPoint(svg, event), scaleX: factor });
+      };
+
+      svg.addEventListener("pointerdown", onPointerDown);
+      svg.addEventListener("pointermove", onPointerMove);
+      svg.addEventListener("pointerup", onPointerEnd);
+      svg.addEventListener("pointercancel", onPointerEnd);
+      svg.addEventListener("wheel", onWheel, { passive: false });
+
+      return () => {
+        svg.removeEventListener("pointerdown", onPointerDown);
+        svg.removeEventListener("pointermove", onPointerMove);
+        svg.removeEventListener("pointerup", onPointerEnd);
+        svg.removeEventListener("pointercancel", onPointerEnd);
+        svg.removeEventListener("wheel", onWheel);
       };
     };
 
-    const endDrag = () => {
-      if (drag?.active) {
-        setIsDragging(false);
-      }
-      drag = null;
-    };
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType === "mouse" && event.button !== 0) {
-        return;
-      }
-      pointers.set(event.pointerId, svgPoint(svg, event));
-      if (pointers.size === 1) {
-        const { translateX, translateY } = matrixRef.current;
-        drag = {
-          active: false,
-          origin: svgPoint(svg, event),
-          pointerId: event.pointerId,
-          startTranslate: { x: translateX, y: translateY },
-        };
-      } else if (pointers.size === 2) {
-        // A second finger turns the drag into a pinch.
-        endDrag();
-        pinchDistance = pinchState()?.distance ?? 0;
-        svg.setPointerCapture(event.pointerId);
-      }
-    };
-
-    const onPointerMove = (event: PointerEvent) => {
-      if (!pointers.has(event.pointerId)) {
-        return;
-      }
-      // Released outside the svg before the drag captured the pointer.
-      if (event.pointerType === "mouse" && event.buttons === 0) {
-        onPointerEnd(event);
-        return;
-      }
-      const point = svgPoint(svg, event);
-      pointers.set(event.pointerId, point);
-      if (pointers.size === 2) {
-        pinchMove();
-      } else if (drag?.pointerId === event.pointerId) {
-        dragMove(drag, event.pointerId, point);
-      }
-    };
-
-    const pinchMove = () => {
-      const pinch = pinchState();
-      if (pinch && pinchDistance > 0) {
-        scale({
-          point: pinch.midpoint,
-          scaleX: pinch.distance / pinchDistance,
-        });
-      }
-      pinchDistance = pinch?.distance ?? 0;
-    };
-
-    const dragMove = (
-      current: NonNullable<typeof drag>,
-      pointerId: number,
-      point: ZoomPoint
-    ) => {
-      const dx = point.x - current.origin.x;
-      const dy = point.y - current.origin.y;
-      if (!current.active) {
-        if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) {
-          return;
-        }
-        // Capture only once it is a drag, so a plain click still reaches
-        // the feature under the pointer.
-        current.active = true;
-        svg.setPointerCapture(pointerId);
-        setIsDragging(true);
-      }
-      setTransformMatrix({
-        ...matrixRef.current,
-        translateX: current.startTranslate.x + dx,
-        translateY: current.startTranslate.y + dy,
-      });
-    };
-
-    function onPointerEnd(event: PointerEvent) {
-      pointers.delete(event.pointerId);
-      if (drag?.pointerId === event.pointerId || pointers.size === 0) {
-        endDrag();
-      }
-      if (pointers.size < 2) {
-        pinchDistance = 0;
-      }
-    }
-
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const factor = wheelDeltaRef.current(event);
-      scale({ point: svgPoint(svg, event), scaleX: factor });
-    };
-
-    svg.addEventListener("pointerdown", onPointerDown);
-    svg.addEventListener("pointermove", onPointerMove);
-    svg.addEventListener("pointerup", onPointerEnd);
-    svg.addEventListener("pointercancel", onPointerEnd);
-    svg.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
-      svg.removeEventListener("pointerdown", onPointerDown);
-      svg.removeEventListener("pointermove", onPointerMove);
-      svg.removeEventListener("pointerup", onPointerEnd);
-      svg.removeEventListener("pointercancel", onPointerEnd);
-      svg.removeEventListener("wheel", onWheel);
-    };
+    return containerRef.current instanceof SVGSVGElement
+      ? attach(containerRef.current)
+      : undefined;
   }, [scale, setTransformMatrix]);
 
   return {
-    applyInverseToPoint: (point) => apply(invert(transformMatrix), point),
-    applyToPoint: (point) => apply(transformMatrix, point),
+    applyInverseToPoint: (point: ZoomPoint) => apply(invert(matrix), point),
+    applyToPoint: (point: ZoomPoint) => apply(matrix, point),
     center,
     containerRef,
     initialTransformMatrix,
@@ -344,10 +361,11 @@ export function useChoroplethZoomState({
     scale,
     setTransformMatrix,
     toString: () => {
-      const m = transformMatrix;
+      const m = matrix;
+
       return `matrix(${m.scaleX}, ${m.skewY}, ${m.skewX}, ${m.scaleY}, ${m.translateX}, ${m.translateY})`;
     },
-    transformMatrix,
+    transformMatrix: matrix,
     translate,
     translateTo,
   };

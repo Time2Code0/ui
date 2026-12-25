@@ -1,10 +1,9 @@
 "use client";
 
+import type { FunnelStage } from "@/registry/charts/funnel-chart/funnel-chart";
+
 import { PatternLines } from "@/registry/charts/chart-patterns/visx-pattern";
-import {
-  FunnelChart,
-  type FunnelStage,
-} from "@/registry/charts/funnel-chart/funnel-chart";
+import { FunnelChart } from "@/registry/charts/funnel-chart/funnel-chart";
 
 const funnelData: FunnelStage[] = [
   { displayValue: "12.4k", label: "Visitors", value: 12_400 },
@@ -26,7 +25,7 @@ export function Particle() {
           height={8}
           id={id}
           orientation={["diagonal"]}
-          stroke="rgba(255,255,255,0.35)"
+          stroke="color-mix(in oklab, var(--color-white) 35%, transparent)"
           strokeWidth={2}
           width={8}
         />

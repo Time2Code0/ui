@@ -18,10 +18,13 @@ import { AreaChart } from "./area-chart";
 
 const LOADING_DATA_KEY = DEFAULT_SKELETON_DATA_KEY;
 const DEFAULT_LOADING_STROKE = "var(--color-foreground)";
+
 const DEFAULT_LOADING_GRID_STROKE =
   "color-mix(in oklab, var(--color-foreground) 5%, transparent)";
+
 const DEFAULT_LOADING_GRID_SHIMMER_STROKE =
   "color-mix(in oklch, var(--color-foreground) 68%, transparent)";
+
 const DEFAULT_LOADING_STROKE_OPACITY = 0.5;
 
 export interface AreaChartLoadingProps {

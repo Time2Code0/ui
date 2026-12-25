@@ -1,13 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { SparklineCrosshair } from "@/registry/charts/sparkline/sparkline";
 
 import { cn } from "cn";
 
-import {
-  LineSparkline,
-  type SparklineCrosshair,
-} from "@/registry/charts/sparkline/sparkline";
+import { LineSparkline } from "@/registry/charts/sparkline/sparkline";
 
 function GalleryShell({
   children,
@@ -29,18 +27,12 @@ const crosshairs: Exclude<SparklineCrosshair, false>[] = [
   "gradient",
 ];
 
-interface SparklineGalleryPoint {
-  day: string;
-  value: number;
-}
-
-/** Deterministic wavy series so SSR and client render the same paths. */
 function sparklineGalleryData(
   seed: number,
   length = 24,
   base = 100,
   trend = 1.5
-): SparklineGalleryPoint[] {
+) {
   return Array.from({ length }, (_, i) => ({
     day: `Day ${i + 1}`,
     value: Math.round(
@@ -59,7 +51,7 @@ export function Particle() {
     <GalleryShell className="grid gap-6 sm:grid-cols-3">
       {crosshairs.map((crosshair) => (
         <div className="flex flex-col gap-2" key={crosshair}>
-          <span className="text-foreground-muted text-xs">{crosshair}</span>
+          <span className="text-xs text-foreground-muted">{crosshair}</span>
           <LineSparkline
             crosshair={crosshair}
             data={revenue}

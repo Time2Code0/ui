@@ -1,6 +1,9 @@
 import type { CurveFactory } from "d3-shape";
+import type { ChartDatum } from "../chart-utils/chart-data";
 
 import { line as d3Line } from "d3-shape";
+
+import { isNumber } from "../chart-utils/type-guards";
 
 export interface SeriesPathPoint {
   key: string;
@@ -9,19 +12,20 @@ export interface SeriesPathPoint {
 }
 
 export function computeSeriesPathPoints(
-  data: Record<string, unknown>[],
-  xAccessor: (datum: Record<string, unknown>) => Date,
+  data: ChartDatum[],
+  xAccessor: (datum: ChartDatum) => Date,
   xScale: (value: Date) => number | undefined,
   yScale: (value: number) => number | undefined,
   dataKey: string
-): SeriesPathPoint[] {
+) {
   return data.map((datum, index) => {
     const xValue = xAccessor(datum);
     const yValue = datum[dataKey];
+
     return {
       key: String(xValue.getTime?.() ?? index),
       x: xScale(xValue) ?? 0,
-      y: typeof yValue === "number" ? (yScale(yValue) ?? 0) : 0,
+      y: isNumber(yValue) ? (yScale(yValue) ?? 0) : 0,
     };
   });
 }
@@ -30,10 +34,11 @@ export function interpolateSeriesPathPoints(
   from: SeriesPathPoint[],
   to: SeriesPathPoint[],
   progress: number
-): SeriesPathPoint[] {
+) {
   if (progress >= 1) {
     return to;
   }
+
   if (progress <= 0) {
     return from.length > 0 ? from : to;
   }
@@ -42,6 +47,7 @@ export function interpolateSeriesPathPoints(
 
   return to.map((target, index) => {
     const source = fromByKey.get(target.key);
+
     if (source) {
       return {
         key: target.key,
@@ -50,10 +56,12 @@ export function interpolateSeriesPathPoints(
       };
     }
 
-    const previousTarget = index > 0 ? to[index - 1] : undefined;
+    const previousTarget = to[index - 1];
+
     const previousSource = previousTarget
       ? fromByKey.get(previousTarget.key)
       : undefined;
+
     const nextTarget = index < to.length - 1 ? to[index + 1] : undefined;
     const nextSource = nextTarget ? fromByKey.get(nextTarget.key) : undefined;
     const anchor = previousSource ?? nextSource ?? from[0] ?? target;
@@ -69,7 +77,7 @@ export function interpolateSeriesPathPoints(
 export function seriesPathFromPoints(
   points: SeriesPathPoint[],
   curve: CurveFactory
-): string {
+) {
   if (points.length === 0) {
     return "";
   }
@@ -84,10 +92,6 @@ export function seriesPathFromPoints(
 
 const CURVE_SEGMENT_STEPS = 12;
 
-/**
- * Records a d3 curve as a dense polyline (beziers subdivided) so the rendered
- * curve can be sampled as y(x).
- */
 class PolylineRecorder {
   points: SeriesPathPoint[] = [];
   private x = 0;
@@ -117,7 +121,8 @@ class PolylineRecorder {
   ) {
     const x0 = this.x;
     const y0 = this.y;
-    for (let step = 1; step <= CURVE_SEGMENT_STEPS; step++) {
+
+    for (let step = 1; step <= CURVE_SEGMENT_STEPS; step += 1) {
       const t = step / CURVE_SEGMENT_STEPS;
       const u = 1 - t;
       const a = u * u * u;
@@ -134,7 +139,8 @@ class PolylineRecorder {
   quadraticCurveTo(x1: number, y1: number, x: number, y: number) {
     const x0 = this.x;
     const y0 = this.y;
-    for (let step = 1; step <= CURVE_SEGMENT_STEPS; step++) {
+
+    for (let step = 1; step <= CURVE_SEGMENT_STEPS; step += 1) {
       const t = step / CURVE_SEGMENT_STEPS;
       const u = 1 - t;
       this.push(
@@ -143,56 +149,68 @@ class PolylineRecorder {
       );
     }
   }
-
-  closePath() {
-    // Open series paths only.
-  }
 }
 
 /** Flattens the curve through `points` into a dense polyline sorted by x. */
 export function flattenSeriesPath(
   points: SeriesPathPoint[],
   curve: CurveFactory
-): SeriesPathPoint[] {
+) {
   if (points.length < 2) {
     return points;
   }
+
   const recorder = new PolylineRecorder();
-  d3Line<SeriesPathPoint>()
-    .x((point) => point.x)
-    .y((point) => point.y)
-    .curve(curve)
-    // Minimal CanvasPath recorder — only implements the commands d3 curves emit.
-    .context(recorder as unknown as CanvasRenderingContext2D)(points);
-  return recorder.points.sort((a, b) => a.x - b.x);
+
+  // SAFETY: an open curve only calls the four methods that the recorder has.
+  // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- d3 types its curves for a whole canvas context
+  const line = curve(recorder as unknown as CanvasRenderingContext2D);
+
+  line.lineStart();
+
+  for (const point of points) {
+    line.point(point.x, point.y);
+  }
+
+  line.lineEnd();
+
+  return recorder.points.toSorted((a, b) => a.x - b.x);
 }
 
 /** y of a polyline (sorted by x) at `x`, clamped to its end points. */
 export function samplePolylineY(polyline: SeriesPathPoint[], x: number) {
-  const first = polyline[0];
+  const [first] = polyline;
   const last = polyline.at(-1);
+
   if (!(first && last)) {
     return 0;
   }
+
   if (x <= first.x) {
     return first.y;
   }
+
   if (x >= last.x) {
     return last.y;
   }
+
   let low = 0;
   let high = polyline.length - 1;
+
   while (high - low > 1) {
     const mid = Math.floor((low + high) / 2);
+
     if ((polyline[mid]?.x ?? 0) <= x) {
       low = mid;
     } else {
       high = mid;
     }
   }
+
   const a = polyline[low] ?? first;
   const b = polyline[high] ?? last;
   const span = b.x - a.x;
+
   return span > 0 ? a.y + ((b.y - a.y) * (x - a.x)) / span : a.y;
 }
 
@@ -206,34 +224,37 @@ export function morphSeriesPolylines(
   to: SeriesPathPoint[],
   progress: number,
   sampleSpacingPx = 2
-): SeriesPathPoint[] {
-  const first = to[0];
+) {
+  const [first] = to;
   const last = to.at(-1);
+
   if (!(first && last) || from.length === 0) {
     return to;
   }
+
   const span = last.x - first.x;
   const count = Math.max(2, Math.ceil(span / sampleSpacingPx) + 1);
-  const result: SeriesPathPoint[] = new Array(count);
-  for (let index = 0; index < count; index++) {
+
+  return Array.from({ length: count }, (_, index) => {
     const x = first.x + (span * index) / (count - 1);
     const fromY = samplePolylineY(from, x);
     const toY = samplePolylineY(to, x);
-    result[index] = { key: "", x, y: fromY + (toY - fromY) * progress };
-  }
-  return result;
+
+    return { key: "", x, y: fromY + (toY - fromY) * progress };
+  });
 }
 
 /** Data-only signature (x/y values), ignoring scale domain and width. */
 export function seriesDataSignature(
-  renderData: Record<string, unknown>[],
-  xAccessor: (datum: Record<string, unknown>) => Date,
+  renderData: ChartDatum[],
+  xAccessor: (datum: ChartDatum) => Date,
   dataKey: string
-): string {
+) {
   return renderData
     .map((datum) => {
       const yValue = datum[dataKey];
-      return `${xAccessor(datum).getTime()}:${typeof yValue === "number" ? yValue : ""}`;
+
+      return `${xAccessor(datum).getTime()}:${isNumber(yValue) ? yValue : ""}`;
     })
     .join(",");
 }
@@ -246,17 +267,18 @@ export function seriesPathTransitionSignature({
   xDomainMin,
   xDomainMax,
 }: {
-  renderData: Record<string, unknown>[];
-  xAccessor: (datum: Record<string, unknown>) => Date;
+  renderData: ChartDatum[];
+  xAccessor: (datum: ChartDatum) => Date;
   dataKey: string;
   innerWidth: number;
   xDomainMin: number;
   xDomainMax: number;
-}): string {
+}) {
   const values = renderData.map((datum) => {
     const xValue = xAccessor(datum);
     const yValue = datum[dataKey];
-    return `${xValue.getTime()}:${typeof yValue === "number" ? yValue : ""}`;
+
+    return `${xValue.getTime()}:${isNumber(yValue) ? yValue : ""}`;
   });
 
   return `${innerWidth}|${xDomainMin}|${xDomainMax}|${values.join(",")}`;

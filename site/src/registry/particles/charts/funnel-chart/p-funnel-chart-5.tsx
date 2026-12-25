@@ -1,9 +1,8 @@
 "use client";
 
-import {
-  FunnelChart,
-  type FunnelStage,
-} from "@/registry/charts/funnel-chart/funnel-chart";
+import type { FunnelStage } from "@/registry/charts/funnel-chart/funnel-chart";
+
+import { FunnelChart } from "@/registry/charts/funnel-chart/funnel-chart";
 
 const funnelDataColored: FunnelStage[] = [
   { color: "var(--color-chart-1)", label: "Awareness", value: 4100 },

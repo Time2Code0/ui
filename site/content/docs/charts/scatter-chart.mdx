@@ -3,7 +3,10 @@ title: Scatter Chart
 description: A composable time-series scatter chart with hover dimming, optional offset rings, jitter, and animated enter
 ---
 
-<ComponentPreview name="p-scatter-chart-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-scatter-chart-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -83,7 +86,10 @@ When many rows share the same date (a strip plot), points stack on top of each o
 
 The example below plots lines changed per merged PR, month by month: **Fastlane** PRs are auto-merged and always stay under 500 LOC (dashed line), while **human-reviewed** PRs spread much wider with a few large outliers. `formatXLabel` turns the axis into short month names and `YAxis formatValue` keeps LOC ticks compact.
 
-<ComponentPreview name="p-scatter-chart-14" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-scatter-chart-14"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ```tsx
 import { ChartTooltip } from "@/components/charts/chart-tooltip/chart-tooltip"
@@ -211,11 +217,19 @@ Color dots by vertical position with a chart-space gradient — lower values tow
 
 ### ScatterChart
 
-<auto-type-table cwd path="src/registry/charts/scatter-chart/scatter-chart.tsx" name="ScatterChartProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/scatter-chart/scatter-chart.tsx"
+  name="ScatterChartProps"
+/>
 
 ### Scatter
 
-<auto-type-table cwd path="src/registry/charts/scatter-chart/scatter.tsx" name="ScatterProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/scatter-chart/scatter.tsx"
+  name="ScatterProps"
+/>
 
 ## Shared Components
 

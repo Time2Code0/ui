@@ -1,43 +1,36 @@
 "use client";
 
-import { type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
+import type { ChartExamplePreviewLayout } from "./chart-example-preview";
 
+import { useRef } from "react";
+
+import { cn } from "cn";
 import { useInView } from "motion/react";
 
-import {
-  ChartExamplePreviewFrame,
-  type ChartExamplePreviewLayout,
-} from "./chart-example-preview";
+import { ChartExamplePreviewFrame } from "./chart-example-preview";
 
-/**
- * Same-size stand-in rendered before the chart mounts. Uses the classes the
- * preview frame already targets (`.relative.w-full`, `.relative.aspect-square`)
- * so per-layout sizing and mobile aspect overrides apply to it too.
- */
+const placeholderClassNames = {
+  cartesian: "aspect-2/1",
+  compact: "aspect-square",
+  funnel: "aspect-square",
+  heatmap: "h-40",
+  inline: "h-28",
+  "time-series": "aspect-2/1",
+  wide: "aspect-video",
+} satisfies Record<ChartExamplePreviewLayout, string>;
+
 function ChartPreviewPlaceholder({
   layout,
 }: {
   layout: ChartExamplePreviewLayout;
 }) {
-  switch (layout) {
-    case "compact":
-    case "funnel":
-      return <div aria-hidden className="relative aspect-square w-full" />;
-    case "wide":
-      return <div aria-hidden className="relative aspect-video w-full" />;
-    case "heatmap":
-      return <div aria-hidden className="relative h-40 w-full" />;
-    case "inline":
-      return <div aria-hidden className="relative h-28 w-full" />;
-    default:
-      return (
-        <div
-          aria-hidden
-          className="relative w-full"
-          style={{ aspectRatio: "2 / 1" }}
-        />
-      );
-  }
+  return (
+    <div
+      aria-hidden
+      className={cn("relative w-full", placeholderClassNames[layout])}
+    />
+  );
 }
 
 /**
@@ -54,6 +47,7 @@ export function ChartPreviewGate({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+
   const inView = useInView(ref, {
     margin: "80px 0px",
     once: true,

@@ -8,7 +8,7 @@ export function Particle() {
         <Radio id="r-1" value="r-1" />
         <div className="flex flex-col gap-1">
           <Label htmlFor="r-1">Free</Label>
-          <p className="text-foreground-muted text-xs">
+          <p className="text-xs text-pretty text-foreground-muted">
             Basic features for personal use.
           </p>
         </div>
@@ -17,7 +17,7 @@ export function Particle() {
         <Radio id="r-2" value="r-2" />
         <div className="flex flex-col gap-1">
           <Label htmlFor="r-2">Pro</Label>
-          <p className="text-foreground-muted text-xs">
+          <p className="text-xs text-pretty text-foreground-muted">
             Advanced tools for professionals.
           </p>
         </div>

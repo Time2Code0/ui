@@ -14,7 +14,6 @@ interface SparklineGalleryPoint {
   value: number;
 }
 
-/** Daily profit / loss — swings across zero. */
 const profitLoss: SparklineGalleryPoint[] = Array.from(
   { length: 20 },
   (_, i) => ({
@@ -41,6 +40,7 @@ export function Particle() {
   const hover = useSparklineHover<SparklineGalleryPoint>();
   const shown = hover.datum ?? profitLoss.at(-1);
   const value = shown?.value ?? 0;
+
   return (
     <GalleryShell className="flex max-w-md flex-col gap-2">
       <div className="flex items-baseline justify-between text-xs">

@@ -9,7 +9,7 @@ export function Particle() {
             className="flex h-20 w-32 shrink-0 items-center justify-center rounded-md bg-background-muted"
             key={String(i)}
           >
-            <span className="font-medium text-sm">Item {i + 1}</span>
+            <span className="text-sm font-medium">Item {i + 1}</span>
           </div>
         ))}
       </div>

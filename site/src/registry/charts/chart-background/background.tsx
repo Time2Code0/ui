@@ -1,15 +1,17 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import type {
+  PatternPresetId,
+  PatternPresetOptions,
+} from "../chart-patterns/pattern-preset";
+
+import { useId } from "react";
 
 import { motion } from "motion/react";
 
 import { useChartStable } from "../chart-core/chart-context";
-import {
-  type PatternPresetId,
-  type PatternPresetOptions,
-  renderPatternPreset,
-} from "../chart-patterns/pattern-preset";
+import { EdgeFadeMask } from "../chart-core/edge-fade-mask";
+import { renderPatternPreset } from "../chart-patterns/pattern-preset";
 
 export type BackgroundPatternPreset = PatternPresetId;
 
@@ -32,23 +34,68 @@ export interface BackgroundProps extends PatternPresetOptions {
   showFill?: boolean;
 }
 
-const BACKGROUND_ENTER_FADE_MS = 420;
+const ENTER_FADE_TRANSITION = { duration: 0.42, ease: "easeOut" } as const;
 
-function clampFadeLength(length: number): number {
-  return Math.min(45, Math.max(0, length));
+function resolveFadeMaskId(id: string, fadeX: boolean, fadeY: boolean) {
+  if (fadeX && fadeY) {
+    return id;
+  }
+
+  if (fadeX) {
+    return `${id}-h`;
+  }
+
+  return fadeY ? `${id}-v` : null;
 }
 
-function fadeMaskStops(lengthPercent: number): Array<{
-  offset: string;
-  opacity: number;
-}> {
-  const edge = clampFadeLength(lengthPercent);
-  return [
-    { offset: "0%", opacity: 0 },
-    { offset: `${edge}%`, opacity: 1 },
-    { offset: `${100 - edge}%`, opacity: 1 },
-    { offset: "100%", opacity: 0 },
-  ];
+function BackgroundFadeMasks({
+  fadeHorizontal,
+  fadeHorizontalLength,
+  fadeVertical,
+  fadeVerticalLength,
+  id,
+}: Pick<BackgroundProps, "fadeHorizontalLength" | "fadeVerticalLength"> & {
+  fadeHorizontal: boolean;
+  fadeVertical: boolean;
+  id: string;
+}) {
+  const { innerHeight, innerWidth } = useChartStable();
+
+  return (
+    <>
+      {fadeHorizontal ? (
+        <EdgeFadeMask
+          axis="x"
+          height={innerHeight}
+          id={`${id}-h`}
+          length={fadeHorizontalLength}
+          width={innerWidth}
+        />
+      ) : null}
+      {fadeVertical ? (
+        <EdgeFadeMask
+          axis="y"
+          height={innerHeight}
+          id={`${id}-v`}
+          length={fadeVerticalLength}
+          width={innerWidth}
+        />
+      ) : null}
+      {fadeHorizontal && fadeVertical ? (
+        <mask id={id}>
+          <g mask={`url(#${id}-h)`}>
+            <rect
+              fill={`url(#${id}-v-gradient)`}
+              height={innerHeight}
+              width={innerWidth}
+              x={0}
+              y={0}
+            />
+          </g>
+        </mask>
+      ) : null}
+    </>
+  );
 }
 
 /** Plot-area pattern fill for charts without a grid. Renders behind series layers. */
@@ -66,22 +113,14 @@ export function Background({
   opacity = 1,
   fadeHorizontal = true,
   fadeVertical = true,
-  fadeHorizontalLength = 10,
-  fadeVerticalLength = 10,
+  fadeHorizontalLength,
+  fadeVerticalLength,
 }: BackgroundProps) {
   const { innerWidth, innerHeight, isLoaded, enterTransition } =
     useChartStable();
-  const uniqueId = useId();
-  const patternId = `chart-background-${uniqueId.replace(/:/g, "")}`;
 
-  const hStops = useMemo(
-    () => fadeMaskStops(fadeHorizontalLength),
-    [fadeHorizontalLength]
-  );
-  const vStops = useMemo(
-    () => fadeMaskStops(fadeVerticalLength),
-    [fadeVerticalLength]
-  );
+  const uniqueId = useId();
+  const patternId = `chart-background-${uniqueId.replaceAll(":", "")}`;
 
   if (pattern === "none" || !showFill || innerWidth <= 0 || innerHeight <= 0) {
     return null;
@@ -97,117 +136,37 @@ export function Background({
     strokeWidth,
     tileBackground,
   });
+
   if (!patternNode) {
     return null;
   }
 
-  const fadeMask = fadeHorizontal || fadeVertical;
-  const hMaskId = `chart-background-fade-h-${uniqueId.replace(/:/g, "")}`;
-  const hGradientId = `${hMaskId}-gradient`;
-  const vMaskId = `chart-background-fade-v-${uniqueId.replace(/:/g, "")}`;
-  const vGradientId = `${vMaskId}-gradient`;
-  const combinedMaskId = `chart-background-fade-${uniqueId.replace(/:/g, "")}`;
-
-  let maskRef: string | undefined;
-  if (fadeHorizontal && fadeVertical) {
-    maskRef = `url(#${combinedMaskId})`;
-  } else if (fadeHorizontal) {
-    maskRef = `url(#${hMaskId})`;
-  } else if (fadeVertical) {
-    maskRef = `url(#${vMaskId})`;
-  }
-
-  const targetOpacity = opacity;
-  const revealOpacity = isLoaded ? targetOpacity : 0;
-  const enterFade =
-    enterTransition && typeof enterTransition === "object"
-      ? enterTransition
-      : { duration: BACKGROUND_ENTER_FADE_MS / 1000, ease: "easeOut" as const };
+  const fadeId = `chart-background-fade-${uniqueId.replaceAll(":", "")}`;
+  const fadeMaskId = resolveFadeMaskId(fadeId, fadeHorizontal, fadeVertical);
 
   return (
-    // biome-ignore lint/a11y/noAriaHiddenOnFocusable: decorative plot-area pattern layer
-    <g aria-hidden="true" className="chart-background">
-      {fadeMask ? (
-        <defs>
-          {fadeHorizontal ? (
-            <>
-              <linearGradient
-                id={hGradientId}
-                x1="0%"
-                x2="100%"
-                y1="0%"
-                y2="0%"
-              >
-                {hStops.map((stop) => (
-                  <stop
-                    key={stop.offset}
-                    offset={stop.offset}
-                    style={{ stopColor: "white", stopOpacity: stop.opacity }}
-                  />
-                ))}
-              </linearGradient>
-              <mask id={hMaskId}>
-                <rect
-                  fill={`url(#${hGradientId})`}
-                  height={innerHeight}
-                  width={innerWidth}
-                  x={0}
-                  y={0}
-                />
-              </mask>
-            </>
-          ) : null}
-          {fadeVertical ? (
-            <>
-              <linearGradient
-                id={vGradientId}
-                x1="0%"
-                x2="0%"
-                y1="0%"
-                y2="100%"
-              >
-                {vStops.map((stop) => (
-                  <stop
-                    key={stop.offset}
-                    offset={stop.offset}
-                    style={{ stopColor: "white", stopOpacity: stop.opacity }}
-                  />
-                ))}
-              </linearGradient>
-              <mask id={vMaskId}>
-                <rect
-                  fill={`url(#${vGradientId})`}
-                  height={innerHeight}
-                  width={innerWidth}
-                  x={0}
-                  y={0}
-                />
-              </mask>
-            </>
-          ) : null}
-          {fadeHorizontal && fadeVertical ? (
-            <mask id={combinedMaskId}>
-              <g mask={`url(#${hMaskId})`}>
-                <rect
-                  fill={`url(#${vGradientId})`}
-                  height={innerHeight}
-                  width={innerWidth}
-                  x={0}
-                  y={0}
-                />
-              </g>
-            </mask>
-          ) : null}
-        </defs>
-      ) : null}
-      <defs>{patternNode}</defs>
+    <g aria-hidden="true" data-slot="chart-background">
+      <defs>
+        <BackgroundFadeMasks
+          fadeHorizontal={fadeHorizontal}
+          fadeHorizontalLength={fadeHorizontalLength}
+          fadeVertical={fadeVertical}
+          fadeVerticalLength={fadeVerticalLength}
+          id={fadeId}
+        />
+        {patternNode}
+      </defs>
       <motion.rect
-        animate={{ opacity: revealOpacity }}
+        animate={{ opacity: isLoaded ? opacity : 0 }}
         fill={`url(#${patternId})`}
         height={innerHeight}
         initial={{ opacity: 0 }}
-        mask={maskRef}
-        transition={isLoaded ? enterFade : { duration: 0 }}
+        mask={fadeMaskId === null ? undefined : `url(#${fadeMaskId})`}
+        transition={
+          isLoaded
+            ? (enterTransition ?? ENTER_FADE_TRANSITION)
+            : { duration: 0 }
+        }
         width={innerWidth}
         x={0}
         y={0}

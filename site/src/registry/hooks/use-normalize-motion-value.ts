@@ -8,7 +8,7 @@ import { useMotionValueEvent } from "motion/react";
 
 /**
  * A hook to normalize a MotionValue back to its original type using useMotionValueEvent.
- * @param value The MotionValue to be normalized.
+ * @param value - The MotionValue to be normalized.
  * @returns The normalized value.
  */
 export function useNormalizeMotionValue<T>(value: MotionValue<T>) {

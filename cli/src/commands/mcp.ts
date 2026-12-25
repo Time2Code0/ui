@@ -1,5 +1,7 @@
+import type { JsonObject } from "../utils/json";
+
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { intro, log, outro, select } from "@clack/prompts";
@@ -9,19 +11,29 @@ import pc from "picocolors";
 
 import { createServer } from "../mcp/server";
 import { CliError } from "../utils/errors";
+import { readJsonObject } from "../utils/json";
 import { isInteractive, requireInteractive, unwrap } from "../utils/prompts";
 
 const SERVER_NAME = "time2code";
 const COMMAND = "npx";
 const ARGS = ["time2code@latest", "mcp"];
 
-interface McpClient {
-  /** config to merge into the file, or text to show for global configs */
-  config: Record<string, unknown> | string;
-  /** config file relative to the project, `null` for a global config */
-  configPath: string | null;
+interface ProjectMcpClient {
+  /** config to merge into the file */
+  config: JsonObject;
+  /** config file relative to the project */
+  configPath: string;
   label: string;
 }
+
+interface GlobalMcpClient {
+  /** text that the user adds to the global config */
+  config: string;
+  configPath: null;
+  label: string;
+}
+
+type McpClient = GlobalMcpClient | ProjectMcpClient;
 
 export const MCP_CLIENTS = {
   claude: {
@@ -62,21 +74,27 @@ export const MCP_CLIENTS = {
 
 export type McpClientName = keyof typeof MCP_CLIENTS;
 
-function isObject(value: unknown): value is Record<string, unknown> {
+function isClientName(name: string): name is McpClientName {
+  return Object.hasOwn(MCP_CLIENTS, name);
+}
+
+function isJsonObject(
+  value: JsonObject[string] | undefined
+): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Merges objects deeply, arrays and other values of `source` win. */
 export function mergeConfig(
-  target: Record<string, unknown>,
-  source: Record<string, unknown>
-) {
+  target: JsonObject,
+  source: JsonObject
+): JsonObject {
   const result = { ...target };
 
   for (const [key, value] of Object.entries(source)) {
     const existing = result[key];
     result[key] =
-      isObject(existing) && isObject(value)
+      isJsonObject(existing) && isJsonObject(value)
         ? mergeConfig(existing, value)
         : value;
   }
@@ -91,16 +109,16 @@ export function mergeConfig(
 export async function writeMcpConfig(cwd: string, clientName: McpClientName) {
   const client: McpClient = MCP_CLIENTS[clientName];
 
-  if (client.configPath === null || typeof client.config === "string") {
+  if (client.configPath === null) {
     return null;
   }
 
   const file = path.join(cwd, client.configPath);
-  let existing: Record<string, unknown> = {};
+  let existing: JsonObject = {};
 
   if (existsSync(file)) {
     try {
-      existing = JSON.parse(await readFile(file, "utf8"));
+      existing = await readJsonObject(file);
     } catch (error) {
       throw new CliError(`Could not parse ${client.configPath}.`, {
         cause: error,
@@ -122,8 +140,11 @@ export function createMcpCommand() {
   const mcp = new Command("mcp")
     .description("start the MCP server for AI agents (stdio)")
     .action(() => {
-      // Stdout carries the protocol, so errors go to stderr.
-      serveStdio(createServer, { onerror: (error) => console.error(error) });
+      serveStdio(createServer, {
+        onerror: (error) => {
+          console.error(error);
+        },
+      });
     });
 
   mcp
@@ -145,6 +166,7 @@ export function createMcpCommand() {
         intro(pc.bgCyan(pc.black(" time2code mcp init ")));
 
         let clientName = options.client;
+
         if (!clientName) {
           requireInteractive(
             isInteractive(options.yes),
@@ -153,10 +175,9 @@ export function createMcpCommand() {
           clientName = unwrap(
             await select({
               message: "Which MCP client are you using?",
-              options: Object.entries(MCP_CLIENTS).map(([value, entry]) => ({
-                label: entry.label,
-                value: value as McpClientName,
-              })),
+              options: Object.keys(MCP_CLIENTS)
+                .filter(isClientName)
+                .map((value) => ({ label: MCP_CLIENTS[value].label, value })),
             })
           );
         }
@@ -165,19 +186,21 @@ export function createMcpCommand() {
           path.resolve(options.cwd),
           clientName
         );
-        const client: McpClient = MCP_CLIENTS[clientName];
 
-        if (file) {
+        if (file !== null) {
           outro(
             `Added the MCP server to ${pc.cyan(path.relative(options.cwd, file))}.`
           );
+
           return;
         }
 
+        const { config, label } = MCP_CLIENTS.codex;
+
         log.message(
-          `Add this to ${pc.cyan("~/.codex/config.toml")}, then restart ${client.label}:`
+          `Add this to ${pc.cyan("~/.codex/config.toml")}, then restart ${label}:`
         );
-        log.message(String(client.config));
+        log.message(config);
         outro("Done.");
       }
     );

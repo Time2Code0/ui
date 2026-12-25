@@ -23,7 +23,6 @@ export function RadarLabels({
 }: RadarLabelsProps) {
   const { metrics, radius, levels, getAngle, animate } = useRadarStable();
 
-  // Label animation delay (starts after grid begins)
   const gridStagger = 0.08;
   const labelDelay = levels * gridStagger * 0.5;
 
@@ -62,7 +61,7 @@ export function RadarLabels({
               fontSize={fontSize}
               fontWeight={500}
               opacity={interactive ? 0.8 : 1}
-              style={{ fill: radarCssVars.label }}
+              fill={radarCssVars.label}
               textAnchor="middle"
               x={0}
               y={0}

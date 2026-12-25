@@ -2,14 +2,10 @@
 
 import type { SankeyGraph, SankeyLink, SankeyNode } from "d3-sankey";
 import type { Transition } from "motion/react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
+import type { ChartValue } from "../chart-utils/chart-data";
 
-import {
-  createContext,
-  type Dispatch,
-  type RefObject,
-  type SetStateAction,
-  use,
-} from "react";
+import { createContext, use } from "react";
 
 export interface Margin {
   bottom: number;
@@ -21,14 +17,14 @@ export interface Margin {
 export interface SankeyNodeDatum {
   category?: "source" | "landing" | "outcome";
   name: string;
-  [key: string]: unknown;
+  [key: string]: ChartValue;
 }
 
 export interface SankeyLinkDatum {
   source: number;
   target: number;
   value: number;
-  [key: string]: unknown;
+  [key: string]: ChartValue;
 }
 
 export interface SankeyTooltipData {
@@ -44,26 +40,21 @@ export interface SankeyContextValue {
   animationDuration: number;
   containerRef: RefObject<HTMLDivElement | null>;
 
-  // Link path generator
   createPath: (link: SankeyLink<SankeyNodeDatum, SankeyLinkDatum>) => string;
   /** Motion enter transition (spring or cubic-bezier tween). */
   enterTransition?: Transition;
-  // Layout data
   graph: SankeyGraph<SankeyNodeDatum, SankeyLinkDatum>;
   height: number;
   hoveredLinkIndex: number | null;
 
-  // Hover state
   hoveredNodeIndex: number | null;
   innerHeight: number;
   innerWidth: number;
 
-  // Animation
   isLoaded: boolean;
   links: SankeyLink<SankeyNodeDatum, SankeyLinkDatum>[];
   margin: Margin;
 
-  // Mouse position for dynamic tooltips
   mousePos: { x: number; y: number } | null;
   nodes: SankeyNode<SankeyNodeDatum, SankeyLinkDatum>[];
   /** Increments when enter animation should replay. */
@@ -72,10 +63,8 @@ export interface SankeyContextValue {
   setHoveredNodeIndex: (index: number | null) => void;
   setTooltipData: Dispatch<SetStateAction<SankeyTooltipData | null>>;
 
-  // Tooltip
   tooltipData: SankeyTooltipData | null;
 
-  // Dimensions
   width: number;
 }
 
@@ -93,15 +82,16 @@ export function SankeyProvider({
   );
 }
 
-export function useSankey(): SankeyContextValue {
+export function useSankey() {
   const context = use(SankeyContext);
+
   if (!context) {
     throw new Error("useSankey must be used within a SankeyProvider");
   }
+
   return context;
 }
 
-// CSS variables for sankey theming
 export const sankeyCssVars = {
   background: "var(--color-background)",
   foreground: "var(--color-foreground)",

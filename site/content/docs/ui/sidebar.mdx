@@ -72,11 +72,11 @@ export function AppSidebar() {
 
 Provides the sidebar state through context. Every other part, and `useSidebar`, must be rendered inside it.
 
-| Prop           | Type                      | Default | Description                       |
-| -------------- | ------------------------- | ------- | --------------------------------- |
-| `defaultOpen`  | `boolean`                 | `true`  | Initial open state (uncontrolled) |
-| `open`         | `boolean`                 |         | Open state (controlled)           |
-| `onOpenChange` | `(open: boolean) => void` |         | Called when the open state changes |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `defaultOpen` | `boolean` | `true` | Initial open state (uncontrolled) |
+| `open` | `boolean` |  | Open state (controlled) |
+| `onOpenChange` | `(open: boolean) => void` |  | Called when the open state changes |
 
 ### Controlled
 
@@ -129,11 +129,11 @@ export default async function Layout({ children }: { children: React.ReactNode }
 
 ## Sidebar
 
-| Prop          | Type                                  | Default       | Description                                     |
-| ------------- | ------------------------------------- | ------------- | ----------------------------------------------- |
-| `side`        | `"left" \| "right"`                   | `"left"`      | Which side of the screen the sidebar sits on    |
-| `variant`     | `"sidebar" \| "floating" \| "inset"`  | `"sidebar"`   | Visual style                                    |
-| `collapsible` | `"offcanvas" \| "icon" \| "none"`     | `"offcanvas"` | How the sidebar collapses                       |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `side` | `"left" \| "right"` | `"left"` | Which side of the screen the sidebar sits on |
+| `variant` | `"sidebar" \| "floating" \| "inset"` | `"sidebar"` | Visual style |
+| `collapsible` | `"offcanvas" \| "icon" \| "none"` | `"offcanvas"` | How the sidebar collapses |
 
 - `offcanvas`: slides out of view.
 - `icon`: shrinks to a narrow rail that only shows icons. Labels of `SidebarMenuButton` move into tooltips.
@@ -157,15 +157,15 @@ export function CustomTrigger() {
 }
 ```
 
-| Property        | Type                        | Description                                  |
-| --------------- | --------------------------- | -------------------------------------------- |
-| `state`         | `"expanded" \| "collapsed"` | Desktop state                                |
-| `open`          | `boolean`                   | Whether the desktop sidebar is open          |
-| `setOpen`       | `(open: boolean) => void`   | Sets the desktop open state                  |
-| `openMobile`    | `boolean`                   | Whether the mobile sheet is open             |
-| `setOpenMobile` | `(open: boolean) => void`   | Sets the mobile open state                   |
-| `isMobile`      | `boolean`                   | Whether the mobile layout is active          |
-| `toggleSidebar` | `() => void`                | Toggles the sidebar on desktop and mobile    |
+| Property | Type | Description |
+| --- | --- | --- |
+| `state` | `"expanded" \| "collapsed"` | Desktop state |
+| `open` | `boolean` | Whether the desktop sidebar is open |
+| `setOpen` | `(open: boolean) => void` | Sets the desktop open state |
+| `openMobile` | `boolean` | Whether the mobile sheet is open |
+| `setOpenMobile` | `(open: boolean) => void` | Sets the mobile open state |
+| `isMobile` | `boolean` | Whether the mobile layout is active |
+| `toggleSidebar` | `() => void` | Toggles the sidebar on desktop and mobile |
 
 ## SidebarHeader and SidebarFooter
 
@@ -235,13 +235,13 @@ A list of `SidebarMenuItem`s.
 
 Renders a `button` by default. Pass `render` to use a link instead.
 
-| Prop       | Type                                           | Default     | Description                                                   |
-| ---------- | ---------------------------------------------- | ----------- | ------------------------------------------------------------- |
-| `isActive` | `boolean`                                      | `false`     | Marks the current item                                        |
-| `variant`  | `"default" \| "outline"`                       | `"default"` | Visual style                                                  |
-| `size`     | `"default" \| "sm" \| "lg"`                    | `"default"` | Height of the button                                          |
-| `tooltip`  | `string \| TooltipPopupProps`                  |             | Tooltip shown when the sidebar is collapsed to icons          |
-| `render`   | `React.ReactElement`                           |             | Element to render instead of `button`                         |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `isActive` | `boolean` | `false` | Marks the current item |
+| `variant` | `"default" \| "outline" \| "ghost"` | `"default"` | Visual style. `ghost` only changes the text color on hover and when active |
+| `size` | `"default" \| "sm" \| "lg"` | `"default"` | Height of the button |
+| `tooltip` | `string \| TooltipPopupProps` |  | Tooltip shown when the sidebar is collapsed to icons |
+| `render` | `React.ReactElement` |  | Element to render instead of `button` |
 
 ```tsx
 <SidebarMenuButton isActive render={<Link href="/" />} tooltip="Home">
@@ -266,7 +266,7 @@ A button placed inside a `SidebarMenuItem`, next to its `SidebarMenuButton`. Set
 
 ### SidebarMenuSub
 
-A nested list under a `SidebarMenuItem`, built from `SidebarMenuSubItem` and `SidebarMenuSubButton`. `SidebarMenuSubButton` renders an `a` by default and accepts `isActive`, `size` (`"sm"` or `"md"`) and `render`.
+A nested list under a `SidebarMenuItem`, built from `SidebarMenuSubItem` and `SidebarMenuSubButton`. `SidebarMenuSubButton` renders an `a` by default and accepts `isActive`, `size` (`"sm"` or `"md"`), `variant` (`"default"` or `"ghost"`) and `render`.
 
 ```tsx
 <SidebarMenuItem>

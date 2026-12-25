@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
  * @param watch - An array of element ids to watch
  * @returns Active anchor
  */
-export function useActiveAnchor(watch: string[]): string | undefined {
+export function useActiveAnchor(watch: string[]) {
   const [activeAnchor, setActiveAnchor] = useState<string>();
 
   useEffect(() => {
@@ -14,9 +14,9 @@ export function useActiveAnchor(watch: string[]): string | undefined {
       (entries) => {
         setActiveAnchor((f) => {
           for (const entry of entries) {
-            // if above half of viewport
             const aboveHalf =
               window.innerHeight / 2 > entry.boundingClientRect.y;
+
             const active = aboveHalf && entry.isIntersecting;
 
             if (active) {
@@ -31,7 +31,7 @@ export function useActiveAnchor(watch: string[]): string | undefined {
     );
 
     for (const heading of watch) {
-      const element = document.getElementById(heading);
+      const element = document.querySelector(`#${CSS.escape(heading)}`);
 
       if (element !== null) {
         observer.observe(element);

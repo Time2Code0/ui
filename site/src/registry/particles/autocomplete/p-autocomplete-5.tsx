@@ -27,6 +27,7 @@ const items = [
 
 export function Particle() {
   const id = useId();
+
   return (
     <Autocomplete items={items}>
       <div className="flex flex-col items-start gap-2">
@@ -40,7 +41,7 @@ export function Particle() {
       <AutocompletePopup>
         <AutocompleteEmpty>No items found.</AutocompleteEmpty>
         <AutocompleteList>
-          {(item) => (
+          {(item: (typeof items)[number]) => (
             <AutocompleteItem key={item.value} value={item}>
               {item.label}
             </AutocompleteItem>

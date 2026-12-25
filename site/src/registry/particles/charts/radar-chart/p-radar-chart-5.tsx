@@ -45,7 +45,7 @@ const radarMetrics5: RadarMetric[] = [
 
 export function Particle() {
   return (
-    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-[260px]">
+    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-65">
       <RadarChart data={radarDataDual} levels={3} metrics={radarMetrics5}>
         <RadarGrid showLabels={false} />
         <RadarLabels fontSize={10} offset={16} />

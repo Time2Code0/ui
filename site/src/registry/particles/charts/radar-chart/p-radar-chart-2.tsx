@@ -32,7 +32,7 @@ const radarMetrics3: RadarMetric[] = [
 
 export function Particle() {
   return (
-    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-[260px]">
+    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-65">
       <RadarChart data={radarDataTriangle} metrics={radarMetrics3}>
         <RadarGrid />
         <RadarAxis />

@@ -8,6 +8,26 @@ interface ClientPoint {
   clientY: number;
 }
 
+function localPointFromNode(node: Element, point: ClientPoint) {
+  const svg = node instanceof SVGElement ? node.ownerSVGElement : null;
+  const screenCTM = svg?.getScreenCTM();
+
+  if (svg && screenCTM) {
+    const local = new DOMPoint(point.clientX, point.clientY).matrixTransform(
+      screenCTM.inverse()
+    );
+
+    return { x: local.x, y: local.y };
+  }
+
+  const rect = node.getBoundingClientRect();
+
+  return {
+    x: point.clientX - rect.left - node.clientLeft,
+    y: point.clientY - rect.top - node.clientTop,
+  };
+}
+
 /**
  * Pointer position in the user space of the root `<svg>` (group transforms
  * ignored, so callers subtract their margins).
@@ -22,32 +42,18 @@ interface ClientPoint {
 export function localPoint(
   event: ClientPoint & { target: EventTarget | null }
 ): LocalPoint | null;
+
 export function localPoint(node: Element, point: ClientPoint): LocalPoint;
+
 export function localPoint(
   nodeOrEvent: Element | (ClientPoint & { target: EventTarget | null }),
   maybePoint?: ClientPoint
-): LocalPoint | null {
-  if (maybePoint) {
-    return localPointFromNode(nodeOrEvent as Element, maybePoint);
+) {
+  if (nodeOrEvent instanceof Element) {
+    return maybePoint ? localPointFromNode(nodeOrEvent, maybePoint) : null;
   }
-  const event = nodeOrEvent as ClientPoint & { target: EventTarget | null };
-  return event.target instanceof Element
-    ? localPointFromNode(event.target, event)
-    : null;
-}
 
-function localPointFromNode(node: Element, point: ClientPoint): LocalPoint {
-  const svg = node instanceof SVGElement ? node.ownerSVGElement : null;
-  const screenCTM = svg?.getScreenCTM();
-  if (svg && screenCTM) {
-    const local = new DOMPoint(point.clientX, point.clientY).matrixTransform(
-      screenCTM.inverse()
-    );
-    return { x: local.x, y: local.y };
-  }
-  const rect = node.getBoundingClientRect();
-  return {
-    x: point.clientX - rect.left - node.clientLeft,
-    y: point.clientY - rect.top - node.clientTop,
-  };
+  return nodeOrEvent.target instanceof Element
+    ? localPointFromNode(nodeOrEvent.target, nodeOrEvent)
+    : null;
 }

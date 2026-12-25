@@ -1,3 +1,5 @@
+import type { RegistryServer } from "../../test/helpers/registry-server.fixture";
+
 import {
   afterAll,
   afterEach,
@@ -8,6 +10,7 @@ import {
   vi,
 } from "vitest";
 
+import { startRegistryServer } from "../../test/helpers/registry-server.fixture";
 import {
   fetchRegistryIndex,
   getItemKind,
@@ -15,27 +18,9 @@ import {
   getRegistryTemplate,
   resolveItem,
   searchItems,
-} from "../src/utils/registry";
-import {
-  type RegistryServer,
-  startRegistryServer,
-} from "./helpers/registry-server";
+} from "./registry";
 
-let registry: RegistryServer;
-
-beforeAll(async () => {
-  registry = await startRegistryServer();
-});
-
-afterAll(async () => {
-  await registry.close();
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
-
-describe("resolveItem", () => {
+describe(resolveItem, () => {
   it("puts names into the @time2code namespace", () => {
     expect(resolveItem("button")).toBe("@time2code/button");
   });
@@ -53,7 +38,11 @@ describe("resolveItem", () => {
   });
 });
 
-describe("getRegistryTemplate", () => {
+describe(getRegistryTemplate, () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("defaults to the production registry", () => {
     vi.stubEnv("REGISTRY_URL", undefined);
 
@@ -70,6 +59,7 @@ describe("getRegistryTemplate", () => {
       "http://localhost:3000/r/{name}.json",
     ]) {
       vi.stubEnv("REGISTRY_URL", url);
+
       expect(getRegistryTemplate()).toBe("http://localhost:3000/r/{name}.json");
     }
   });
@@ -83,13 +73,23 @@ describe("getRegistryTemplate", () => {
   });
 });
 
-describe("searchItems", () => {
+describe(searchItems, () => {
+  let registry: RegistryServer;
+
+  beforeAll(async () => {
+    registry = await startRegistryServer();
+  });
+
+  afterAll(async () => {
+    await registry.close();
+  });
+
   it("matches every word and ranks name matches first", async () => {
     const index = await fetchRegistryIndex(getRegistryTemplate(registry.url));
 
     expect(
       searchItems(index, { query: "button" }).map((item) => item.name)
-    ).toEqual(["button", "p-button-1"]);
+    ).toStrictEqual(["button", "p-button-1"]);
     expect(searchItems(index, { query: "button variants" })).toHaveLength(1);
   });
 
@@ -98,8 +98,8 @@ describe("searchItems", () => {
 
     expect(
       searchItems(index, { kinds: ["example"] }).map((item) => item.name)
-    ).toEqual(["p-button-1"]);
-    expect(index.map(getItemKind)).toEqual([
+    ).toStrictEqual(["p-button-1"]);
+    expect(index.map(getItemKind)).toStrictEqual([
       "ui",
       "ui",
       "component",

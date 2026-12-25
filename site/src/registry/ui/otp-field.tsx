@@ -11,7 +11,7 @@ export function OTPField({
   ...props
 }: React.ComponentProps<typeof OTPFieldPrimitive.Root> & {
   size?: "default" | "lg";
-}): React.ReactElement {
+}) {
   return (
     <OTPFieldPrimitive.Root
       className={cn(
@@ -28,13 +28,13 @@ export function OTPField({
 export function OTPFieldInput({
   className,
   ...props
-}: React.ComponentProps<typeof OTPFieldPrimitive.Input>): React.ReactElement {
+}: React.ComponentProps<typeof OTPFieldPrimitive.Input>) {
   return (
     <OTPFieldPrimitive.Input
       className={cn(
-        "relative size-8 min-w-0 rounded-lg border bg-background text-center text-foreground text-sm leading-8 outline-none ring-foreground/30",
+        "relative size-8 min-w-0 rounded-lg border bg-background text-center text-sm leading-8 text-foreground ring-foreground/30 outline-none placeholder:text-foreground-muted focus-visible:placeholder:text-transparent",
         "in-[[data-slot=otp-field][data-size=lg]]:size-9 in-[[data-slot=otp-field][data-size=lg]]:text-base in-[[data-slot=otp-field][data-size=lg]]:leading-9",
-        "focus-visible:z-10 focus-visible:border-foreground focus-visible:ring-[3px] focus-visible:ring-foreground/30 aria-invalid:border-destructive/30 aria-invalid:focus-visible:border-destructive/60 aria-invalid:focus-visible:ring-destructive-subtel",
+        "focus-visible:z-10 focus-visible:border-foreground focus-visible:ring-3 focus-visible:ring-foreground/30 aria-invalid:border-destructive/30 aria-invalid:focus-visible:border-destructive/60 aria-invalid:focus-visible:ring-destructive-subtle",
         className
       )}
       data-slot="otp-field-input"
@@ -47,7 +47,7 @@ export function OTPFieldInput({
 export function OTPFieldSeparator({
   className,
   ...props
-}: React.ComponentProps<typeof Separator>): React.ReactElement {
+}: React.ComponentProps<typeof Separator>) {
   return (
     <OTPFieldPrimitive.Separator
       render={

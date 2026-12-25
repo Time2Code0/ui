@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useControllableState } from "@radix-ui/react-use-controllable-state";
 import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
 
+import { useControllableState } from "@/registry/hooks/use-controllable-state";
 import { useEventListener } from "@/registry/hooks/use-event-listener";
 import { Portal } from "@/registry/ui/portal";
 
@@ -23,10 +23,13 @@ export function ImageZoom({
 }: ImageZoomProps) {
   const imgRef = useRef<HTMLButtonElement>(null);
 
+  const [animatingClose, setAnimatingClose] = useState(false);
+
   const [open, setOpen] = useControllableState({
     defaultProp: false,
     onChange: (nextOpen) => {
       onOpenChange?.(nextOpen);
+
       if (!nextOpen) {
         setAnimatingClose(true);
         setTimeout(() => {
@@ -35,7 +38,7 @@ export function ImageZoom({
       }
     },
   });
-  const [animatingClose, setAnimatingClose] = useState(false);
+
   const [rect, setRect] = useState({
     height: 0,
     left: 0,
@@ -74,36 +77,27 @@ export function ImageZoom({
     });
   }, [gutter]);
 
-  // Resize Image in Modal if screen resizes
   useEffect(() => {
-    if (!open) {
-      return;
+    if (open) {
+      computeTransform();
+      window.addEventListener("resize", computeTransform, { passive: true });
     }
-
-    computeTransform();
-
-    window.addEventListener("resize", computeTransform, { passive: true });
 
     return () => {
       window.removeEventListener("resize", computeTransform);
     };
   }, [open, computeTransform]);
 
-  // After the modal is closed we have a 300ms time window in which we listen to scroll event.
-  // This is nessasary in order to animate to the correct poition of the original image (since the top position still changes).
   useEffect(() => {
-    if (!animatingClose) {
-      return;
+    if (animatingClose) {
+      window.addEventListener("scroll", computeTransform, { passive: true });
     }
-
-    window.addEventListener("scroll", computeTransform, { passive: true });
 
     return () => {
       window.removeEventListener("scroll", computeTransform);
     };
   }, [animatingClose, computeTransform]);
 
-  // Close modal if user scrolls
   useEventListener(
     "scroll",
     () => {
@@ -115,7 +109,6 @@ export function ImageZoom({
     { passive: true }
   );
 
-  // Close modal if user presses esc key (or arrow up/down)
   useEventListener("keydown", (e: KeyboardEvent) => {
     if (e.key === "Escape" || e.key === "ArrowDown" || e.key === "ArrowUp") {
       setOpen(false);
@@ -124,18 +117,19 @@ export function ImageZoom({
 
   return (
     <>
+      {/* oxlint-disable-next-line outtrue/no-rebuilt-primitives -- the trigger wraps arbitrary media, not a styled Button */}
       <button
         className={cn(
-          "relative block w-full cursor-zoom-in text-left",
+          "relative block w-full cursor-zoom-in text-start",
           className
         )}
         data-hidden={animatingClose || open}
         onClick={(e) => {
-          // Important: clicks inside the portal bubble through the React tree.
-          // Guarding here prevents a "close" click from immediately reopening.
+          // WARNING: portal clicks bubble through the React tree; without this guard a close click reopens the zoom.
           if (open || animatingClose) {
             return;
           }
+
           e.stopPropagation();
           setOpen(true);
         }}
@@ -143,6 +137,7 @@ export function ImageZoom({
           if (open || animatingClose) {
             return;
           }
+
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             e.stopPropagation();
@@ -166,8 +161,10 @@ export function ImageZoom({
               initial={{ opacity: 0 }}
             />
 
+            {/* oxlint-disable-next-line outtrue/no-rebuilt-primitives -- full-screen click target that closes the zoom */}
             <button
-              className="fixed inset-0 z-50 cursor-zoom-out [transition:width_.4s_ease-out,height_.4s_ease-out]"
+              // oxlint-disable-next-line outtrue/no-rebuilt-primitives -- the zoomed media is measured and moved by motion, which Dialog cannot do
+              className="fixed inset-0 z-50 cursor-zoom-out"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -189,24 +186,15 @@ export function ImageZoom({
                 initial="invisible"
                 transition={{ bounce: 0, duration: 0.4, type: "spring" }}
                 variants={{
-                  invisible: (c) => {
-                    const custom = c as {
-                      top: number;
-                      left: number;
-                      width: number;
-                      height: number;
-                    } | null;
-
-                    return {
-                      ...(custom ?? rect),
-                      transform: "scale(1) translate(0px, 0px)",
-                      transition: {
-                        top: {
-                          duration: 0,
-                        },
+                  invisible: (custom: typeof rect | null) => ({
+                    ...(custom ?? rect),
+                    transform: "scale(1) translate(0px, 0px)",
+                    transition: {
+                      top: {
+                        duration: 0,
                       },
-                    };
-                  },
+                    },
+                  }),
                   visible: () => ({ ...rect }),
                 }}
               >

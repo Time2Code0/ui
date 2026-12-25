@@ -13,9 +13,6 @@ import { Button } from "@/registry/ui/button";
 import { Icon } from "@/registry/ui/icon";
 import { Kbd } from "@/registry/ui/kbd";
 
-// Popups only render inside an open root and portal, so these repeat their surfaces with the same
-// classes instead.
-
 function Surface({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -25,7 +22,6 @@ function Surface({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** Darkens the cell like a backdrop darkens the page. */
 const backdrop = "absolute inset-0 bg-black/10 dark:bg-black/40";
 
 function Item({
@@ -48,8 +44,8 @@ function Item({
     >
       {icon ? <Icon className="size-4 opacity-80" icon={icon} /> : null}
       {children}
-      {shortcut ? (
-        <span className="ms-auto text-foreground-muted text-xs tracking-widest">
+      {shortcut !== undefined && shortcut !== "" ? (
+        <span className="ms-auto text-xs tracking-widest text-foreground-muted">
           {shortcut}
         </span>
       ) : null}
@@ -97,8 +93,8 @@ export function DialogDemo() {
       <div className={backdrop} />
       <Surface className="relative w-full max-w-80 overflow-hidden rounded-2xl">
         <div className="flex flex-col gap-2 p-5">
-          <p className="font-semibold text-lg leading-none">Invite teammates</p>
-          <p className="text-foreground-muted">
+          <p className="text-lg leading-none font-semibold">Invite teammates</p>
+          <p className="text-pretty text-foreground-muted">
             They get access as soon as they accept.
           </p>
         </div>
@@ -117,8 +113,8 @@ export function AlertDialogDemo() {
       <div className={backdrop} />
       <Surface className="relative w-full max-w-80 overflow-hidden rounded-2xl">
         <div className="flex flex-col gap-2 p-5">
-          <p className="font-semibold text-lg leading-none">Delete project?</p>
-          <p className="text-foreground-muted">
+          <p className="text-lg leading-none font-semibold">Delete project?</p>
+          <p className="text-pretty text-foreground-muted">
             All 12 deployments go with it. This can’t be undone.
           </p>
         </div>
@@ -137,7 +133,7 @@ export function SheetDemo() {
       <div className={backdrop} />
       <div className="absolute inset-y-0 end-0 flex w-3/5 flex-col border-s bg-background text-sm">
         <div className="flex flex-col gap-1.5 p-4">
-          <p className="font-semibold text-base leading-none">Notifications</p>
+          <p className="text-base leading-none font-semibold">Notifications</p>
           <p className="text-foreground-muted">3 unread</p>
         </div>
         <div className="flex flex-col gap-3 px-4">
@@ -160,8 +156,8 @@ export function DrawerDemo() {
       <div className="absolute inset-x-6 bottom-0 flex flex-col items-center gap-4 rounded-t-2xl border border-b-0 bg-background px-5 pt-3 pb-5 text-center text-sm">
         <span className="h-1 w-10 rounded-full bg-foreground/15" />
         <div className="flex flex-col gap-2">
-          <p className="font-semibold text-lg leading-none">Move to folder</p>
-          <p className="text-foreground-muted">
+          <p className="text-lg leading-none font-semibold">Move to folder</p>
+          <p className="text-pretty text-foreground-muted">
             Swipe down to leave it where it is.
           </p>
         </div>
@@ -176,8 +172,8 @@ export function PopoverDemo() {
     <div className="flex flex-col items-center gap-1.5">
       <Surface className="flex w-64 flex-col gap-3 px-3.5 py-3">
         <div className="flex flex-col gap-1.5">
-          <p className="font-semibold text-base leading-none">Share feedback</p>
-          <p className="text-foreground-muted">
+          <p className="text-base leading-none font-semibold">Share feedback</p>
+          <p className="text-pretty text-foreground-muted">
             Tell us what would make this better.
           </p>
         </div>
@@ -198,11 +194,12 @@ export function PreviewCardDemo() {
       <Surface className="flex w-68 flex-col gap-3 p-4">
         <div className="flex flex-col gap-1">
           <p className="font-medium">time2code/ui</p>
-          <p className="text-foreground-muted">
+          <p className="text-pretty text-foreground-muted">
             Components for apps and the sites that sell them.
           </p>
         </div>
-        <div className="flex items-center gap-1.5 text-foreground-muted text-xs">
+        <div className="flex items-center gap-1.5 text-xs text-foreground-muted">
+          {/* oxlint-disable-next-line shadcn/no-raw-colors -- stands in for a blue logo or status color */}
           <span className="size-2 rounded-full bg-blue-500" />
           TypeScript
         </div>
@@ -217,9 +214,15 @@ export function TooltipDemo() {
     <div className="flex flex-col items-center gap-2.5">
       <Surface className="relative flex items-center gap-1.5 rounded-md px-2 py-1 text-xs">
         Copy link <Kbd>C</Kbd>
+        {/* oxlint-disable-next-line outtrue/no-raw-values -- half the diagonal of the arrow, so it covers the border */}
         <span className="absolute -bottom-[4.5px] left-1/2 size-2 -translate-x-1/2 rotate-45 border-e border-b bg-background" />
       </Surface>
-      <Button data-pressed="" size="icon-sm" variant="outline">
+      <Button
+        aria-label="Copy link"
+        data-pressed=""
+        size="icon-sm"
+        variant="outline"
+      >
         <Icon icon={Copy01Icon} />
       </Button>
     </div>
@@ -231,7 +234,9 @@ export function ToastDemo() {
     <Surface className="flex w-full items-center justify-between gap-3 px-3.5 py-3">
       <div className="flex flex-col gap-0.5">
         <p className="font-medium">Project archived</p>
-        <p className="text-foreground-muted">Find it under Archive.</p>
+        <p className="text-pretty text-foreground-muted">
+          Find it under Archive.
+        </p>
       </div>
       <Button size="xs">Undo</Button>
     </Surface>

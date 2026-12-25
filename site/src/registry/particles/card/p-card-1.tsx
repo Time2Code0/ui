@@ -62,9 +62,11 @@ export function Particle() {
         </Form>
       </CardPanel>
       <CardFooter>
-        <div className="flex gap-1 text-foreground-muted text-xs">
+        <div className="flex gap-1 text-xs text-foreground-muted">
           <Icon className="size-3 h-lh shrink-0" icon={CircleAlertIcon} />
-          <p>This will take a few seconds to complete.</p>
+          <p className="text-pretty">
+            This will take a few seconds to complete.
+          </p>
         </div>
       </CardFooter>
     </Card>

@@ -10,4 +10,4 @@ A pnpm workspace with two packages:
 
 Project templates for `time2code create` live in their own repositories (e.g. `time2code0/next-starter-template`), listed in `TEMPLATES` in `cli/src/commands/create.ts`. This lets templates and the CLI/registry be updated independently.
 
-Run `pnpm check` and `pnpm fix` (Biome via ultracite) from the root.
+Run `pnpm check` and `pnpm fix` (oxlint and oxfmt via ultracite) from the root.

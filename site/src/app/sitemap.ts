@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { baseUrl } from "@/lib/utils";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default function sitemap() {
   return [
     {
       changeFrequency: "yearly",
@@ -10,5 +10,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
       url: baseUrl,
     },
-  ];
+  ] satisfies MetadataRoute.Sitemap;
 }

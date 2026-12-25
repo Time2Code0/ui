@@ -11,9 +11,14 @@ import { Icon } from "@/registry/ui/icon";
 import { Popover, PopoverPopup, PopoverTrigger } from "@/registry/ui/popover";
 
 export function Particle() {
-  const today = new Date();
-  const [month, setMonth] = useState(today);
-  const [date, setDate] = useState<Date | undefined>(today);
+  const [date, setDate] = useState<Date | undefined>(() => new Date());
+  const [month, setMonth] = useState(() => new Date());
+
+  const selectDaysFromToday = (days: number) => {
+    const day = addDays(new Date(), days);
+    setDate(day);
+    setMonth(day);
+  };
 
   return (
     <Popover>
@@ -32,8 +37,7 @@ export function Particle() {
               <Button
                 className="w-full justify-start"
                 onClick={() => {
-                  setDate(today);
-                  setMonth(today);
+                  selectDaysFromToday(0);
                 }}
                 size="sm"
                 variant="ghost"
@@ -43,9 +47,7 @@ export function Particle() {
               <Button
                 className="w-full justify-start"
                 onClick={() => {
-                  const tomorrow = addDays(today, 1);
-                  setDate(tomorrow);
-                  setMonth(tomorrow);
+                  selectDaysFromToday(1);
                 }}
                 size="sm"
                 variant="ghost"
@@ -55,9 +57,7 @@ export function Particle() {
               <Button
                 className="w-full justify-start"
                 onClick={() => {
-                  const in3Days = addDays(today, 3);
-                  setDate(in3Days);
-                  setMonth(in3Days);
+                  selectDaysFromToday(3);
                 }}
                 size="sm"
                 variant="ghost"
@@ -67,9 +67,7 @@ export function Particle() {
               <Button
                 className="w-full justify-start"
                 onClick={() => {
-                  const inAWeek = addDays(today, 7);
-                  setDate(inAWeek);
-                  setMonth(inAWeek);
+                  selectDaysFromToday(7);
                 }}
                 size="sm"
                 variant="ghost"
@@ -78,14 +76,15 @@ export function Particle() {
               </Button>
             </div>
           </div>
-          <Calendar
-            className="max-sm:pb-3 sm:ps-2"
-            mode="single"
-            month={month}
-            onMonthChange={setMonth}
-            onSelect={setDate}
-            selected={date}
-          />
+          <div className="max-sm:pb-3 sm:ps-2">
+            <Calendar
+              mode="single"
+              month={month}
+              onMonthChange={setMonth}
+              onSelect={setDate}
+              selected={date}
+            />
+          </div>
         </div>
       </PopoverPopup>
     </Popover>

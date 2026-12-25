@@ -3,10 +3,8 @@ import { notFound } from "next/navigation";
 import { blockNames } from "@/lib/blocks";
 import { createMetadata } from "@/lib/metadata";
 import { getRegistryItem } from "@/lib/registry";
-import { Index } from "@/registry/__index__";
+import { renderRegistryItem } from "@/lib/registry-component";
 
-// Only loaded in the block preview iframe or a new tab, never through in-app
-// navigation, so rendering the block in one go is fine.
 export const instant = false;
 
 export function generateStaticParams() {
@@ -26,11 +24,11 @@ export async function generateMetadata({ params }: PageProps<"/view/[name]">) {
 
 export default async function Page({ params }: PageProps<"/view/[name]">) {
   const { name } = await params;
-  const Component = Index[name as keyof typeof Index];
+  const block = renderRegistryItem(name);
 
-  if (!Component) {
+  if (block === null) {
     notFound();
   }
 
-  return <Component />;
+  return block;
 }

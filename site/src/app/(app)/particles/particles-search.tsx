@@ -85,6 +85,7 @@ export function ParticlesSearch({
       value={selectedItems}
     >
       <ComboboxChips
+        // oxlint-disable-next-line outtrue/layout-only-classname, shadcn/no-arbitrary-values, shadcn/no-restyle -- the search field is larger than a form field, so its radius and padding are too
         className="rounded-xl p-[calc(--spacing(2)-1px)]"
         startAddon={<Icon className="size-5" icon={Search01Icon} />}
       >

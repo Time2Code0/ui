@@ -33,7 +33,7 @@
       "type": "registry:component",
       "title": "Chart Utils",
       "description": "Animation presets, formatters, and helpers shared by every chart.",
-      "dependencies": ["d3-shape", "motion"],
+      "dependencies": ["cn", "d3-shape", "motion"],
       "devDependencies": ["@types/d3-shape"],
       "registryDependencies": ["@time2code/chart-theme"],
       "files": [
@@ -41,6 +41,16 @@
           "path": "chart-utils/animation.ts",
           "type": "registry:component",
           "target": "@components/charts/chart-utils/animation.ts"
+        },
+        {
+          "path": "chart-utils/chart-data.ts",
+          "type": "registry:component",
+          "target": "@components/charts/chart-utils/chart-data.ts"
+        },
+        {
+          "path": "chart-utils/type-guards.ts",
+          "type": "registry:component",
+          "target": "@components/charts/chart-utils/type-guards.ts"
         },
         {
           "path": "chart-utils/formatters.ts",
@@ -104,7 +114,7 @@
       "type": "registry:component",
       "title": "Chart Core",
       "description": "Shared chart context, hooks, and helpers used by every chart.",
-      "dependencies": ["d3-array", "d3-scale", "d3-shape", "motion"],
+      "dependencies": ["cn", "d3-array", "d3-scale", "d3-shape", "motion"],
       "devDependencies": [
         "@types/d3-array",
         "@types/d3-scale",
@@ -116,6 +126,16 @@
           "path": "chart-core/chart-context.tsx",
           "type": "registry:component",
           "target": "@components/charts/chart-core/chart-context.tsx"
+        },
+        {
+          "path": "chart-core/edge-fade-mask.tsx",
+          "type": "registry:component",
+          "target": "@components/charts/chart-core/edge-fade-mask.tsx"
+        },
+        {
+          "path": "chart-core/annotation-layer.tsx",
+          "type": "registry:component",
+          "target": "@components/charts/chart-core/annotation-layer.tsx"
         },
         {
           "path": "chart-core/chart-phase.ts",
@@ -174,7 +194,6 @@
       "type": "registry:component",
       "title": "Chart Patterns",
       "description": "SVG pattern fills (lines, circles, waves, hexagons) and presets.",
-      "dependencies": ["cn"],
       "registryDependencies": ["@time2code/chart-theme"],
       "files": [
         {
@@ -259,7 +278,10 @@
       "description": "Loading label and skeleton sweep for chart loading states.",
       "dependencies": ["cn", "d3-scale", "d3-shape", "motion"],
       "devDependencies": ["@types/d3-scale", "@types/d3-shape"],
-      "registryDependencies": ["@time2code/chart-core"],
+      "registryDependencies": [
+        "@time2code/chart-core",
+        "@time2code/chart-utils"
+      ],
       "files": [
         {
           "path": "chart-loading/chart-loading-label.tsx",
@@ -278,7 +300,7 @@
       "type": "registry:component",
       "title": "Series Bar Layout",
       "description": "Bar width and stacking layout for bar series.",
-      "registryDependencies": [],
+      "registryDependencies": ["@time2code/chart-utils"],
       "files": [
         {
           "path": "series-bar-layout/series-bar-layout.ts",
@@ -292,7 +314,7 @@
       "type": "registry:component",
       "title": "Time Series Data",
       "description": "Decimation and x-domain filtering for time-series data.",
-      "registryDependencies": [],
+      "registryDependencies": ["@time2code/chart-utils"],
       "files": [
         {
           "path": "time-series-data/time-series-data.ts",
@@ -479,6 +501,21 @@
           "path": "bar-chart/bar.tsx",
           "type": "registry:component",
           "target": "@components/charts/bar-chart/bar.tsx"
+        },
+        {
+          "path": "bar-chart/bar-tooltip-positions.ts",
+          "type": "registry:component",
+          "target": "@components/charts/bar-chart/bar-tooltip-positions.ts"
+        },
+        {
+          "path": "bar-chart/bar-geometry.ts",
+          "type": "registry:component",
+          "target": "@components/charts/bar-chart/bar-geometry.ts"
+        },
+        {
+          "path": "bar-chart/use-bar-series.ts",
+          "type": "registry:component",
+          "target": "@components/charts/bar-chart/use-bar-series.ts"
         },
         {
           "path": "bar-chart/bar-depth.tsx",
@@ -751,7 +788,7 @@
       "title": "Line Chart",
       "description": "Time-series line chart with profit/loss and projection lines.",
       "dependencies": ["cn", "d3-shape", "motion"],
-      "devDependencies": ["@types/d3-shape"],
+      "devDependencies": ["@types/d3-scale", "@types/d3-shape"],
       "registryDependencies": [
         "@time2code/chart-core",
         "@time2code/chart-grid",
@@ -1043,7 +1080,7 @@
       "type": "registry:component",
       "title": "Sunburst Chart",
       "description": "Drillable hierarchical sunburst chart.",
-      "dependencies": ["motion"],
+      "dependencies": ["cn", "motion"],
       "registryDependencies": ["@time2code/chart-utils"],
       "files": [
         {
@@ -1135,12 +1172,13 @@
       "type": "registry:component",
       "title": "Chart Band",
       "description": "Shaded band between two series or values.",
-      "dependencies": ["d3-shape", "d3-shape", "motion"],
-      "devDependencies": ["@types/d3-shape"],
+      "dependencies": ["d3-shape", "motion"],
+      "devDependencies": ["@types/d3-scale", "@types/d3-shape"],
       "registryDependencies": [
         "@time2code/chart-core",
         "@time2code/chart-patterns",
-        "@time2code/chart-series"
+        "@time2code/chart-series",
+        "@time2code/chart-utils"
       ],
       "files": [
         {
@@ -1169,6 +1207,7 @@
       "registryDependencies": [
         "@time2code/chart-core",
         "@time2code/chart-patterns",
+        "@time2code/chart-utils",
         "@time2code/time-series-data"
       ],
       "files": [
@@ -1194,10 +1233,10 @@
       "type": "registry:component",
       "title": "Chart Date Highlights",
       "description": "Weekend shading and deadline markers.",
-      "dependencies": ["motion"],
       "registryDependencies": [
         "@time2code/chart-core",
-        "@time2code/chart-patterns"
+        "@time2code/chart-patterns",
+        "@time2code/chart-utils"
       ],
       "files": [
         {
@@ -1220,7 +1259,8 @@
           "type": "registry:component",
           "target": "@components/charts/chart-date-highlights/use-category-slots.ts"
         }
-      ]
+      ],
+      "devDependencies": ["@types/d3-scale"]
     },
     {
       "name": "chart-grid",
@@ -1228,7 +1268,10 @@
       "title": "Chart Grid",
       "description": "Horizontal and vertical grid lines.",
       "dependencies": ["motion"],
-      "registryDependencies": ["@time2code/chart-core"],
+      "registryDependencies": [
+        "@time2code/chart-core",
+        "@time2code/chart-utils"
+      ],
       "files": [
         {
           "path": "chart-grid/grid.tsx",
@@ -1263,7 +1306,10 @@
       "title": "Chart Markers",
       "description": "Event markers on the X axis.",
       "dependencies": ["cn", "motion"],
-      "registryDependencies": ["@time2code/chart-core"],
+      "registryDependencies": [
+        "@time2code/chart-core",
+        "@time2code/chart-utils"
+      ],
       "files": [
         {
           "path": "chart-markers/chart-markers.tsx",
@@ -1282,7 +1328,6 @@
       "type": "registry:component",
       "title": "Chart Reference Area",
       "description": "Highlighted Y range behind the series.",
-      "dependencies": ["motion"],
       "registryDependencies": [
         "@time2code/chart-core",
         "@time2code/chart-patterns"

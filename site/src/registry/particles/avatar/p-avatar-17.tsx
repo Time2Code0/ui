@@ -3,8 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/registry/ui/avatar";
 export function Particle() {
   return (
     <Avatar
-      className="cursor-pointer outline-offset-2 focus-visible:outline-2 focus-visible:outline-foreground"
-      render={<button aria-label="Open Frida Kahlo's profile" type="button" />}
+      render={<button aria-label="Open Frida Kahlo’s profile" type="button" />}
     >
       <AvatarImage
         alt="Frida Kahlo"

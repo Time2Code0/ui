@@ -9,7 +9,7 @@ export function Particle() {
   return (
     <InputGroup>
       <NumberField aria-label="Enter the amount" defaultValue={10}>
-        <NumberFieldInput className="text-left" />
+        <NumberFieldInput />
       </NumberField>
       <InputGroupAddon>
         <InputGroupText>€</InputGroupText>

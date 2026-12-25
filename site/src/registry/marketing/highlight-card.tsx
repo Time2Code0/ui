@@ -27,11 +27,7 @@ export function HighlightCard({ children, className, angle = 0 }: Props) {
         const containerHeight = containerRef.current.offsetHeight;
 
         width.set(containerWith * 2);
-        height.set(
-          Math.sqrt(
-            containerWith * containerWith + containerHeight * containerHeight
-          )
-        );
+        height.set(Math.hypot(containerWith, containerHeight));
       }
     };
 
@@ -48,14 +44,14 @@ export function HighlightCard({ children, className, angle = 0 }: Props) {
       className={cn("overflow-hidden", className)}
       render={
         <motion.div
-          onHoverEnd={async () => {
-            await controls.start({
+          onHoverEnd={() => {
+            void controls.start({
               backgroundPosition: "0% 0%",
               transition: { duration: 0 },
             });
           }}
-          onHoverStart={async () => {
-            await controls.start({
+          onHoverStart={() => {
+            void controls.start({
               backgroundPosition: "200% 0%",
               transition: { duration: 1 },
             });
@@ -69,11 +65,10 @@ export function HighlightCard({ children, className, angle = 0 }: Props) {
 
         <motion.div
           animate={controls}
-          className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rotate-[var(--shine-angle)] bg-[linear-gradient(to_right,transparent_20%,transparent_40%,hsla(0,0%,100%,10%)_50%,hsla(0,0%,100%,10%)_55%,transparent_70%,transparent_100%)] opacity-25 [background-size:200%_auto]"
+          className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 [background-image:linear-gradient(to_right,transparent_40%,--alpha(var(--color-white)/10%)_50%,--alpha(var(--color-white)/10%)_55%,transparent_70%)] [background-size:200%_auto] opacity-25"
           style={{
-            // @ts-expect-error: Type has no support for css variable declaration
-            "--shine-angle": `${angle}deg`,
             height,
+            rotate: `${angle}deg`,
             width,
           }}
         />

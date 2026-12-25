@@ -2,9 +2,12 @@
 
 import type { ScaleBand } from "d3-scale";
 import type { Transition } from "motion/react";
+import type { PatternPresetId } from "../chart-patterns/pattern-preset";
+import type { ChartDatum } from "../chart-utils/chart-data";
 
 import { memo, useId, useMemo } from "react";
 
+import { cn } from "cn";
 import { motion } from "motion/react";
 
 import {
@@ -13,12 +16,11 @@ import {
   useChartStable,
   useYScale,
 } from "../chart-core/chart-context";
-import { useChartLegendHover } from "../chart-core/legend-hover";
-import {
-  type PatternPresetId,
-  renderPatternPreset,
-} from "../chart-patterns/pattern-preset";
+import { renderPatternPreset } from "../chart-patterns/pattern-preset";
 import { transitionWithDelay } from "../chart-utils/animation";
+import { isNumber, isString } from "../chart-utils/type-guards";
+import { resolveBarStaggerDelay } from "./bar-geometry";
+import { useBarSeries } from "./use-bar-series";
 
 export interface GradientStop {
   color: string;
@@ -83,7 +85,7 @@ export interface BarColumnTrackProps {
 interface BarSquaresInnerProps extends BarSquaresProps {
   bandWidth: number;
   barScale: ScaleBand<string>;
-  barXAccessor: (d: Record<string, unknown>) => string;
+  barXAccessor: (d: ChartDatum) => string;
 }
 
 interface SquareColumnProps {
@@ -108,25 +110,26 @@ interface SquareColumnProps {
   x: number;
 }
 
-function isPatternFill(fill: string): boolean {
+function isPatternFill(fill: string) {
   return fill.startsWith("url(");
 }
 
-/** Delay between stacked squares within one column (bottom → top). */
 function squareCascadeStepSeconds(
   enterTransition: Transition | undefined,
   animationDurationMs: number,
   squareCount: number
-): number {
+) {
   if (squareCount <= 1) {
     return 0;
   }
+
   const durationMs =
-    enterTransition?.type === "tween" &&
-    typeof enterTransition.duration === "number"
+    enterTransition?.type === "tween" && isNumber(enterTransition.duration)
       ? enterTransition.duration * 1000
       : animationDurationMs;
+
   const cascadeSpreadMs = durationMs * 0.4;
+
   return cascadeSpreadMs / 1000 / (squareCount - 1);
 }
 
@@ -136,27 +139,82 @@ function cascadeColumnTransition(
   columnIndex: number,
   columnStaggerDelay: number,
   squareCount: number
-): Transition {
+) {
   const cascadeStep = squareCascadeStepSeconds(
     enterTransition,
     animationDurationMs,
     squareCount
   );
+
   const base = transitionWithDelay(
     enterTransition,
     columnIndex * columnStaggerDelay
   );
+
   if (squareCount <= 1 || base.type !== "tween") {
     return base;
   }
-  const baseDuration =
-    typeof base.duration === "number"
-      ? base.duration
-      : animationDurationMs / 1000;
+
+  const baseDuration = isNumber(base.duration)
+    ? base.duration
+    : animationDurationMs / 1000;
+
   return {
     ...base,
     duration: baseDuration + cascadeStep * (squareCount - 1),
   };
+}
+
+function computeSquareColumn({
+  barLengthPx,
+  squareSize,
+  gap,
+  fit = false,
+}: SquareColumnInput) {
+  if (barLengthPx <= 0 || squareSize <= 0) {
+    return { columnHeight: 0, count: 0, gap, positions: [], squareSize };
+  }
+
+  if (fit) {
+    const count = Math.max(
+      1,
+      Math.floor((barLengthPx + gap) / (squareSize + gap))
+    );
+
+    const effectiveGap =
+      count > 1
+        ? Math.max(0, (barLengthPx - count * squareSize) / (count - 1))
+        : 0;
+
+    const step = squareSize + effectiveGap;
+    const columnHeight = barLengthPx;
+    const positions: number[] = [];
+
+    for (let i = 0; i < count; i += 1) {
+      positions.push(columnHeight - squareSize - i * step);
+    }
+
+    return {
+      columnHeight,
+      count,
+      gap: effectiveGap,
+      positions,
+      squareSize,
+    };
+  }
+
+  const step = squareSize + gap;
+  const count = Math.max(1, Math.round(barLengthPx / step));
+  const columnHeight = count * squareSize + Math.max(0, count - 1) * gap;
+
+  const positions: number[] = [];
+
+  for (let i = 0; i < count; i += 1) {
+    const offsetFromBottom = i * step;
+    positions.push(columnHeight - squareSize - offsetFromBottom);
+  }
+
+  return { columnHeight, count, gap, positions, squareSize };
 }
 
 function SquareColumn({
@@ -202,8 +260,10 @@ function SquareColumn({
       if (patternFill && patternPreset && patternPreset !== "none") {
         return `url(#${patternId})`;
       }
+
       return `url(#${gradientId})`;
     }
+
     return fill;
   }, [useGradient, patternFill, patternPreset, fill, gradientId, patternId]);
 
@@ -212,6 +272,7 @@ function SquareColumn({
     animationDuration,
     layout.count
   );
+
   const squareOpacity = isFaded ? fadedOpacity : 1;
 
   const gradientPatternNode =
@@ -294,137 +355,136 @@ function SquareColumn({
   );
 }
 
-const BarSquaresInner = memo(function BarSquaresInner({
-  dataKey,
-  yAxisId,
-  fill = chartCssVars.linePrimary,
-  colorKey,
-  squareGap = 3,
-  squareRadius = 0.25,
-  squareFit = false,
-  useGradient = false,
-  gradientStops = [],
-  patternPreset,
-  animate = true,
-  fadedOpacity = 0.3,
-  staggerDelay,
-  groupGap = 4,
-  barScale,
-  bandWidth,
-  barXAccessor,
-}: BarSquaresInnerProps) {
-  const {
-    data,
-    innerHeight,
-    hoveredBarIndex,
-    lines,
-    orientation,
-    stacked,
-    animationDuration,
-    enterTransition,
-    revealEpoch = 0,
-  } = useChart();
+const NO_GRADIENT_STOPS: GradientStop[] = [];
 
-  const { hoveredIndex: legendHoveredIndex } = useChartLegendHover();
-  const uniqueId = useId();
+const BarSquaresInner = memo(
+  ({
+    dataKey,
+    yAxisId,
+    fill = chartCssVars.linePrimary,
+    colorKey,
+    squareGap = 3,
+    squareRadius = 0.25,
+    squareFit = false,
+    useGradient = false,
+    gradientStops = NO_GRADIENT_STOPS,
+    patternPreset,
+    animate = true,
+    fadedOpacity = 0.3,
+    staggerDelay,
+    groupGap = 4,
+    barScale,
+    bandWidth,
+    barXAccessor,
+  }: BarSquaresInnerProps) => {
+    const {
+      data,
+      innerHeight,
+      hoveredBarIndex,
+      orientation,
+      stacked,
+      animationDuration,
+      enterTransition,
+      revealEpoch = 0,
+    } = useChart();
 
-  const isHorizontal = orientation === "horizontal";
-  const isUnsupported = isHorizontal || stacked;
+    const isHorizontal = orientation === "horizontal";
+    const isUnsupported = isHorizontal || stacked;
 
-  const seriesIndex = useMemo(() => {
-    const idx = lines.findIndex((l) => l.dataKey === dataKey);
-    return idx >= 0 ? idx : 0;
-  }, [lines, dataKey]);
+    const {
+      barWidth: squareSize,
+      isLegendDimmed,
+      seriesCount,
+      seriesIndex,
+      valueScale,
+    } = useBarSeries({ bandWidth, dataKey, groupGap, yAxisId });
 
-  const seriesConfig = lines[seriesIndex];
-  const valueScale = useYScale(yAxisId ?? seriesConfig?.yAxisId);
+    const calculatedStaggerDelay =
+      staggerDelay ?? resolveBarStaggerDelay(animationDuration, data.length);
 
-  const isLegendDimmed =
-    legendHoveredIndex !== null && legendHoveredIndex !== seriesIndex;
+    const baselineY = valueScale(0) ?? innerHeight;
 
-  const seriesCount = lines.length;
-  const squareSize = useMemo(() => {
-    if (!bandWidth || seriesCount === 0) {
-      return 0;
+    const stops =
+      gradientStops.length >= 2
+        ? gradientStops
+        : [
+            { color: fill, offset: 0 },
+            { color: fill, offset: 100 },
+          ];
+
+    if (isUnsupported === true) {
+      return null;
     }
-    const effectiveGroupGap = seriesCount > 1 ? groupGap : 0;
-    return (bandWidth - effectiveGroupGap * (seriesCount - 1)) / seriesCount;
-  }, [bandWidth, seriesCount, groupGap]);
 
-  const totalAnimDuration = animationDuration || 1100;
-  const staggerSpread = totalAnimDuration * 0.4;
-  const calculatedStaggerDelay =
-    staggerDelay ?? (data.length > 1 ? staggerSpread / 1000 / data.length : 0);
+    return (
+      <g data-slot="bar-squares">
+        {data.map((d, i) => {
+          const value = d[dataKey];
 
-  const baselineY = valueScale(0) ?? innerHeight;
-  const stops =
-    gradientStops.length >= 2
-      ? gradientStops
-      : [
-          { color: fill, offset: 0 },
-          { color: fill, offset: 100 },
-        ];
+          if (!isNumber(value) || value <= 0) {
+            return null;
+          }
 
-  if (isUnsupported) {
-    return null;
+          const categoryValue = barXAccessor(d);
+          const bandPos = barScale(categoryValue) ?? 0;
+          const effectiveGroupGap = seriesCount > 1 ? groupGap : 0;
+          const x = bandPos + seriesIndex * (squareSize + effectiveGroupGap);
+
+          const valuePos = valueScale(value) ?? 0;
+          const barLengthPx = baselineY - valuePos;
+
+          const isFaded =
+            (hoveredBarIndex !== null && hoveredBarIndex !== i) ||
+            isLegendDimmed;
+
+          const columnColor =
+            colorKey !== undefined && colorKey !== "" ? d[colorKey] : undefined;
+
+          const hasColumnColor = isString(columnColor);
+
+          return (
+            <SquareColumn
+              animate={animate}
+              animationDuration={animationDuration || 1100}
+              barLengthPx={barLengthPx}
+              baselineY={baselineY}
+              enterTransition={enterTransition}
+              fadedOpacity={fadedOpacity}
+              fill={hasColumnColor ? columnColor : fill}
+              gradientStops={stops}
+              index={i}
+              isFaded={isFaded}
+              key={`bar-squares-${dataKey}-${categoryValue}`}
+              patternPreset={patternPreset}
+              revealEpoch={revealEpoch}
+              squareFit={squareFit}
+              squareGap={squareGap}
+              squareRadius={squareRadius}
+              squareSize={squareSize}
+              staggerDelay={calculatedStaggerDelay}
+              useGradient={useGradient && !hasColumnColor}
+              x={x}
+            />
+          );
+        })}
+      </g>
+    );
   }
+);
 
-  return (
-    <g className={`bar-squares-${uniqueId}`}>
-      {data.map((d, i) => {
-        const value = d[dataKey];
-        if (typeof value !== "number" || value <= 0) {
-          return null;
-        }
-
-        const categoryValue = barXAccessor(d);
-        const bandPos = barScale(categoryValue) ?? 0;
-        const effectiveGroupGap = seriesCount > 1 ? groupGap : 0;
-        const x = bandPos + seriesIndex * (squareSize + effectiveGroupGap);
-
-        const valuePos = valueScale(value) ?? 0;
-        const barLengthPx = baselineY - valuePos;
-
-        const isFaded =
-          (hoveredBarIndex !== null && hoveredBarIndex !== i) || isLegendDimmed;
-
-        const columnColor = colorKey ? d[colorKey] : undefined;
-        const hasColumnColor = typeof columnColor === "string";
-
-        return (
-          <SquareColumn
-            animate={animate}
-            animationDuration={animationDuration || 1100}
-            barLengthPx={barLengthPx}
-            baselineY={baselineY}
-            enterTransition={enterTransition}
-            fadedOpacity={fadedOpacity}
-            fill={hasColumnColor ? columnColor : fill}
-            gradientStops={stops}
-            index={i}
-            isFaded={isFaded}
-            key={`bar-squares-${dataKey}-${categoryValue}`}
-            patternPreset={patternPreset}
-            revealEpoch={revealEpoch}
-            squareFit={squareFit}
-            squareGap={squareGap}
-            squareRadius={squareRadius}
-            squareSize={squareSize}
-            staggerDelay={calculatedStaggerDelay}
-            useGradient={useGradient && !hasColumnColor}
-            x={x}
-          />
-        );
-      })}
-    </g>
-  );
-});
+BarSquaresInner.displayName = "BarSquaresInner";
 
 export function BarSquares(props: BarSquaresProps) {
   const { barScale, bandWidth, barXAccessor } = useChartStable();
 
-  if (!(barScale && bandWidth && barXAccessor)) {
+  if (!(
+    barScale &&
+    bandWidth !== undefined &&
+    bandWidth !== 0 &&
+    barXAccessor
+  )) {
     console.warn("BarSquares must be used within a BarChart");
+
     return null;
   }
 
@@ -439,95 +499,6 @@ export function BarSquares(props: BarSquaresProps) {
 }
 
 BarSquares.displayName = "BarSquares";
-
-const BarColumnTrackInner = memo(function BarColumnTrackInner({
-  fill = chartCssVars.grid,
-  opacity = 0.3,
-  squareGap = 3,
-  squareRadius = 0.25,
-  squareFit = false,
-  groupGap = 4,
-  staggerDelay,
-  barScale,
-  bandWidth,
-  barXAccessor,
-}: BarColumnTrackProps & {
-  barScale: ScaleBand<string>;
-  bandWidth: number;
-  barXAccessor: (d: Record<string, unknown>) => string;
-}) {
-  const {
-    data,
-    lines,
-    orientation,
-    stacked,
-    hoveredBarIndex,
-    animationDuration,
-    enterTransition,
-    revealEpoch = 0,
-  } = useChart();
-  const uniqueId = useId();
-
-  const isHorizontal = orientation === "horizontal";
-  const isUnsupported = isHorizontal || stacked;
-  const seriesCount = lines.length;
-
-  const squareSize = useMemo(() => {
-    if (!bandWidth || seriesCount === 0) {
-      return 0;
-    }
-    const effectiveGroupGap = seriesCount > 1 ? groupGap : 0;
-    return (bandWidth - effectiveGroupGap * (seriesCount - 1)) / seriesCount;
-  }, [bandWidth, seriesCount, groupGap]);
-
-  const totalAnimDuration = animationDuration || 1100;
-  const staggerSpread = totalAnimDuration * 0.4;
-  const calculatedStaggerDelay =
-    staggerDelay ?? (data.length > 1 ? staggerSpread / 1000 / data.length : 0);
-
-  if (isUnsupported) {
-    return null;
-  }
-
-  const rx = squareSize * squareRadius;
-  const effectiveOpacity = hoveredBarIndex === null ? opacity : 0;
-
-  return (
-    <g
-      className={`bar-column-track-${uniqueId}`}
-      style={{ transition: "opacity 0.15s ease-in-out" }}
-    >
-      {data.map((d, i) => {
-        const categoryValue = barXAccessor(d);
-        const bandPos = barScale(categoryValue) ?? 0;
-        const effectiveGroupGap = seriesCount > 1 ? groupGap : 0;
-
-        return lines.map((line, seriesIndex) => (
-          <TrackColumn
-            animate
-            bandPos={bandPos}
-            d={d}
-            dataKey={line.dataKey}
-            effectiveGroupGap={effectiveGroupGap}
-            effectiveOpacity={effectiveOpacity}
-            enterTransition={enterTransition}
-            fill={fill}
-            index={i}
-            key={`track-${i}-${line.dataKey}`}
-            revealEpoch={revealEpoch}
-            rx={rx}
-            seriesIndex={seriesIndex}
-            squareFit={squareFit}
-            squareGap={squareGap}
-            squareSize={squareSize}
-            staggerDelay={calculatedStaggerDelay}
-            yAxisId={line.yAxisId}
-          />
-        ));
-      })}
-    </g>
-  );
-});
 
 function TrackColumn({
   d,
@@ -548,7 +519,7 @@ function TrackColumn({
   enterTransition,
   revealEpoch,
 }: {
-  d: Record<string, unknown>;
+  d: ChartDatum;
   dataKey: string;
   yAxisId?: string | number;
   bandPos: number;
@@ -570,19 +541,21 @@ function TrackColumn({
   const valueScale = useYScale(yAxisId);
   const value = d[dataKey];
 
-  if (typeof value !== "number" || value <= 0) {
+  if (!isNumber(value) || value <= 0) {
     return null;
   }
 
   const baselineY = valueScale(0) ?? innerHeight;
   const valuePos = valueScale(value) ?? 0;
   const barLengthPx = baselineY - valuePos;
+
   const layout = computeSquareColumn({
     barLengthPx,
     fit: squareFit,
     gap: squareGap,
     squareSize,
   });
+
   const columnTop = baselineY - layout.columnHeight;
   const trackHeight = Math.max(0, columnTop);
 
@@ -591,6 +564,7 @@ function TrackColumn({
   }
 
   const x = bandPos + seriesIndex * (squareSize + effectiveGroupGap);
+
   const enterAnim = cascadeColumnTransition(
     enterTransition,
     chartAnimationDuration || 1100,
@@ -598,7 +572,8 @@ function TrackColumn({
     staggerDelay,
     layout.count
   );
-  const animatedHeight = trackHeight > 0 ? trackHeight : 0;
+
+  const animatedHeight = Math.max(trackHeight, 0);
 
   if (animate) {
     return (
@@ -636,11 +611,118 @@ function TrackColumn({
   );
 }
 
+const BarColumnTrackInner = memo(
+  ({
+    fill = chartCssVars.grid,
+    opacity = 0.3,
+    squareGap = 3,
+    squareRadius = 0.25,
+    squareFit = false,
+    groupGap = 4,
+    staggerDelay,
+    barScale,
+    bandWidth,
+    barXAccessor,
+  }: BarColumnTrackProps & {
+    barScale: ScaleBand<string>;
+    bandWidth: number;
+    barXAccessor: (d: ChartDatum) => string;
+  }) => {
+    const {
+      data,
+      lines,
+      orientation,
+      stacked,
+      hoveredBarIndex,
+      animationDuration,
+      enterTransition,
+      revealEpoch = 0,
+    } = useChart();
+
+    const uniqueId = useId();
+
+    const isHorizontal = orientation === "horizontal";
+    const isUnsupported = isHorizontal || stacked;
+    const seriesCount = lines.length;
+
+    const squareSize = useMemo(() => {
+      if (!bandWidth || seriesCount === 0) {
+        return 0;
+      }
+
+      const effectiveGroupGap = seriesCount > 1 ? groupGap : 0;
+
+      return (bandWidth - effectiveGroupGap * (seriesCount - 1)) / seriesCount;
+    }, [bandWidth, seriesCount, groupGap]);
+
+    const totalAnimDuration = animationDuration || 1100;
+    const staggerSpread = totalAnimDuration * 0.4;
+
+    const calculatedStaggerDelay =
+      staggerDelay ??
+      (data.length > 1 ? staggerSpread / 1000 / data.length : 0);
+
+    if (isUnsupported === true) {
+      return null;
+    }
+
+    const rx = squareSize * squareRadius;
+    const effectiveOpacity = hoveredBarIndex === null ? opacity : 0;
+
+    return (
+      <g
+        className={cn(
+          // oxlint-disable-next-line shadcn/no-arbitrary-values -- the CSS keyword, Tailwind's own curve is a different one
+          "transition-opacity duration-150 ease-[ease-in-out]",
+          `bar-column-track-${uniqueId}`
+        )}
+      >
+        {data.map((d, i) => {
+          const categoryValue = barXAccessor(d);
+          const bandPos = barScale(categoryValue) ?? 0;
+          const effectiveGroupGap = seriesCount > 1 ? groupGap : 0;
+
+          return lines.map((line, seriesIndex) => (
+            <TrackColumn
+              animate
+              bandPos={bandPos}
+              d={d}
+              dataKey={line.dataKey}
+              effectiveGroupGap={effectiveGroupGap}
+              effectiveOpacity={effectiveOpacity}
+              enterTransition={enterTransition}
+              fill={fill}
+              index={i}
+              key={`track-${i}-${line.dataKey}`}
+              revealEpoch={revealEpoch}
+              rx={rx}
+              seriesIndex={seriesIndex}
+              squareFit={squareFit}
+              squareGap={squareGap}
+              squareSize={squareSize}
+              staggerDelay={calculatedStaggerDelay}
+              yAxisId={line.yAxisId}
+            />
+          ));
+        })}
+      </g>
+    );
+  }
+);
+
+BarColumnTrackInner.displayName = "BarColumnTrackInner";
+
 export function BarColumnTrack(props: BarColumnTrackProps) {
   const { barScale, bandWidth, barXAccessor } = useChartStable();
 
-  if (!(barScale && bandWidth && barXAccessor)) {
+  if (!(
+    barScale &&
+    bandWidth !== undefined &&
+    bandWidth !== 0 &&
+    barXAccessor
+  )) {
     console.warn("BarColumnTrack must be used within a BarChart");
+
     return null;
   }
 
@@ -656,18 +738,6 @@ export function BarColumnTrack(props: BarColumnTrackProps) {
 
 BarColumnTrack.displayName = "BarColumnTrack";
 
-interface SquareColumnLayout {
-  /** Quantized column height in pixels */
-  columnHeight: number;
-  /** Number of squares in the column */
-  count: number;
-  /** Effective gap between squares (may differ when fit mode redistributes) */
-  gap: number;
-  /** Top-left Y of each square, bottom square first (relative to bar top at 0) */
-  positions: number[];
-  squareSize: number;
-}
-
 export interface SquareColumnInput {
   /** Raw bar length in pixels (baseline − value) */
   barLengthPx: number;
@@ -679,56 +749,6 @@ export interface SquareColumnInput {
   squareSize: number;
 }
 
-/** Quantize bar length into a stack of square cells. */
-function computeSquareColumn({
-  barLengthPx,
-  squareSize,
-  gap,
-  fit = false,
-}: SquareColumnInput): SquareColumnLayout {
-  if (barLengthPx <= 0 || squareSize <= 0) {
-    return { columnHeight: 0, count: 0, gap, positions: [], squareSize };
-  }
-
-  if (fit) {
-    const count = Math.max(
-      1,
-      Math.floor((barLengthPx + gap) / (squareSize + gap))
-    );
-    const effectiveGap =
-      count > 1
-        ? Math.max(0, (barLengthPx - count * squareSize) / (count - 1))
-        : 0;
-    const step = squareSize + effectiveGap;
-    const columnHeight = barLengthPx;
-    const positions: number[] = [];
-
-    for (let i = 0; i < count; i++) {
-      positions.push(columnHeight - squareSize - i * step);
-    }
-
-    return {
-      columnHeight,
-      count,
-      gap: effectiveGap,
-      positions,
-      squareSize,
-    };
-  }
-
-  const step = squareSize + gap;
-  const count = Math.max(1, Math.round(barLengthPx / step));
-  const columnHeight = count * squareSize + Math.max(0, count - 1) * gap;
-
-  const positions: number[] = [];
-  for (let i = 0; i < count; i++) {
-    const offsetFromBottom = i * step;
-    positions.push(columnHeight - squareSize - offsetFromBottom);
-  }
-
-  return { columnHeight, count, gap, positions, squareSize };
-}
-
 /** Y center of the topmost square in a vertical column. */
 export function topSquareCenterY({
   baselineY,
@@ -736,7 +756,7 @@ export function topSquareCenterY({
   squareSize,
   gap,
   fit = false,
-}: SquareColumnInput & { baselineY: number }): number {
+}: SquareColumnInput & { baselineY: number }) {
   const {
     count,
     squareSize: size,
@@ -753,5 +773,6 @@ export function topSquareCenterY({
   }
 
   const topY = baselineY - columnHeight;
+
   return topY + size / 2;
 }

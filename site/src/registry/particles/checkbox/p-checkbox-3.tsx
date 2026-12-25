@@ -11,7 +11,7 @@ export function Particle() {
       <Checkbox defaultChecked id={id} />
       <div className="flex flex-col gap-1">
         <Label htmlFor={id}>Accept terms and conditions</Label>
-        <p className="text-foreground-muted text-xs">
+        <p className="text-xs text-pretty text-foreground-muted">
           By clicking this checkbox, you agree to the terms and conditions.
         </p>
       </div>

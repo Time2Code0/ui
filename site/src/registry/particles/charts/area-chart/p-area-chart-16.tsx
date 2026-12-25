@@ -16,7 +16,6 @@ const areaData = [
   { date: new Date(2024, 5, 1), desktop: 214, mobile: 140 },
 ];
 
-/** Biaxial charts with labels on both sides. */
 const chartMarginBiaxialYAxis = {
   bottom: 40,
   left: 56,

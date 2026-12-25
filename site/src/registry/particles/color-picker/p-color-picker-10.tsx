@@ -20,7 +20,17 @@ const LEVELS = [
 export function Particle() {
   const [text, setText] = useState<string | null>("#1e293b");
   const [background, setBackground] = useState<string | null>("#e0f2fe");
-  const ratio = text && background ? getContrastRatio(text, background) : null;
+
+  const ratio =
+    text !== null && text !== "" && background !== null && background !== ""
+      ? getContrastRatio(text, background)
+      : null;
+
+  const previewStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--preview-background": background ?? "transparent",
+    "--preview-color": text ?? "inherit",
+  };
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-4">
@@ -45,21 +55,19 @@ export function Particle() {
         </Field>
       </div>
       <div
-        className="flex flex-col gap-1 rounded-xl border p-5"
-        style={{
-          backgroundColor: background ?? undefined,
-          color: text ?? undefined,
-        }}
+        className="flex flex-col gap-1 rounded-xl border bg-(--preview-background) p-5 text-(--preview-color)"
+        style={previewStyle}
       >
-        <p className="font-semibold text-lg">The quick brown fox</p>
+        <p className="text-lg font-semibold">The quick brown fox</p>
         <p className="text-sm">jumps over the lazy dog.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="me-auto font-medium text-sm tabular-nums">
+        <span className="me-auto text-sm font-medium tabular-nums">
           {ratio === null ? "–" : `${ratio}:1`}
         </span>
         {LEVELS.map(({ label, min }) => {
           const pass = ratio !== null && ratio >= min;
+
           return (
             <Badge key={label} variant={pass ? "success" : "error"}>
               {label} {pass ? "pass" : "fail"}

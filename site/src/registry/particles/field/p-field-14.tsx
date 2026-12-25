@@ -16,9 +16,7 @@ export function Particle() {
       name="plan"
       render={(props) => <Fieldset {...props} />}
     >
-      <FieldsetLegend className="font-medium text-sm">
-        Choose Plan
-      </FieldsetLegend>
+      <FieldsetLegend variant="label">Choose Plan</FieldsetLegend>
       <RadioGroup defaultValue="free">
         <FieldItem>
           <FieldLabel>

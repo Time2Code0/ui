@@ -1,16 +1,18 @@
 "use client";
 
+import type { CurveFactory } from "d3-shape";
+import type {
+  ProjectionCurveKind,
+  ProjectionPoint,
+} from "../time-series-chart/projection-utils";
+
 import { useCallback, useId, useMemo } from "react";
 
-import { type CurveFactory, curveLinear } from "d3-shape";
+import { curveLinear } from "d3-shape";
 
 import { useChartStable, useYScale } from "../chart-core/chart-context";
 import { linePath } from "../chart-core/line-path";
-import {
-  buildHorizontalTangentBezierPath,
-  type ProjectionCurveKind,
-  type ProjectionPoint,
-} from "../time-series-chart/projection-utils";
+import { buildHorizontalTangentBezierPath } from "../time-series-chart/projection-utils";
 
 export type ProjectionStrokeStyle = "solid" | "gradient";
 
@@ -50,8 +52,9 @@ function resolveVisibleEndX(
   innerWidth: number,
   endpointRadius: number,
   strokeWidth: number
-): number {
+) {
   const edgePadding = endpointRadius + strokeWidth * 0.5 + 1;
+
   return Math.min(endX, Math.max(0, innerWidth - edgePadding));
 }
 
@@ -81,13 +84,19 @@ function renderProjectionStroke({
   };
 }) {
   let d: string;
-  if (curveKind === "bezier" && bezierPath) {
+
+  if (curveKind === "bezier" && bezierPath !== null && bezierPath !== "") {
     d = bezierPath;
-  } else if (curveKind === "linear" && linearPath) {
+  } else if (
+    curveKind === "linear" &&
+    linearPath !== null &&
+    linearPath !== ""
+  ) {
     d = linearPath;
   } else {
     d = linePath(data, { curve: curve ?? curveLinear, x: getX, y: getY });
   }
+
   return <path d={d} fill="none" {...strokeProps} />;
 }
 
@@ -109,7 +118,7 @@ export function ProjectionLine({
 }: ProjectionLineProps) {
   const { xScale, chartPhase, innerWidth } = useChartStable();
   const yScale = useYScale(yAxisId);
-  const gradientId = useId().replace(/:/g, "");
+  const gradientId = useId().replaceAll(":", "");
   const showMarker = showEndMarker ?? true;
   const resolvedGradientStart = gradientStart ?? stroke;
 
@@ -117,28 +126,32 @@ export function ProjectionLine({
     (point: ProjectionPoint) => xScale(point.date) ?? 0,
     [xScale]
   );
+
   const getY = useCallback(
     (point: ProjectionPoint) => yScale(point.value) ?? 0,
     [yScale]
   );
 
-  const startPoint = data[0];
+  const [startPoint] = data;
   const endPoint = data.at(-1);
 
   const geometry = useMemo(() => {
     if (!(startPoint && endPoint)) {
       return null;
     }
+
     const startX = getX(startPoint);
     const startY = getY(startPoint);
     const endX = getX(endPoint);
     const endY = getY(endPoint);
+
     const visibleEndX = resolveVisibleEndX(
       endX,
       innerWidth,
       showMarker ? endpointRadius : 0,
       strokeWidth
     );
+
     return { endY, startX, startY, visibleEndX };
   }, [
     endPoint,
@@ -155,6 +168,7 @@ export function ProjectionLine({
     if (curveKind !== "bezier" || !geometry) {
       return null;
     }
+
     return buildHorizontalTangentBezierPath(
       geometry.startX,
       geometry.startY,
@@ -167,6 +181,7 @@ export function ProjectionLine({
     if (curveKind !== "linear" || !geometry) {
       return null;
     }
+
     return `M ${geometry.startX},${geometry.startY} L ${geometry.visibleEndX},${geometry.endY}`;
   }, [curveKind, geometry]);
 
@@ -180,7 +195,10 @@ export function ProjectionLine({
   }
 
   const resolvedStroke =
-    strokeStyle === "gradient" && geometry ? `url(#${gradientId})` : stroke;
+    geometry !== null && strokeStyle === "gradient"
+      ? `url(#${gradientId})`
+      : stroke;
+
   const strokeProps = {
     stroke: showStroke ? resolvedStroke : "transparent",
     strokeDasharray,
@@ -190,8 +208,8 @@ export function ProjectionLine({
   };
 
   return (
-    <g className={className ?? "chart-projection-line"}>
-      {strokeStyle === "gradient" && geometry ? (
+    <g className={className} data-slot="chart-projection-line">
+      {geometry !== null && strokeStyle === "gradient" ? (
         <defs>
           <linearGradient
             gradientUnits="userSpaceOnUse"

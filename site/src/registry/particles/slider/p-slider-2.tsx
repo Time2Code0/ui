@@ -6,7 +6,8 @@ export function Particle() {
     <Field>
       <Slider defaultValue={50}>
         <div className="mb-2 flex items-center justify-between gap-1">
-          <FieldLabel className="font-medium text-sm">Opacity</FieldLabel>
+          {/* oxlint-disable-next-line outtrue/layout-only-classname, shadcn/no-restyle -- the label lines up with the value next to it */}
+          <FieldLabel className="text-sm font-medium">Opacity</FieldLabel>
           <SliderValue />
         </div>
       </Slider>

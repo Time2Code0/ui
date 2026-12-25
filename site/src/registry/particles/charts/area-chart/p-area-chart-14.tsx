@@ -6,18 +6,16 @@ import { XAxis } from "@/registry/charts/chart-axis/x-axis";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
 
-function startOfDay(date: Date): Date {
+function startOfDay(date: Date) {
   const next = new Date(date);
   next.setHours(0, 0, 0, 0);
+
   return next;
 }
 
 const WEEKLY_VISITOR_COUNTS = [820, 940, 880, 1020, 960, 1100, 420] as const;
 
-/** Seven daily rows (Mon–today) for dashed-tail / in-progress period demos. */
-function buildWeeklyVisitorsData(
-  now: Date = new Date()
-): { date: Date; visitors: number; projected?: boolean }[] {
+function buildWeeklyVisitorsData(now: Date = new Date()) {
   const today = startOfDay(now);
 
   return WEEKLY_VISITOR_COUNTS.map((visitors, index) => {
@@ -35,18 +33,12 @@ function buildWeeklyVisitorsData(
 
 const weeklyVisitorsData = buildWeeklyVisitorsData();
 
-const weeklyVisitorsCast = weeklyVisitorsData as unknown as Record<
-  string,
-  unknown
->[];
-
-/** Index where the dashed projection begins (yesterday → today). */
 const weeklyVisitorsDashFromIndex = weeklyVisitorsData.length - 2;
 
 export function Particle() {
   return (
     <AreaChart
-      data={weeklyVisitorsCast}
+      data={weeklyVisitorsData}
       margin={{ bottom: 40, left: 8, right: 8, top: 20 }}
       xDataKey="date"
     >
