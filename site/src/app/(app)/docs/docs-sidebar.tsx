@@ -57,10 +57,11 @@ export function DocsSidebar({
   const pathname = usePathname();
 
   const path = searchPath(tree.children, pathname) ?? [];
-  const root = path.findLast(
-    (item) => item.type === "folder" && item.root
-  ) as PageTree.Folder;
-  const groups = groupsOf(root);
+  const root = path.findLast((item) => item.type === "folder" && item.root) as
+    | PageTree.Folder
+    | undefined;
+  // Unknown paths have no root: the layout still renders around the not-found page.
+  const groups = root ? groupsOf(root) : [];
 
   const indicator = useActiveIndicator(sidebarContentRef, pathname);
 
