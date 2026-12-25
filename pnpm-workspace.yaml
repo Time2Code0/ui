@@ -6,6 +6,18 @@ allowBuilds:
   '@tsparticles/engine': false
   esbuild: true
 
+# 30 days, in minutes. Next.js and React are exempt so security patches land right away.
+minimumReleaseAge: 43200
+minimumReleaseAgeExclude:
+  - next
+  - '@next/*'
+  - react
+  - react-dom
+
+# next@16.5.3 asks for sharp ^0.35.6, which is 30 days old on 2026-12-28. Remove this then.
+overrides:
+  sharp: 0.35.5
+
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
