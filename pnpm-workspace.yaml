@@ -13,6 +13,8 @@ minimumReleaseAgeExclude:
   - '@next/*'
   - react
   - react-dom
+  # Fixes a critical command injection on Windows. 30 days old on 2026-12-29, remove this then.
+  - cross-spawn@7.1.2
 
 # next@16.5.3 asks for sharp ^0.35.6, which is 30 days old on 2026-12-28. Remove this then.
 overrides:
