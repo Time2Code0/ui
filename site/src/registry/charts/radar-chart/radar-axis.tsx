@@ -20,7 +20,6 @@ export function RadarAxis({
 }: RadarAxisProps) {
   const { metrics, radius, getAngle, animate } = useRadarStable();
 
-  // Animation delay base
   const axisBaseDelay = 0;
 
   return (

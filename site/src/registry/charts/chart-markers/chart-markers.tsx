@@ -1,5 +1,7 @@
 "use client";
 
+import type { ChartMarker } from "./marker-group";
+
 import { useCallback, useMemo } from "react";
 
 import {
@@ -7,7 +9,8 @@ import {
   useChart,
   useChartHover,
 } from "../chart-core/chart-context";
-import { type ChartMarker, MarkerGroup } from "./marker-group";
+import { toDate } from "../chart-utils/chart-data";
+import { hasMarkerAction, MarkerGroup } from "./marker-group";
 
 export interface ChartMarkersProps {
   /** Whether to animate markers on entrance. @default true */
@@ -20,7 +23,6 @@ export interface ChartMarkersProps {
   size?: number;
 }
 
-// Tooltip content for markers
 export interface MarkerTooltipContentProps {
   /**
    * Markers to list — typically the result of `useActiveMarkers` (shows up to two, then "+N more")
@@ -41,41 +43,44 @@ export function MarkerTooltipContent({ markers }: MarkerTooltipContentProps) {
   return (
     <div className="mt-2 space-y-2 border-t pt-2">
       {visibleMarkers.map((marker) => {
-        const isClickable = !!(marker.onClick || marker.href);
+        const isClickable = hasMarkerAction(marker);
+
+        const markerStyle: React.CSSProperties &
+          Record<`--${string}`, string | number> = {
+          "--chart-background-color":
+            marker.color ?? chartCssVars.markerBackground,
+          "--chart-border-color": chartCssVars.markerBorder,
+          "--chart-color": chartCssVars.markerForeground,
+        };
+
         return (
           <div className="flex items-start gap-2" key={marker.title}>
             <div
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-              style={{
-                backgroundColor: marker.color || chartCssVars.markerBackground,
-                border: `1px solid ${chartCssVars.markerBorder}`,
-              }}
+              className="flex size-5 shrink-0 items-center justify-center rounded-full border border-(--chart-border-color) bg-(--chart-background-color)"
+              style={markerStyle}
             >
-              <span
-                className="text-xs"
-                style={{ color: chartCssVars.markerForeground }}
-              >
+              <span className="text-xs text-(--chart-color)">
                 {marker.icon}
               </span>
             </div>
             <div className="min-w-0 flex-1">
-              {marker.content ? (
-                marker.content
-              ) : (
+              {marker.content ?? (
                 <>
-                  <div className="flex items-center gap-1.5 truncate font-medium text-foreground text-sm">
+                  <div className="flex items-center gap-1.5 truncate text-sm font-medium text-foreground">
                     {marker.title}
                     {isClickable && (
+                      // oxlint-disable-next-line outtrue/no-raw-values, shadcn/no-arbitrary-values -- chart labels are smaller than the type scale
                       <span className="text-[10px] text-foreground-muted">
                         ↗
                       </span>
                     )}
                   </div>
-                  {marker.description && (
-                    <div className="truncate text-foreground-muted text-xs">
-                      {marker.description}
-                    </div>
-                  )}
+                  {marker.description !== undefined &&
+                    marker.description !== "" && (
+                      <div className="truncate text-xs text-foreground-muted">
+                        {marker.description}
+                      </div>
+                    )}
                 </>
               )}
             </div>
@@ -83,8 +88,8 @@ export function MarkerTooltipContent({ markers }: MarkerTooltipContentProps) {
         );
       })}
       {hiddenCount > 0 && (
-        <div className="pl-7 text-foreground-muted text-xs">
-          +{hiddenCount} more...
+        <div className="ps-7 text-xs text-foreground-muted">
+          +{hiddenCount} more…
         </div>
       )}
     </div>
@@ -113,63 +118,61 @@ export function ChartMarkers({
     animationDuration,
   } = useChart();
 
-  // Hide the crosshair when hovering markers (matching original behavior)
   const handleMarkerHover = useCallback(
     (markers: ChartMarker[] | null) => {
       if (markers) {
-        // Hide crosshair when hovering a marker
         setTooltipData(null);
       }
     },
     [setTooltipData]
   );
 
-  // Group markers by date
   const markersByDate = useMemo(() => {
     const grouped = new Map<string, ChartMarker[]>();
+
     for (const marker of items) {
       const dateKey = marker.date.toDateString();
-      const existing = grouped.get(dateKey) || [];
+      const existing = grouped.get(dateKey) ?? [];
       grouped.set(dateKey, [...existing, marker]);
     }
+
     return grouped;
   }, [items]);
 
-  // Get markers for currently hovered date
   const _activeMarkers = useMemo(() => {
     if (!tooltipData) {
       return [];
     }
-    const point = tooltipData.point;
-    const date =
-      point.date instanceof Date
-        ? point.date
-        : new Date(point.date as string | number);
+
+    const { point } = tooltipData;
+
+    const date = toDate(point.date);
+
     const dateKey = date.toDateString();
-    return markersByDate.get(dateKey) || [];
+
+    return markersByDate.get(dateKey) ?? [];
   }, [tooltipData, markersByDate]);
 
-  // Y position for markers (above chart area)
   const markerY = -8;
 
   return (
     <>
-      {/* SVG markers rendered in chart space */}
-      {Array.from(markersByDate.entries()).map(
+      {[...markersByDate.entries()].map(
         ([dateKey, dateMarkers], groupIndex) => {
           const markerDate = dateMarkers[0]?.date;
+
           if (!markerDate) {
             return null;
           }
 
           const markerX = xScale(markerDate) ?? 0;
+
           const isActive = tooltipData
             ? (() => {
-                const point = tooltipData.point;
-                const date =
-                  point.date instanceof Date
-                    ? point.date
-                    : new Date(point.date as string | number);
+                const { point } = tooltipData;
+
+                const date = toDate(point.date);
+
                 return date.toDateString() === dateKey;
               })()
             : undefined;
@@ -202,7 +205,6 @@ export function ChartMarkers({
   );
 }
 
-// Hook to get active markers for tooltip
 export function useActiveMarkers(items: ChartMarker[]) {
   const { tooltipData } = useChartHover();
 
@@ -210,17 +212,19 @@ export function useActiveMarkers(items: ChartMarker[]) {
     if (!tooltipData) {
       return [];
     }
-    const point = tooltipData.point;
-    const date =
-      point.date instanceof Date
-        ? point.date
-        : new Date(point.date as string | number);
+
+    const { point } = tooltipData;
+
+    const date = toDate(point.date);
+
     const dateKey = date.toDateString();
+
     return items.filter((m) => m.date.toDateString() === dateKey);
   }, [tooltipData, items]);
 }
 
 ChartMarkers.displayName = "ChartMarkers";
-// Marker for SVG component detection (renders after mouse overlay for interaction)
-(ChartMarkers as { __isChartMarkers?: boolean }).__isChartMarkers = true;
+
+ChartMarkers.__isChartMarkers = true;
+
 MarkerTooltipContent.displayName = "MarkerTooltipContent";

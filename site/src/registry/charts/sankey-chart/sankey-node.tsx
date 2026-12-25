@@ -1,28 +1,28 @@
 "use client";
 
 import type { SankeyNode as SankeyNodeType } from "d3-sankey";
+import type { Transition } from "motion/react";
+import type { ReactNode } from "react";
+import type { SankeyLinkDatum, SankeyNodeDatum } from "./sankey-context";
 
-import { type ReactNode, useCallback, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
-import { motion, type Transition } from "motion/react";
+import { motion } from "motion/react";
 
 import { transitionWithDelay } from "../chart-utils/animation";
 import { intFmt } from "../chart-utils/formatters";
-import {
-  type SankeyLinkDatum,
-  type SankeyNodeDatum,
-  useSankey,
-} from "./sankey-context";
+import { isNumber } from "../chart-utils/type-guards";
+import { useSankey } from "./sankey-context";
 
-// Helper to get node index from link source/target
 type NodeOrIndex = SankeyNodeType<SankeyNodeDatum, SankeyLinkDatum> | number;
 
 export type SankeyLabelOrientation = "horizontal" | "vertical";
 
-function getNodeIndex(nodeOrIndex: NodeOrIndex): number | undefined {
-  if (typeof nodeOrIndex === "number") {
+function getNodeIndex(nodeOrIndex: NodeOrIndex) {
+  if (isNumber(nodeOrIndex)) {
     return nodeOrIndex;
   }
+
   return nodeOrIndex.index;
 }
 
@@ -83,7 +83,7 @@ function getNodeLabelLayouts({
   width: number;
   height: number;
   showValueLabels: boolean;
-}): { name: NodeLabelLayout; value: NodeLabelLayout | null } {
+}) {
   const centerY = y + height / 2;
   const initialX = isLeftSide ? x + 8 : x + width - 8;
 
@@ -114,16 +114,18 @@ function getNodeLabelLayouts({
             y: centerY + VALUE_LABEL_GAP,
           }
         : null,
-    };
+    } satisfies { name: NodeLabelLayout; value: NodeLabelLayout | null };
   }
 
   const labelX = isLeftSide ? x - LABEL_OFFSET : x + width + LABEL_OFFSET;
   const rotate = isLeftSide ? -90 : 90;
   const halfGap = VALUE_LABEL_GAP / 2;
   let nameLocalX = 0;
+
   if (showValueLabels) {
     nameLocalX = isLeftSide ? halfGap : -halfGap;
   }
+
   const valueLocalX = isLeftSide ? -halfGap : halfGap;
 
   return {
@@ -149,7 +151,7 @@ function getNodeLabelLayouts({
           y: centerY,
         }
       : null,
-  };
+  } satisfies { name: NodeLabelLayout; value: NodeLabelLayout | null };
 }
 
 interface AnimatedNodeProps {
@@ -239,10 +241,13 @@ function AnimatedNode({
   const { enterTransition, revealEpoch } = useSankey();
 
   const nodeAnimDuration = animationDuration * 0.6;
+
   const staggerDelaySec =
     ((index / totalNodes) * nodeAnimDuration * 0.4) / 1000;
+
   const nameLabelDelaySec =
     staggerDelaySec + (nodeAnimDuration * 0.6 * 0.3) / 1000;
+
   const valueLabelDelaySec = nameLabelDelaySec + 0.06;
 
   const nodeEnter = transitionWithDelay(enterTransition, staggerDelaySec);
@@ -251,6 +256,7 @@ function AnimatedNode({
   const nodeOpacity = isFaded ? fadedOpacity : 1;
   const nameOpacity = isFaded ? fadedOpacity : 1;
   const valueOpacity = isFaded ? fadedOpacity * 0.8 : 0.6;
+
   const labelLayouts = getNodeLabelLayouts({
     height,
     isLeftSide,
@@ -265,7 +271,7 @@ function AnimatedNode({
     <motion.g
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      style={{ cursor: "pointer" }}
+      className="cursor-pointer"
     >
       <motion.rect
         animate={{ opacity: nodeOpacity, scaleY: 1 }}
@@ -284,7 +290,8 @@ function AnimatedNode({
       {showLabels ? (
         <>
           <NodeLabel
-            className="fill-foreground font-medium text-[13px]"
+            // oxlint-disable-next-line outtrue/no-raw-values, shadcn/no-arbitrary-values -- chart labels are smaller than the type scale
+            className="fill-foreground text-[13px] font-medium"
             key={`name-${index}-${revealEpoch}`}
             layout={labelLayouts.name}
             opacity={nameOpacity}
@@ -294,6 +301,7 @@ function AnimatedNode({
           </NodeLabel>
           {labelLayouts.value ? (
             <NodeLabel
+              // oxlint-disable-next-line outtrue/no-raw-values, shadcn/no-arbitrary-values -- chart labels are smaller than the type scale
               className="fill-foreground text-[11px]"
               key={`value-${index}-${revealEpoch}`}
               layout={labelLayouts.value}
@@ -330,7 +338,6 @@ export function SankeyNode({
     animationDuration,
   } = useSankey();
 
-  // Default colors using CSS variables
   const defaultColors = useMemo(
     () => [
       "var(--color-chart-1)",
@@ -342,15 +349,12 @@ export function SankeyNode({
     []
   );
 
-  // Get color for a node
   const getColor = useCallback(
-    (
-      node: SankeyNodeType<SankeyNodeDatum, SankeyLinkDatum>,
-      index: number
-    ): string => {
-      if (fill) {
+    (node: SankeyNodeType<SankeyNodeDatum, SankeyLinkDatum>, index: number) => {
+      if (fill !== undefined && fill !== "") {
         return fill;
       }
+
       if (getNodeColorProp) {
         return getNodeColorProp(node, index);
       }
@@ -362,31 +366,37 @@ export function SankeyNode({
     [fill, getNodeColorProp, defaultColors]
   );
 
-  // Check if a node is connected to the hovered element
   const isNodeConnected = useCallback(
     (nodeIndex: number) => {
       if (hoveredNodeIndex !== null) {
         if (hoveredNodeIndex === nodeIndex) {
           return true;
         }
+
         return links.some((link) => {
-          const sIdx = getNodeIndex(link.source as NodeOrIndex);
-          const tIdx = getNodeIndex(link.target as NodeOrIndex);
+          const sIdx = getNodeIndex(link.source);
+          const tIdx = getNodeIndex(link.target);
+
           return (
             (sIdx === hoveredNodeIndex && tIdx === nodeIndex) ||
             (tIdx === hoveredNodeIndex && sIdx === nodeIndex)
           );
         });
       }
+
       if (hoveredLinkIndex !== null) {
         const link = links[hoveredLinkIndex];
+
         if (!link) {
           return false;
         }
-        const sIdx = getNodeIndex(link.source as NodeOrIndex);
-        const tIdx = getNodeIndex(link.target as NodeOrIndex);
+
+        const sIdx = getNodeIndex(link.source);
+        const tIdx = getNodeIndex(link.target);
+
         return sIdx === nodeIndex || tIdx === nodeIndex;
       }
+
       return false;
     },
     [hoveredNodeIndex, hoveredLinkIndex, links]
@@ -395,8 +405,13 @@ export function SankeyNode({
   const isAnyHovered = hoveredNodeIndex !== null || hoveredLinkIndex !== null;
   const innerWidth = width - margin.left - margin.right;
 
+  const handleMouseLeave = () => {
+    setHoveredNodeIndex(null);
+    setTooltipData(null);
+  };
+
   return (
-    <g className="sankey-nodes">
+    <g data-slot="sankey-nodes">
       {nodes.map((node, index) => {
         const nodeX = node.x0 ?? 0;
         const nodeY = node.y0 ?? 0;
@@ -408,9 +423,11 @@ export function SankeyNode({
         const isLeftSide = nodeX < innerWidth / 2;
 
         let displayValue = 0;
+
         for (const l of links) {
-          const sIdx = getNodeIndex(l.source as NodeOrIndex);
-          const tIdx = getNodeIndex(l.target as NodeOrIndex);
+          const sIdx = getNodeIndex(l.source);
+          const tIdx = getNodeIndex(l.target);
+
           if (node.category === "source" && sIdx === index) {
             displayValue += l.value;
           } else if (node.category !== "source" && tIdx === index) {
@@ -427,11 +444,6 @@ export function SankeyNode({
             x: 0,
             y: 0,
           });
-        };
-
-        const handleMouseLeave = () => {
-          setHoveredNodeIndex(null);
-          setTooltipData(null);
         };
 
         return (

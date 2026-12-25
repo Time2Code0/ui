@@ -4,38 +4,34 @@ import type {
   SankeyLink as SankeyLinkType,
   SankeyNode as SankeyNodeType,
 } from "d3-sankey";
+import type { SankeyLinkDatum, SankeyNodeDatum } from "./sankey-context";
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { motion, useTransform } from "motion/react";
 
+import { isNumber } from "../chart-utils/type-guards";
 import { useMountProgress } from "../chart-utils/use-mount-progress";
-import {
-  type SankeyLinkDatum,
-  type SankeyNodeDatum,
-  useSankey,
-} from "./sankey-context";
+import { useSankey } from "./sankey-context";
 
-// Helper to get node index from link source/target
 type NodeOrIndex = SankeyNodeType<SankeyNodeDatum, SankeyLinkDatum> | number;
 
-function getNodeIndex(nodeOrIndex: NodeOrIndex): number | undefined {
-  if (typeof nodeOrIndex === "number") {
+function getNodeIndex(nodeOrIndex: NodeOrIndex) {
+  if (isNumber(nodeOrIndex)) {
     return nodeOrIndex;
   }
+
   return nodeOrIndex.index;
 }
 
-function getNodeObject(
-  nodeOrIndex: NodeOrIndex
-): SankeyNodeType<SankeyNodeDatum, SankeyLinkDatum> | null {
-  if (typeof nodeOrIndex === "number") {
+function getNodeObject(nodeOrIndex: NodeOrIndex) {
+  if (isNumber(nodeOrIndex)) {
     return null;
   }
+
   return nodeOrIndex;
 }
 
-// Default node color palette using CSS variables
 const defaultColors = [
   "var(--color-chart-1)",
   "var(--color-chart-2)",
@@ -46,8 +42,9 @@ const defaultColors = [
 
 function getDefaultNodeColor(
   node: SankeyNodeType<SankeyNodeDatum, SankeyLinkDatum>
-): string {
+) {
   const index = node.index ?? 0;
+
   return defaultColors[index % defaultColors.length] ?? "var(--color-chart-1)";
 }
 
@@ -112,9 +109,9 @@ function AnimatedLink({
   const pathRef = useRef<SVGPathElement>(null);
   const [pathLength, setPathLength] = useState(0);
 
-  // Links animate during the last 80% of total duration, starting at 20%
   const linkStartDelay = animationDuration * 0.2;
   const linkAnimDuration = animationDuration * 0.8;
+
   const staggerDelaySeconds =
     (linkStartDelay + (index / totalLinks) * linkAnimDuration * 0.4) / 1000;
 
@@ -123,31 +120,33 @@ function AnimatedLink({
       const length = pathRef.current.getTotalLength();
       setPathLength(length);
     }
-  });
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new `path` changes the measured length
+  }, [path]);
 
   const progress = useMountProgress(
     enterTransition,
     staggerDelaySeconds,
     `${revealEpoch}-${index}`
   );
+
   const strokeDashoffset = useTransform(progress, [0, 1], [pathLength, 0]);
 
-  // Calculate target opacity
   const getTargetOpacity = () => {
     if (isFaded) {
       return fadedOpacity;
     }
+
     if (isHighlighted) {
       return Math.min(1, strokeOpacity * 1.3);
     }
+
     return strokeOpacity;
   };
+
   const targetOpacity = getTargetOpacity();
 
-  // Dasharray for path reveal
   const dashArray = pathLength > 0 ? `${pathLength} ${pathLength}` : "none";
 
-  // Ensure opacity values are always numbers
   const initialOpacity = strokeOpacity ?? 0.5;
   const animatedOpacity = targetOpacity ?? initialOpacity;
 
@@ -163,10 +162,8 @@ function AnimatedLink({
       stroke={stroke}
       strokeDasharray={dashArray}
       strokeWidth={Math.max(1, width)}
-      style={{
-        cursor: "pointer",
-        strokeDashoffset,
-      }}
+      className="cursor-pointer"
+      style={{ strokeDashoffset }}
       transition={{ duration: 0.18, ease: "easeOut" }}
     />
   );
@@ -192,53 +189,54 @@ export function SankeyLink({
     createPath,
   } = useSankey();
 
-  // Get color for a node (for gradients)
   const getNodeColorFn = useCallback(
-    (node: SankeyNodeType<SankeyNodeDatum, SankeyLinkDatum>): string => {
+    (node: SankeyNodeType<SankeyNodeDatum, SankeyLinkDatum>) => {
       if (getNodeColor) {
         return getNodeColor(node, node.index ?? 0);
       }
+
       return getDefaultNodeColor(node);
     },
     [getNodeColor]
   );
 
-  // Get color for a link (solid color, when not using gradient)
   const getLinkColorFn = useCallback(
     (link: SankeyLinkType<SankeyNodeDatum, SankeyLinkDatum>, index: number) => {
       if (getLinkColor) {
         return getLinkColor(link, index);
       }
-      return stroke || "var(--color-chart-1)";
+
+      return stroke ?? "var(--color-chart-1)";
     },
     [getLinkColor, stroke]
   );
 
-  // Check if any element is hovered
   const isAnyHovered = hoveredNodeIndex !== null || hoveredLinkIndex !== null;
 
-  // Build gradient definitions for all links
   const gradientDefs = useMemo(() => {
-    if (!useGradient || stroke || getLinkColor) {
+    if (
+      !useGradient ||
+      (stroke !== undefined && stroke !== "") ||
+      getLinkColor
+    ) {
       return null;
     }
 
     return links.map((link, index) => {
-      const sourceNode = getNodeObject(link.source as NodeOrIndex);
-      const targetNode = getNodeObject(link.target as NodeOrIndex);
+      const sourceNode = getNodeObject(link.source);
+      const targetNode = getNodeObject(link.target);
 
-      // Always define a gradient so `url(#...)` never points to a missing id.
-      // Use fallback colors if nodes can't be resolved
       const sourceColor = sourceNode
         ? getNodeColorFn(sourceNode)
         : "var(--color-chart-1)";
+
       const targetColor = targetNode
         ? getNodeColorFn(targetNode)
         : "var(--color-chart-1)";
+
       const gradientId = `link-gradient-${index}`;
 
-      // Get absolute x positions for gradient
-      // Use userSpaceOnUse to avoid issues with horizontal links (where bounding box has zero height)
+      // WARNING: keep `userSpaceOnUse`; a horizontal link has a zero-height bounding box, which breaks relative gradients.
       const x1 = sourceNode?.x1 ?? 0;
       const x2 = targetNode?.x0 ?? 100;
 
@@ -259,37 +257,38 @@ export function SankeyLink({
     });
   }, [links, useGradient, stroke, getLinkColor, getNodeColorFn]);
 
+  const handleMouseLeave = () => {
+    setHoveredLinkIndex(null);
+    setTooltipData(null);
+  };
+
   return (
-    <g className="sankey-links">
-      {/* Pattern and gradient definitions */}
+    <g data-slot="sankey-links">
       <defs>
         {patterns}
         {gradientDefs}
       </defs>
 
-      {/* Links */}
       {links.map((link, index) => {
         const path = createPath(link);
         const linkWidth = link.width ?? 1;
 
-        // Skip if path is empty
         if (!path || path.trim() === "") {
           return null;
         }
 
-        const sIdx = getNodeIndex(link.source as NodeOrIndex);
-        const tIdx = getNodeIndex(link.target as NodeOrIndex);
+        const sIdx = getNodeIndex(link.source);
+        const tIdx = getNodeIndex(link.target);
 
-        // Use fallback indices if we can't resolve
-        const sourceIdx =
-          sIdx ?? (typeof link.source === "number" ? link.source : -1);
-        const targetIdx =
-          tIdx ?? (typeof link.target === "number" ? link.target : -1);
+        const sourceIdx = sIdx ?? (isNumber(link.source) ? link.source : -1);
+
+        const targetIdx = tIdx ?? (isNumber(link.target) ? link.target : -1);
 
         const isHighlighted =
           hoveredLinkIndex === index ||
           hoveredNodeIndex === sourceIdx ||
           hoveredNodeIndex === targetIdx;
+
         const isFaded = isAnyHovered && !isHighlighted;
 
         const handleMouseEnter = () => {
@@ -303,19 +302,16 @@ export function SankeyLink({
           });
         };
 
-        const handleMouseLeave = () => {
-          setHoveredLinkIndex(null);
-          setTooltipData(null);
-        };
-
-        // Determine stroke color (pattern URL, gradient URL, or solid color)
         let linkStroke: string;
         const patternId = getLinkPattern?.(link, index);
-        if (patternId) {
-          // Use pattern fill
+
+        if ((patternId ?? "") !== "") {
           linkStroke = `url(#${patternId})`;
-        } else if (useGradient && !stroke && !getLinkColor) {
-          // Use gradient
+        } else if (
+          useGradient &&
+          (stroke === undefined || stroke === "") &&
+          !getLinkColor
+        ) {
           linkStroke = `url(#link-gradient-${index})`;
         } else {
           linkStroke = getLinkColorFn(link, index);

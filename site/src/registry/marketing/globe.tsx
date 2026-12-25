@@ -2,7 +2,7 @@
 
 import type { COBEOptions } from "cobe";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { useSpring } from "@react-spring/web";
 import { cn } from "cn";
@@ -20,60 +20,18 @@ export const DEFAULT_COBE_OPTIONS: COBEOptions = {
   mapSamples: 20_000,
   markerColor: [251 / 255, 100 / 255, 21 / 255],
   markers: [],
-  onRender: () => null,
+  // oxlint-disable-next-line eslint/no-empty-function -- cobe requires the callback, and Globe passes its own
+  onRender: () => {},
   phi: 0,
   theta: 0.15,
   width: 800,
 };
 
-export function Globe({
-  config = DEFAULT_COBE_OPTIONS,
-  className,
-}: {
-  config?: COBEOptions;
-  className?: string;
-}) {
-  const ref = useRef(null);
-  const isInView = useInView(ref);
-
-  const [webglSupported, setWebglSupported] = useState(true);
-
-  useEffect(() => {
-    try {
-      const canvas = window.document.createElement("canvas");
-      const ctx =
-        canvas.getContext("webgl") ?? canvas.getContext("experimental-webgl");
-      if (ctx !== null) {
-        (
-          ctx as unknown as { getSupportedExtensions: () => void }
-        ).getSupportedExtensions();
-      }
-    } catch {
-      // WebGL isn't properly supported
-      setWebglSupported(false);
-      console.error("WebGL not supported, hiding globe animation...");
-    }
-  }, []);
-
-  return (
-    <div
-      className={cn(
-        webglSupported
-          ? "absolute inset-0 mx-auto aspect-square w-full max-w-[600px]"
-          : "hidden",
-        className
-      )}
-      ref={ref}
-    >
-      {webglSupported && isInView ? <GlobeAnimation config={config} /> : null}
-    </div>
-  );
-}
-
 function GlobeAnimation({ config }: { config: COBEOptions }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pointerInteracting = useRef<number | null>(null);
   const pointerInteractionMovement = useRef(0);
+
   const [{ r }, api] = useSpring(() => ({
     config: {
       friction: 40,
@@ -88,7 +46,8 @@ function GlobeAnimation({ config }: { config: COBEOptions }) {
     pointerInteracting.current = value;
 
     if (canvasRef.current !== null) {
-      canvasRef.current.style.cursor = value ? "grabbing" : "grab";
+      canvasRef.current.style.cursor =
+        value !== null && value !== 0 ? "grabbing" : "grab";
     }
   };
 
@@ -96,7 +55,7 @@ function GlobeAnimation({ config }: { config: COBEOptions }) {
     if (pointerInteracting.current !== null) {
       const delta = clientX - pointerInteracting.current;
       pointerInteractionMovement.current = delta;
-      api.start({ r: delta / 200 });
+      void Promise.all(api.start({ r: delta / 200 }));
     }
   };
 
@@ -113,34 +72,33 @@ function GlobeAnimation({ config }: { config: COBEOptions }) {
     window.addEventListener("resize", onResize);
     onResize();
 
-    if (!canvasRef.current) {
-      return;
-    }
+    const canvas = canvasRef.current;
 
-    const globe = createGlobe(canvasRef.current, {
-      ...config,
-      height: width * 2,
-      onRender: (_state) => {
-        const state = _state as { phi: number; width: number; height: number };
+    const globe = canvas
+      ? createGlobe(canvas, {
+          ...config,
+          height: width * 2,
+          onRender: (state) => {
+            phi += 0.002;
+            Object.assign(state, {
+              height: width * 2,
+              phi: phi + r.get(),
+              width: width * 2,
+            });
+          },
+          width: width * 2,
+        })
+      : null;
 
-        // Called on every animation frame.
-        // `state` will be an empty object, return updated params.
-        phi += 0.002;
-        state.phi = phi + r.get();
-        state.width = width * 2;
-        state.height = width * 2;
-      },
-      width: width * 2,
-    });
-
-    setTimeout(() => {
-      if (canvasRef.current !== null) {
-        canvasRef.current.style.opacity = "1";
+    const timer = setTimeout(() => {
+      if (canvas) {
+        canvas.style.opacity = "1";
       }
-    });
+    }, 0);
 
     return () => {
-      globe.destroy();
+      globe?.destroy();
+      clearTimeout(timer);
       window.removeEventListener("resize", onResize);
     };
   }, [config, r]);
@@ -171,5 +129,41 @@ function GlobeAnimation({ config }: { config: COBEOptions }) {
       }}
       ref={canvasRef}
     />
+  );
+}
+
+let webglSupport: boolean | undefined;
+
+function supportsWebGL() {
+  webglSupport ??=
+    document.createElement("canvas").getContext("webgl") !== null;
+
+  return webglSupport;
+}
+
+export function Globe({
+  config = DEFAULT_COBE_OPTIONS,
+  className,
+}: {
+  config?: COBEOptions;
+  className?: string;
+}) {
+  const ref = useRef(null);
+  const isInView = useInView(ref);
+
+  const isHidden = isInView && !supportsWebGL();
+
+  return (
+    <div
+      className={cn(
+        isHidden
+          ? "hidden"
+          : "absolute inset-0 mx-auto aspect-square w-full max-w-150",
+        className
+      )}
+      ref={ref}
+    >
+      {isInView && !isHidden ? <GlobeAnimation config={config} /> : null}
+    </div>
   );
 }

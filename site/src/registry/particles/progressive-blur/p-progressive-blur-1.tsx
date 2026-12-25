@@ -1,4 +1,3 @@
-/** biome-ignore-all lint/performance/noImgElement: static demo image */
 import { ProgressiveBlur } from "@/registry/marketing/progressive-blur";
 
 export function Particle() {

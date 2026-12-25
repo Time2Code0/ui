@@ -18,10 +18,10 @@ const barStackedData = [
   { desktop: 5500, mobile: 3800, month: "Jun" },
 ];
 
-const barShapeTrackPatternColor =
+const barTrackPatternColor =
   "color-mix(in oklab, var(--color-foreground) 10%, transparent)";
 
-const barShapePatternColor = "var(--color-chart-5)";
+const barPatternColor = "var(--color-chart-5)";
 
 export function Particle() {
   return (
@@ -32,7 +32,7 @@ export function Particle() {
       xDataKey="month"
     >
       {renderPatternPreset("diagonal", "bar-shape-squircle-track", {
-        color: barShapeTrackPatternColor,
+        color: barTrackPatternColor,
       })}
       <BarColumnTrack
         fill="url(#bar-shape-squircle-track)"
@@ -42,7 +42,7 @@ export function Particle() {
         squareRadius={0.5}
       />
       {renderPatternPreset("diagonal", "bar-shape-squircle-desktop", {
-        color: barShapePatternColor,
+        color: barPatternColor,
       })}
       <BarSquares
         dataKey="desktop"
@@ -50,7 +50,7 @@ export function Particle() {
         groupGap={4}
         squareGap={3}
         squareRadius={0.5}
-        stroke={barShapePatternColor}
+        stroke={barPatternColor}
       />
       <BarSquares
         dataKey="mobile"

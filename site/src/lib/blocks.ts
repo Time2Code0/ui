@@ -1,5 +1,4 @@
 import "server-only";
-
 import registry from "@/registry/blocks/registry.json";
 
 export const blockCategories = [
@@ -17,18 +16,15 @@ export function getBlocks(category: string) {
   return registry.items.filter((block) => block.categories.includes(category));
 }
 
-// Featured lives at /blocks and is always listed, the other categories only
-// show up in the navigation once the registry contains a block for them.
-export const blockNavItems = blockCategories
-  .filter(
-    (category) =>
-      category.name === "featured" || getBlocks(category.name).length > 0
-  )
-  .map((category) => ({
-    href: category.name === "featured" ? "/blocks" : `/blocks/${category.name}`,
-    label: category.label,
-    name: category.name,
-  }));
+export const blockNavItems = blockCategories.flatMap(({ label, name }) => {
+  if (name === "featured") {
+    return [{ href: "/blocks", label, name }];
+  }
+
+  return getBlocks(name).length > 0
+    ? [{ href: `/blocks/${name}`, label, name }]
+    : [];
+});
 
 export const blockNames = registry.items.map((block) => block.name);
 
@@ -36,6 +32,26 @@ export interface FileTree {
   children?: FileTree[];
   name: string;
   path?: string;
+}
+
+const targetPrefixRegex = /^(?:~\/|@)/u;
+
+export function getFileTarget(file: { path: string; target?: string }) {
+  return (file.target ?? file.path).replace(targetPrefixRegex, "");
+}
+
+function sortFileTree(nodes: FileTree[]): FileTree[] {
+  return nodes
+    .map((node) =>
+      node.children ? { ...node, children: sortFileTree(node.children) } : node
+    )
+    .toSorted((a, b) => {
+      if (Boolean(a.children) !== Boolean(b.children)) {
+        return a.children ? -1 : 1;
+      }
+
+      return a.name.localeCompare(b.name);
+    });
 }
 
 export function createFileTree(files: { path: string; target?: string }[]) {
@@ -61,27 +77,4 @@ export function createFileTree(files: { path: string; target?: string }[]) {
   }
 
   return sortFileTree(root);
-}
-
-// `~/` is the project root and `@components/` an alias target in shadcn, both
-// read better without the prefix.
-const targetPrefixRegex = /^(?:~\/|@)/;
-
-export function getFileTarget(file: { path: string; target?: string }) {
-  return (file.target || file.path).replace(targetPrefixRegex, "");
-}
-
-// Folders first, then files, both alphabetically.
-function sortFileTree(nodes: FileTree[]): FileTree[] {
-  return nodes
-    .map((node) =>
-      node.children ? { ...node, children: sortFileTree(node.children) } : node
-    )
-    .sort((a, b) => {
-      if (Boolean(a.children) !== Boolean(b.children)) {
-        return a.children ? -1 : 1;
-      }
-
-      return a.name.localeCompare(b.name);
-    });
 }

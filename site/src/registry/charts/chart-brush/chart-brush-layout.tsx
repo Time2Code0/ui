@@ -1,18 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
+import type { ChartDatum } from "../chart-utils/chart-data";
 import type { ChartBrushSelection } from "./chart-brush";
 
-import {
-  memo,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 
 import { cn } from "cn";
 
+import { toDate } from "../chart-utils/chart-data";
 import { resolveBrushTrackXExtent } from "../time-series-data/time-series-data";
 
 export interface ChartBrushLayoutState {
@@ -34,7 +30,7 @@ export interface ChartBrushLayoutProps {
   /** Wrapper class name */
   className?: string;
   /** Full dataset backing the brush strip and main chart. */
-  data: Record<string, unknown>[];
+  data: ChartDatum[];
   /** When false, children render without brush zoom state. */
   enabled: boolean;
   /** When true, the main chart area hugs content instead of growing to fill space. */
@@ -48,86 +44,98 @@ export interface ChartBrushLayoutProps {
 }
 
 function createXAccessor(xDataKey: string) {
-  return (d: Record<string, unknown>): Date => {
-    const value = d[xDataKey];
-    return value instanceof Date ? value : new Date(value as string | number);
-  };
+  return (d: ChartDatum) => toDate(d[xDataKey]);
 }
 
-export const ChartBrushLayout = memo(function ChartBrushLayout({
-  data,
-  xDataKey = "date",
-  xExtentMax,
-  enabled,
-  height,
-  fitMainContent = false,
-  className,
-  children,
-  brushStrip,
-}: ChartBrushLayoutProps) {
-  const xAccessor = useMemo(() => createXAccessor(xDataKey), [xDataKey]);
-  const fullExtent = useMemo(
-    () => resolveBrushTrackXExtent(data, xAccessor, xExtentMax),
-    [data, xAccessor, xExtentMax]
-  );
-  const [brushSelection, setBrushSelection] =
-    useState<ChartBrushSelection | null>(null);
+export const ChartBrushLayout = memo(
+  ({
+    data,
+    xDataKey = "date",
+    xExtentMax,
+    enabled,
+    height,
+    fitMainContent = false,
+    className,
+    children,
+    brushStrip,
+  }: ChartBrushLayoutProps) => {
+    const xAccessor = useMemo(() => createXAccessor(xDataKey), [xDataKey]);
 
-  useEffect(() => {
-    if (!fullExtent) {
-      setBrushSelection(null);
-      return;
-    }
-    setBrushSelection({ end: fullExtent[1], start: fullExtent[0] });
-  }, [fullExtent]);
+    const fullExtent = useMemo(
+      () => resolveBrushTrackXExtent(data, xAccessor, xExtentMax),
+      [data, xAccessor, xExtentMax]
+    );
 
-  const handleBrushSelectionChange = useCallback(
-    (selection: ChartBrushSelection | null) => {
-      if (!selection) {
-        if (fullExtent) {
-          setBrushSelection({ end: fullExtent[1], start: fullExtent[0] });
-        }
-        return;
-      }
-      setBrushSelection(selection);
-    },
-    [fullExtent]
-  );
+    const fullSelection = useMemo<ChartBrushSelection | null>(
+      () => fullExtent && { end: fullExtent[1], start: fullExtent[0] },
+      [fullExtent]
+    );
 
-  const layoutState = useMemo<ChartBrushLayoutState>(
-    () => ({
-      brushSelection,
-      onBrushSelectionChange: handleBrushSelectionChange,
-      xDomain:
-        enabled && brushSelection
-          ? ([brushSelection.start, brushSelection.end] as [Date, Date])
-          : undefined,
-      xDomainSlotCount: enabled ? data.length : undefined,
-    }),
-    [brushSelection, data.length, enabled, handleBrushSelectionChange]
-  );
+    const [userSelection, setUserSelection] = useState<{
+      base: ChartBrushSelection | null;
+      selection: ChartBrushSelection;
+    } | null>(null);
 
-  return (
-    <div
-      className={cn(
-        "flex size-full min-h-0 min-w-0 flex-col",
-        fitMainContent ? "justify-start gap-1" : "gap-3",
-        className
-      )}
-    >
+    const brushSelection =
+      userSelection?.base === fullSelection
+        ? userSelection.selection
+        : fullSelection;
+
+    const handleBrushSelectionChange = useCallback(
+      (selection: ChartBrushSelection | null) => {
+        setUserSelection(selection && { base: fullSelection, selection });
+      },
+      [fullSelection]
+    );
+
+    const layoutState = useMemo<ChartBrushLayoutState>(
+      () => ({
+        brushSelection,
+        onBrushSelectionChange: handleBrushSelectionChange,
+        xDomain:
+          enabled && brushSelection
+            ? ([brushSelection.start, brushSelection.end] satisfies [
+                Date,
+                Date,
+              ])
+            : undefined,
+        xDomainSlotCount: enabled ? data.length : undefined,
+      }),
+      [brushSelection, data.length, enabled, handleBrushSelectionChange]
+    );
+
+    const sizeStyle: React.CSSProperties &
+      Record<`--${string}`, string | number> = {
+      "--chart-height": `${height}px`,
+    };
+
+    return (
       <div
         className={cn(
-          "min-h-0 min-w-0",
-          fitMainContent ? "shrink-0" : "flex-1"
+          "flex size-full min-h-0 min-w-0 flex-col",
+          fitMainContent ? "justify-start gap-1" : "gap-3",
+          className
         )}
       >
-        {children(layoutState)}
-      </div>
-      {enabled && brushStrip ? (
-        <div className="min-h-0 shrink-0" style={{ height }}>
-          {brushStrip(layoutState)}
+        <div
+          className={cn(
+            "min-h-0 min-w-0",
+            fitMainContent ? "shrink-0" : "flex-1"
+          )}
+        >
+          {children(layoutState)}
         </div>
-      ) : null}
-    </div>
-  );
-});
+        {enabled && brushStrip ? (
+          <div
+            className="h-(--chart-height) min-h-0 shrink-0"
+            style={sizeStyle}
+          >
+            {brushStrip(layoutState)}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+);
+
+ChartBrushLayout.displayName = "ChartBrushLayout";

@@ -10,6 +10,7 @@ import {
 import { BarXAxis } from "@/registry/charts/bar-chart/bar-x-axis";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
+import { readNumber } from "@/registry/charts/chart-utils/chart-data";
 
 const barStackedData = [
   { desktop: 4000, mobile: 2400, month: "Jan" },
@@ -24,8 +25,8 @@ export function Particle() {
   return (
     <BarDepthProvider
       segmentsAccessor={(d) => [
-        { color: "var(--color-chart-1)", value: d.desktop as number },
-        { color: "var(--color-chart-3)", value: d.mobile as number },
+        { color: "var(--color-chart-1)", value: readNumber(d, "desktop") ?? 0 },
+        { color: "var(--color-chart-3)", value: readNumber(d, "mobile") ?? 0 },
       ]}
     >
       <BarChart

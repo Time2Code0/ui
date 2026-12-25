@@ -38,15 +38,17 @@ const people = {
 
 type PersonId = keyof typeof people;
 
+// oxlint-disable-next-line shadcn/no-restyle -- the tile shows this state without any interaction
 const focusRing = "ring-2 ring-foreground ring-offset-1 ring-offset-background";
 
+// oxlint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values, outtrue/no-raw-values -- the tile shows this state without any interaction
 const fieldFocus = "border-foreground ring-[3px] ring-foreground/30";
 
 function Tile({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "rounded-2xl border bg-background p-4 shadow-foreground/[0.04] shadow-sm",
+        "rounded-2xl border bg-background p-4 shadow-sm shadow-foreground/[0.04]",
         className
       )}
       {...props}
@@ -56,7 +58,6 @@ function Tile({ className, ...props }: React.ComponentProps<"div">) {
 
 function repeat(count: number, render: (index: number) => React.ReactNode) {
   return Array.from({ length: count }, (_, index) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: static repeats
     <div className="contents" key={index}>
       {render(index)}
     </div>
@@ -78,14 +79,13 @@ function ButtonStates({
   label: string;
   variant: keyof typeof hoverFill;
 }) {
-  const hover = hoverFill[variant];
-
   return (
     <>
       <Button size="lg" variant={variant}>
         {label}
       </Button>
-      <Button className={hover} size="lg" variant={variant}>
+      {/* oxlint-disable-next-line shadcn/require-static-classes -- the tile shows this state without any interaction */}
+      <Button className={hoverFill[variant]} size="lg" variant={variant}>
         {label}
       </Button>
       <Button className={focusRing} size="lg" variant={variant}>
@@ -123,7 +123,7 @@ function NotificationTile({
           <span className="font-medium">{people[person].name}</span>{" "}
           <span className="text-foreground-muted">{time}</span>
         </p>
-        <p className="text-foreground-muted text-sm">{body}</p>
+        <p className="text-sm text-foreground-muted">{body}</p>
         <div className="mt-2 flex gap-1">
           <Button size="sm" variant="ghost">
             Dismiss
@@ -140,7 +140,7 @@ function NotificationTile({
 function AssistantTile() {
   return (
     <Tile className="flex flex-col gap-4 p-5">
-      <p className="text-balance text-center font-medium text-[0.9375rem] leading-snug">
+      <p className="text-center text-md leading-snug font-medium text-balance">
         Hi Camila,
         <br />
         what are we shipping today?
@@ -158,7 +158,8 @@ function AssistantTile() {
       <div className="flex flex-col rounded-xl border bg-background-muted p-1">
         <Textarea placeholder="Ask anything…" />
         <div className="flex items-center justify-between px-1.5 pt-1.5 pb-0.5">
-          <span className="inline-flex items-center gap-1.5 text-foreground-muted text-xs">
+          <span className="inline-flex items-center gap-1.5 text-xs text-foreground-muted">
+            {/* oxlint-disable-next-line shadcn/no-restyle, shadcn/no-arbitrary-values, outtrue/layout-only-classname, outtrue/no-raw-values -- the tile shows avatars at a size no real layout uses */}
             <Avatar className="text-[0.5rem] [--avatar-size:--spacing(4)]">
               <AvatarFallback>{people.camila.initials}</AvatarFallback>
             </Avatar>
@@ -169,7 +170,7 @@ function AssistantTile() {
               <Icon icon={Attachment01Icon} />
               Attach
             </Button>
-            <Button size="icon-xs">
+            <Button aria-label="Send" size="icon-xs">
               <Icon icon={ArrowUp02Icon} />
             </Button>
           </span>
@@ -183,17 +184,17 @@ function FieldTile() {
   return (
     <Tile className="flex flex-col gap-4">
       <div className="grid gap-1.5">
-        <span className="font-medium text-sm">Workspace URL</span>
+        <span className="text-sm font-medium">Workspace URL</span>
         <Input defaultValue="time2code.dev/northwind" />
       </div>
       <div className="grid gap-1.5">
-        <span className="font-medium text-sm">Workspace URL</span>
+        <span className="text-sm font-medium">Workspace URL</span>
         <Input className={fieldFocus} defaultValue="time2code.dev/north" />
       </div>
       <div className="grid gap-1.5">
-        <span className="font-medium text-sm">Workspace URL</span>
+        <span className="text-sm font-medium">Workspace URL</span>
         <Input aria-invalid defaultValue="time2code.dev/north wind" />
-        <span className="text-destructive-foreground text-xs">
+        <span className="text-xs text-destructive-foreground">
           Use letters, numbers and dashes only.
         </span>
       </div>
@@ -210,21 +211,25 @@ const badges = [
   { label: "Archived", variant: "secondary" },
 ] as const;
 
-/** Builds a smooth line through evenly spaced values in a 120×40 box. */
 function sparkline(values: number[]) {
   const min = Math.min(...values);
   const max = Math.max(...values);
-  const points = values.map((value, index) => [
-    (index / (values.length - 1)) * 120,
-    36 - ((value - min) / (max - min || 1)) * 32,
-  ]);
 
-  let path = `M${points[0][0]},${points[0][1]}`;
-  for (let index = 1; index < points.length; index += 1) {
-    const [x0, y0] = points[index - 1];
-    const [x1, y1] = points[index];
-    const mid = (x0 + x1) / 2;
-    path += ` C${mid},${y0} ${mid},${y1} ${x1},${y1}`;
+  let path = "";
+  let previous: { x: number; y: number } | undefined;
+
+  for (const [index, value] of values.entries()) {
+    const x = (index / (values.length - 1)) * 120;
+    const y = 36 - ((value - min) / (max - min || 1)) * 32;
+
+    if (previous) {
+      const mid = (previous.x + x) / 2;
+      path += ` C${mid},${previous.y} ${mid},${y} ${x},${y}`;
+    } else {
+      path = `M${x},${y}`;
+    }
+
+    previous = { x, y };
   }
 
   return { area: `${path} L120,40 L0,40 Z`, line: path };
@@ -246,7 +251,7 @@ function StatTile({
   return (
     <Tile className="flex flex-col gap-3 p-5">
       <div className="flex items-center justify-between">
-        <span className="font-medium text-sm">{label}</span>
+        <span className="text-sm font-medium">{label}</span>
         <Icon
           className="text-foreground-muted"
           icon={MoreHorizontalIcon}
@@ -254,14 +259,14 @@ function StatTile({
         />
       </div>
       <div className="flex items-baseline gap-2">
-        <span className="font-medium text-3xl tabular-nums tracking-[-0.03em]">
+        <span className="text-3xl font-medium tracking-display tabular-nums">
           {value}
         </span>
         <span className="inline-flex items-center gap-0.5 text-sm text-success-foreground tabular-nums">
           <Icon icon={ChartUpIcon} size={14} />
           {delta}
         </span>
-        <span className="text-foreground-muted text-sm">vs last week</span>
+        <span className="text-sm text-foreground-muted">vs last week</span>
       </div>
       <svg
         aria-hidden="true"
@@ -288,13 +293,13 @@ function SelectStates() {
   return (
     <>
       <div className="grid gap-1.5">
-        <span className="font-medium text-sm">
+        <span className="text-sm font-medium">
           Assignee <span className="text-destructive-foreground">*</span>
         </span>
         <SelectButton data-placeholder="">Choose a teammate</SelectButton>
       </div>
       <div className="grid gap-1.5">
-        <span className="font-medium text-sm">
+        <span className="text-sm font-medium">
           Assignee <span className="text-destructive-foreground">*</span>
         </span>
         <SelectButton className={fieldFocus}>
@@ -305,7 +310,8 @@ function SelectStates() {
             {people.elias.name}
           </span>
         </SelectButton>
-        <div className="rounded-lg border bg-background p-1 shadow-foreground/5 shadow-lg">
+
+        <div className="rounded-lg border bg-background p-1 shadow-lg shadow-foreground/5">
           {assignees.map((id) => (
             <div
               className={cn(
@@ -372,14 +378,16 @@ function SidebarTile() {
     <Tile className="flex flex-col gap-3 p-2">
       {navigation.map((group) => (
         <div className="flex flex-col" key={group.label}>
-          <span className="px-2 pt-1 pb-1.5 font-medium text-foreground-muted text-xs">
+          <span className="px-2 pt-1 pb-1.5 text-xs font-medium text-foreground-muted">
             {group.label}
           </span>
           {group.items.map((item) => (
             <span
               className={cn(
                 "flex h-8 items-center gap-2 rounded-md px-2 text-sm",
-                "active" in item && item.active && "bg-accent font-medium"
+                "active" in item &&
+                  item.active === true &&
+                  "bg-accent font-medium"
               )}
               key={item.label}
             >
@@ -412,17 +420,19 @@ function SettingsTile() {
 
   return (
     <Tile className="flex flex-col gap-3">
-      <span className="font-medium text-sm">Notifications</span>
+      <span className="text-sm font-medium">Notifications</span>
       {rows.map((row) => (
         <span
           className="flex items-center justify-between gap-3 text-sm"
           key={row.label}
         >
-          <span className={cn(row.disabled && "text-foreground-muted")}>
+          <span
+            className={cn(row.disabled === true && "text-foreground-muted")}
+          >
             {row.label}
           </span>
           <Switch
-            className={cn(row.focus && focusRing)}
+            className={cn(row.focus === true && focusRing)}
             defaultChecked={row.checked}
             disabled={row.disabled}
           />
@@ -435,7 +445,7 @@ function SettingsTile() {
 function ChecklistTile() {
   return (
     <Tile className="flex flex-col gap-2.5">
-      <span className="flex items-center gap-2 font-medium text-sm">
+      <span className="flex items-center gap-2 text-sm font-medium">
         <Checkbox defaultChecked indeterminate />
         Launch checklist
       </span>
@@ -449,12 +459,12 @@ function ChecklistTile() {
           className={cn(
             "flex items-center gap-2 ps-6 text-sm",
             item.checked && "text-foreground-muted line-through",
-            item.disabled && "text-foreground-muted"
+            item.disabled === true && "text-foreground-muted"
           )}
           key={item.label}
         >
           <Checkbox
-            className={cn(item.focus && focusRing)}
+            className={cn(item.focus === true && focusRing)}
             defaultChecked={item.checked}
             disabled={item.disabled}
           />
@@ -468,7 +478,7 @@ function ChecklistTile() {
 function BillingTile() {
   return (
     <Tile className="flex flex-col gap-3">
-      <span className="font-medium text-sm">Billing period</span>
+      <span className="text-sm font-medium">Billing period</span>
       <RadioGroup defaultValue="yearly">
         <span className="flex items-center gap-2 text-sm">
           <Radio value="monthly" />
@@ -481,12 +491,12 @@ function BillingTile() {
             −20%
           </Badge>
         </span>
-        <span className="flex items-center gap-2 text-foreground-muted text-sm">
+        <span className="flex items-center gap-2 text-sm text-foreground-muted">
           <Radio disabled value="lifetime" />
           Lifetime
         </span>
       </RadioGroup>
-      <span className="flex items-center justify-between border-t pt-3 text-foreground-muted text-xs">
+      <span className="flex items-center justify-between border-t pt-3 text-xs text-foreground-muted">
         Search plans
         <KbdGroup>
           <Kbd>⌘</Kbd>

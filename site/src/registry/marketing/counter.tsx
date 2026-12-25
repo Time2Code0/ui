@@ -12,6 +12,7 @@ interface Props extends React.ComponentPropsWithoutRef<"span"> {
 export function Counter({ to, from = 0, ...props }: Props) {
   const ref = useRef<HTMLSpanElement>(null);
   const value = useMotionValue(from);
+
   const springValue = useSpring(value, {
     damping: 100,
     stiffness: 100,

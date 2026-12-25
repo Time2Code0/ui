@@ -1,16 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
-import {
-  cloneElement,
-  createContext,
-  isValidElement,
-  type ReactElement,
-  use,
-  useState,
-} from "react";
+import { createContext, isValidElement, use, useState } from "react";
 
+// oxlint-disable-next-line outtrue/wrapped-libraries -- the bars use the color of their series, which the Progress component does not offer
 import { Progress } from "@base-ui/react/progress";
 import { cn } from "cn";
 
@@ -35,6 +29,36 @@ export interface LegendProps {
   titleClassName?: string;
 }
 
+const LegendContext = createContext<LegendContextValue | null>(null);
+
+export function LegendProvider({
+  children,
+  value,
+}: {
+  children: React.ReactNode;
+  value: LegendContextValue;
+}) {
+  return (
+    <LegendContext.Provider value={value}>{children}</LegendContext.Provider>
+  );
+}
+
+const LegendItemContext = createContext<LegendItemContextValue | null>(null);
+
+export function LegendItemProvider({
+  children,
+  value,
+}: {
+  children: React.ReactNode;
+  value: LegendItemContextValue;
+}) {
+  return (
+    <LegendItemContext.Provider value={value}>
+      {children}
+    </LegendItemContext.Provider>
+  );
+}
+
 export function Legend({
   items,
   hoveredIndex: controlledHoveredIndex,
@@ -48,11 +72,12 @@ export function Legend({
     number | null
   >(null);
 
-  // Controlled or uncontrolled hover state
   const isControlled = controlledHoveredIndex !== undefined;
+
   const hoveredIndex = isControlled
     ? controlledHoveredIndex
     : internalHoveredIndex;
+
   const setHoveredIndex = (index: number | null) => {
     if (isControlled) {
       onHoverChange?.(index);
@@ -69,8 +94,11 @@ export function Legend({
 
   return (
     <LegendProvider value={contextValue}>
-      <div className={cn("legend-container flex flex-col gap-2", className)}>
-        {title && (
+      <div
+        className={cn("flex flex-col gap-2", className)}
+        data-slot="chart-legend"
+      >
+        {title !== undefined && title !== "" && (
           <h3 className={cn("mb-1 text-foreground", titleClassName)}>
             {title}
           </h3>
@@ -78,9 +106,11 @@ export function Legend({
         {items.map((item, index) => {
           const isHovered = hoveredIndex === index;
           const isFaded = hoveredIndex !== null && hoveredIndex !== index;
-          const percentage = item.maxValue
-            ? (item.value / item.maxValue) * 100
-            : 0;
+
+          const percentage =
+            item.maxValue !== undefined && item.maxValue !== 0
+              ? (item.value / item.maxValue) * 100
+              : 0;
 
           const itemContext = {
             index,
@@ -90,11 +120,10 @@ export function Legend({
             percentage,
           };
 
-          // Clone the child element for each item
           if (isValidElement(children)) {
             return (
               <LegendItemProvider key={item.label} value={itemContext}>
-                {cloneElement(children)}
+                {children}
               </LegendItemProvider>
             );
           }
@@ -108,7 +137,6 @@ export function Legend({
 
 Legend.displayName = "Legend";
 
-// CSS variable references for legend theming
 export const legendCssVars = {
   background: "var(--color-background)",
   foreground: "var(--color-foreground)",
@@ -150,50 +178,25 @@ export interface LegendItemContextValue {
   percentage: number;
 }
 
-const LegendContext = createContext<LegendContextValue | null>(null);
-const LegendItemContext = createContext<LegendItemContextValue | null>(null);
-
-export function LegendProvider({
-  children,
-  value,
-}: {
-  children: React.ReactNode;
-  value: LegendContextValue;
-}) {
-  return (
-    <LegendContext.Provider value={value}>{children}</LegendContext.Provider>
-  );
-}
-
-export function LegendItemProvider({
-  children,
-  value,
-}: {
-  children: React.ReactNode;
-  value: LegendItemContextValue;
-}) {
-  return (
-    <LegendItemContext.Provider value={value}>
-      {children}
-    </LegendItemContext.Provider>
-  );
-}
-
-export function useLegend(): LegendContextValue {
+export function useLegend() {
   const context = use(LegendContext);
+
   if (!context) {
     throw new Error("useLegend must be used within a <Legend> component.");
   }
+
   return context;
 }
 
-export function useLegendItem(): LegendItemContextValue {
+export function useLegendItem() {
   const context = use(LegendItemContext);
+
   if (!context) {
     throw new Error(
       "useLegendItem must be used within a <LegendItem> component."
     );
   }
+
   return context;
 }
 
@@ -211,8 +214,6 @@ export function LegendItem({ className = "", children }: LegendItemProps) {
   const { index, isHovered } = useLegendItem();
 
   return (
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: Legend item hover interaction
-    // biome-ignore lint/a11y/noStaticElementInteractions: Legend item hover interaction
     <div
       className={cn(
         "cursor-pointer rounded-lg px-2 py-1.5 transition-all duration-150 ease-out",
@@ -220,8 +221,12 @@ export function LegendItem({ className = "", children }: LegendItemProps) {
         className
       )}
       data-hovered={isHovered ? "" : undefined}
-      onMouseEnter={() => setHoveredIndex(index)}
-      onMouseLeave={() => setHoveredIndex(null)}
+      onMouseEnter={() => {
+        setHoveredIndex(index);
+      }}
+      onMouseLeave={() => {
+        setHoveredIndex(null);
+      }}
     >
       {children}
     </div>
@@ -253,11 +258,18 @@ export interface LegendMarkerProps {
 export function LegendMarker({ className = "h-2.5 w-2.5" }: LegendMarkerProps) {
   const { item } = useLegendItem();
 
-  // Note: backgroundColor must remain inline style as item.color is dynamic data
+  const colorStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-background-color": item.color,
+  };
+
   return (
     <div
-      className={cn("shrink-0 rounded-full", className)}
-      style={{ backgroundColor: item.color }}
+      className={cn(
+        "shrink-0 rounded-full bg-(--chart-background-color)",
+        className
+      )}
+      style={colorStyle}
     />
   );
 }
@@ -280,12 +292,14 @@ export interface LegendValueProps {
   showPercentage?: boolean;
 }
 
+const formatWholePercentage = (p: number) => `${p.toFixed(0)}%`;
+
 export function LegendValue({
   className = "text-sm tabular-nums",
   showPercentage = false,
   percentageClassName = "text-xs tabular-nums",
   formatValue = intFmt,
-  formatPercentage = (p) => `${p.toFixed(0)}%`,
+  formatPercentage = formatWholePercentage,
 }: LegendValueProps) {
   const { item, percentage } = useLegendItem();
 
@@ -294,7 +308,7 @@ export function LegendValue({
       className={cn("flex items-center gap-2 text-foreground-muted", className)}
     >
       <span>{formatValue(item.value)}</span>
-      {showPercentage && item.maxValue && (
+      {showPercentage && item.maxValue !== undefined && item.maxValue !== 0 && (
         <span className={percentageClassName}>
           {formatPercentage(percentage)}
         </span>
@@ -321,11 +335,15 @@ export function LegendProgress({
 }: LegendProgressProps) {
   const { item } = useLegendItem();
 
-  if (!item.maxValue) {
+  if (item.maxValue === undefined || item.maxValue === 0) {
     return null;
   }
 
-  // Note: item.color must remain inline style as it's dynamic data
+  const colorStyle2: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-background-color": item.color,
+  };
+
   return (
     <Progress.Root max={item.maxValue} value={item.value}>
       <Progress.Track
@@ -337,10 +355,10 @@ export function LegendProgress({
       >
         <Progress.Indicator
           className={cn(
-            "h-full rounded-full transition-all duration-500",
+            "h-full rounded-full bg-(--chart-background-color) transition-all duration-500",
             indicatorClassName
           )}
-          style={{ backgroundColor: item.color }}
+          style={colorStyle2}
         />
       </Progress.Track>
     </Progress.Root>

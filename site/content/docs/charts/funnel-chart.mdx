@@ -3,7 +3,10 @@ title: Funnel Chart
 description: An animated funnel chart with multi-layer halo rings, hover interactions, and staggered entrance animations
 ---
 
-<ComponentPreview name="p-funnel-chart-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-funnel-chart-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -33,16 +36,29 @@ export function SalesFunnel() {
 
 ### FunnelChart
 
-<auto-type-table cwd path="src/registry/charts/funnel-chart/funnel-chart.tsx" name="FunnelChartProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/funnel-chart/funnel-chart.tsx"
+  name="FunnelChartProps"
+/>
 
 ### FunnelStage
 
-<auto-type-table cwd path="src/registry/charts/funnel-chart/funnel-chart.tsx" name="FunnelStage" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/funnel-chart/funnel-chart.tsx"
+  name="FunnelStage"
+/>
 
 ### GridConfig
 
 When passing an object to `grid`, the following options are available:
 
-<auto-type-table cwd path="src/registry/charts/funnel-chart/funnel-chart.tsx" name="FunnelGridConfig" type="Exclude<NonNullable<FunnelChartProps['grid']>, boolean>" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/funnel-chart/funnel-chart.tsx"
+  name="FunnelGridConfig"
+  type="Exclude<NonNullable<FunnelChartProps['grid']>, boolean>"
+/>
 
 See the [charts gallery](/charts/funnel-chart) for vertical layouts, per-segment colors, patterns, and legend sync.

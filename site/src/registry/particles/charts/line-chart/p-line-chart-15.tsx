@@ -7,19 +7,19 @@ import { curveLinear } from "d3-shape";
 import { XAxis } from "@/registry/charts/chart-axis/x-axis";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
+import { readNumber } from "@/registry/charts/chart-utils/chart-data";
 import { Line } from "@/registry/charts/line-chart/line";
 import { LineChart } from "@/registry/charts/line-chart/line-chart";
 import { ProfitLossLegend } from "@/registry/charts/line-chart/profit-loss-legend";
 import {
+  profitLossColor,
   ProfitLossLegendHoverProvider,
   ProfitLossLine,
-  profitLossColor,
   resolveProfitLossTooltipLabel,
 } from "@/registry/charts/line-chart/profit-loss-line";
 
 const PROFIT_LOSS_DATA_KEY = "pnl";
 
-/** Sample profit/loss data that crosses zero several times. */
 const profitLossLineDocsData = Array.from({ length: 24 }, (_, index) => {
   const pnl = Math.round(
     Math.sin(index / 2.5) * 800 + Math.cos(index / 6) * 400 + (index - 12) * 15
@@ -64,10 +64,11 @@ function ProfitLossLineExample({
         <XAxis />
         <ChartTooltip
           indicatorColor={(point) =>
-            profitLossColor((point[PROFIT_LOSS_DATA_KEY] as number) ?? 0)
+            profitLossColor(readNumber(point, PROFIT_LOSS_DATA_KEY) ?? 0)
           }
           rows={(point) => {
-            const value = (point[PROFIT_LOSS_DATA_KEY] as number) ?? 0;
+            const value = readNumber(point, PROFIT_LOSS_DATA_KEY) ?? 0;
+
             return [
               {
                 color: profitLossColor(value),

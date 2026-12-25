@@ -24,18 +24,12 @@ function GalleryShell({
   );
 }
 
-interface SparklineGalleryPoint {
-  day: string;
-  value: number;
-}
-
-/** Deterministic wavy series so SSR and client render the same paths. */
 function sparklineGalleryData(
   seed: number,
   length = 24,
   base = 100,
   trend = 1.5
-): SparklineGalleryPoint[] {
+) {
   return Array.from({ length }, (_, i) => ({
     day: `Day ${i + 1}`,
     value: Math.round(
@@ -56,6 +50,7 @@ export function Particle() {
       {Array.from({ length: 64 }, (_, i) => {
         const data = sparklineGalleryData(i, 20, 100, (i % 7) - 3);
         const Component = gridVariants[i % 3] ?? LineSparkline;
+
         return (
           <Component
             color={`var(--color-chart-${(i % 5) + 1})`}

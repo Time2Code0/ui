@@ -3,17 +3,20 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  createFixture,
+  nextAppFiles,
+} from "../../test/helpers/project.fixture";
+import {
   createRegistryConfig,
   findTailwindCss,
   getProjectInfo,
-} from "../src/utils/project";
-import { createFixture, nextAppFiles } from "./helpers/fixtures";
+} from "./project";
 
-describe("getProjectInfo", () => {
+describe(getProjectInfo, () => {
   it("detects the alias, src directory, CSS file and RSC", async () => {
     const cwd = await createFixture(nextAppFiles());
 
-    expect(await getProjectInfo(cwd)).toEqual({
+    await expect(getProjectInfo(cwd)).resolves.toStrictEqual({
       alias: "@",
       cssFile: path.join(cwd, "src/styles/globals.css"),
       cwd,
@@ -31,7 +34,7 @@ describe("getProjectInfo", () => {
       },
     });
 
-    expect(await getProjectInfo(cwd)).toMatchObject({
+    await expect(getProjectInfo(cwd)).resolves.toMatchObject({
       alias: "~",
       cssFile: path.join(cwd, "app/globals.css"),
       rsc: false,
@@ -49,7 +52,7 @@ describe("getProjectInfo", () => {
       "tsconfig.json": { extends: "./tsconfig.base.json" },
     });
 
-    expect(await getProjectInfo(cwd)).toMatchObject({
+    await expect(getProjectInfo(cwd)).resolves.toMatchObject({
       alias: "#",
       sourceDir: path.join(cwd, "src"),
     });
@@ -57,19 +60,22 @@ describe("getProjectInfo", () => {
 
   it("explains how to fix a missing package.json, alias or CSS file", async () => {
     const empty = await createFixture({});
+
     await expect(getProjectInfo(empty)).rejects.toThrow("No package.json");
 
     const noAlias = await createFixture(nextAppFiles({ "tsconfig.json": {} }));
+
     await expect(getProjectInfo(noAlias)).rejects.toThrow("import alias");
 
     const noCss = await createFixture(
       nextAppFiles({ "src/styles/globals.css": "body {}\n" })
     );
+
     await expect(getProjectInfo(noCss)).rejects.toThrow("Tailwind CSS file");
   });
 });
 
-describe("findTailwindCss", () => {
+describe(findTailwindCss, () => {
   it("finds the entry outside the usual locations", async () => {
     const cwd = await createFixture({
       "node_modules/pkg/style.css": '@import "tailwindcss";\n',
@@ -77,18 +83,18 @@ describe("findTailwindCss", () => {
       "src/theme/main.css": '@import "tailwindcss" source(none);\n',
     });
 
-    expect(await findTailwindCss(cwd)).toBe(
+    await expect(findTailwindCss(cwd)).resolves.toBe(
       path.join(cwd, "src/theme/main.css")
     );
   });
 });
 
-describe("createRegistryConfig", () => {
+describe(createRegistryConfig, () => {
   it("installs into components/ui, components, hooks and lib", async () => {
     const cwd = await createFixture(nextAppFiles());
     const config = createRegistryConfig(await getProjectInfo(cwd));
 
-    expect(config.aliases).toEqual({
+    expect(config.aliases).toStrictEqual({
       components: "@/components",
       hooks: "@/hooks",
       lib: "@/lib",

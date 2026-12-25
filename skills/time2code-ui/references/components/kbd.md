@@ -57,6 +57,8 @@ Single key shortcut in a button:
 </Button>
 ```
 
+`size="lg"` gives a larger keycap for standalone hints.
+
 ### More examples
 
 - keyboard shortcuts display: `p-kbd-1`

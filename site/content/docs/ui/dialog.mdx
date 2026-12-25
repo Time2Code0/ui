@@ -62,12 +62,12 @@ Creates a handle for detached dialog triggers. Use it when the trigger and popup
 
 Popup container that displays the dialog content.
 
-| Prop                  | Type                        | Default | Description                                      |
-| --------------------- | --------------------------- | ------- | ------------------------------------------------ |
-| `showCloseButton`     | `boolean`                   | `true`  | When true, displays a close button in the top-right corner |
-| `bottomStickOnMobile` | `boolean`                   | `true`  | When true, sticks to the bottom of the screen on mobile devices |
-| `closeProps`          | `Dialog.Close.Props`        | -       | Props forwarded to the internal close button, useful for overriding `aria-label` |
-| `portalProps`         | `Dialog.Portal.Props`       | -       | Props forwarded to the internal portal (`keepMounted`, `container`, etc.); see Base UI Dialog portal API |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `showCloseButton` | `boolean` | `true` | When true, displays a close button in the top-right corner |
+| `bottomStickOnMobile` | `boolean` | `true` | When true, sticks to the bottom of the screen on mobile devices |
+| `closeProps` | `Dialog.Close.Props` | - | Props forwarded to the internal close button, useful for overriding `aria-label` |
+| `portalProps` | `Dialog.Portal.Props` | - | Props forwarded to the internal portal (`keepMounted`, `container`, etc.); see Base UI Dialog portal API |
 
 ### DialogHeader
 
@@ -77,9 +77,9 @@ Container for the dialog title and description. Supports the `render` prop for p
 
 Footer section for action buttons. Supports the `render` prop for polymorphic composition.
 
-| Prop        | Type                     | Default     | Description                                      |
-| ----------- | ------------------------ | ----------- | ------------------------------------------------ |
-| `variant`   | `"default" \| "bare"`    | `"default"` | Controls the footer styling. `default` includes border and background, `bare` removes them |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `variant` | `"default" \| "bare"` | `"default"` | Controls the footer styling. `default` includes border and background, `bare` removes them |
 
 **Example:**
 
@@ -109,9 +109,9 @@ Description component. Alias for `Dialog.Description` from Base UI.
 
 Scrollable content container. Automatically wraps content in a `ScrollArea` component. Supports the `render` prop for polymorphic composition.
 
-| Prop         | Type      | Default | Description                                      |
-| ------------ | --------- | ------- | ------------------------------------------------ |
-| `scrollFade` | `boolean` | `true`  | When true, shows a fade effect at scroll edges   |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `scrollFade` | `boolean` | `true` | When true, shows a fade effect at scroll edges |
 
 **Example:**
 

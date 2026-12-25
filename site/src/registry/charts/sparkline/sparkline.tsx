@@ -1,11 +1,16 @@
 "use client";
 
+import type { MotionValue } from "motion/react";
+import type { CSSProperties, PointerEvent, ReactNode, RefObject } from "react";
+import type {
+  SparklineCurve,
+  SparklineDataKey,
+  SparklineLayout,
+  SparklinePadding,
+} from "./sparkline-geometry";
+
 import {
-  type CSSProperties,
   memo,
-  type PointerEvent,
-  type ReactNode,
-  type RefObject,
   useCallback,
   useEffect,
   useId,
@@ -19,7 +24,6 @@ import { cn } from "cn";
 import {
   AnimatePresence,
   animate as animateValue,
-  type MotionValue,
   motion,
   useReducedMotion,
   useSpring,
@@ -38,22 +42,25 @@ import {
   interpolateSparklineLayout,
   resolveSparklinePadding,
   resolveSparklineValues,
-  type SparklineCurve,
-  type SparklineDataKey,
-  type SparklineLayout,
-  type SparklinePadding,
   sparklineBarWidth,
   sparklineIndexAtX,
 } from "./sparkline-geometry";
 
 export const DEFAULT_SPARKLINE_ANIMATION_DURATION_MS = 900;
+
 /** Matches the main charts' data-change tween (`DEFAULT_Y_DOMAIN_TWEEN_MS`). */
 export const DEFAULT_SPARKLINE_DATA_TRANSITION_MS = 500;
+
 const DATA_TRANSITION_EASE = [0.85, 0, 0.15, 1] as const;
-/** Same as the main charts' `SeriesHoverDim` / `HighlightSegment`. */
-const HOVER_FADE = "opacity 400ms ease-in-out";
+
+const HOVER_FADE_CLASS_NAME =
+  // oxlint-disable-next-line shadcn/no-arbitrary-values -- the CSS keyword, Tailwind's own curve is a different one
+  "transition-opacity duration-400 ease-[ease-in-out]";
+
 const HIGHLIGHT_SPRING: SparklineSpringConfig = { damping: 28, stiffness: 180 };
+
 const DEFAULT_SPARKLINE_HEIGHT = 32;
+
 const REDUCED_MOTION_FADE_MS = 200;
 
 export type SparklineCrosshair = "dashed" | "solid" | "gradient" | false;
@@ -169,16 +176,13 @@ export interface BarSparklineProps<T> extends SparklineBaseProps<T> {
   inactiveOpacity?: number;
 }
 
-// One ResizeObserver for every sparkline on the page.
 type SizeListener = (width: number) => void;
+
 let sharedObserver: ResizeObserver | null = null;
+
 const sizeListeners = new WeakMap<Element, SizeListener>();
 
 function observeWidth(element: Element, listener: SizeListener) {
-  if (typeof ResizeObserver === "undefined") {
-    listener(element.getBoundingClientRect().width);
-    return () => undefined;
-  }
   sharedObserver ??= new ResizeObserver((entries) => {
     for (const entry of entries) {
       sizeListeners.get(entry.target)?.(entry.contentRect.width);
@@ -186,6 +190,7 @@ function observeWidth(element: Element, listener: SizeListener) {
   });
   sizeListeners.set(element, listener);
   sharedObserver.observe(element);
+
   return () => {
     sizeListeners.delete(element);
     sharedObserver?.unobserve(element);
@@ -195,32 +200,28 @@ function observeWidth(element: Element, listener: SizeListener) {
 function useSparklineWidth(
   ref: RefObject<HTMLDivElement | null>,
   fixedWidth: number | undefined
-): number {
+) {
   const [measured, setMeasured] = useState(0);
   useEffect(() => {
     const element = ref.current;
-    if (fixedWidth !== undefined || !element) {
-      return;
-    }
-    return observeWidth(element, (width) =>
-      setMeasured(Math.round(width * 2) / 2)
-    );
+
+    return fixedWidth === undefined && element
+      ? observeWidth(element, (width) => {
+          setMeasured(Math.round(width * 2) / 2);
+        })
+      : undefined;
   }, [ref, fixedWidth]);
+
   return fixedWidth ?? measured;
 }
 
-function prefersReducedMotion(): boolean {
+function prefersReducedMotion() {
   return (
     typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
   );
 }
 
-/**
- * Plays the enter animation once, when the sparkline first has a size.
- * Uses WAAPI so there is no per-instance animation runtime; under reduced
- * motion the reveal becomes a short opacity fade.
- */
 function useEnterAnimation(
   ref: RefObject<SVGGElement | null>,
   ready: boolean,
@@ -235,44 +236,48 @@ function useEnterAnimation(
   const { animate, duration, easing, keyframes } = options;
   useLayoutEffect(() => {
     const element = ref.current;
+
     if (!(ready && element) || played.current) {
       return;
     }
+
     played.current = true;
-    if (!animate || duration <= 0 || typeof element.animate !== "function") {
+
+    if (!animate || duration <= 0 || !("animate" in element)) {
       return;
     }
+
     if (prefersReducedMotion()) {
       element.animate([{ opacity: 0 }, { opacity: 1 }], {
         duration: REDUCED_MOTION_FADE_MS,
         easing: "ease-out",
       });
+
       return;
     }
+
     element.animate(keyframes, { duration, easing });
   }, [ref, ready, animate, duration, easing, keyframes]);
 }
 
-/** True when two layouts draw the same shape (e.g. a re-created `data` array). */
-function sameShape(a: SparklineLayout, b: SparklineLayout): boolean {
+function hasSameLayout(a: SparklineLayout, b: SparklineLayout) {
   if (a === b) {
     return true;
   }
+
   if (a.points.length !== b.points.length || a.baselineY !== b.baselineY) {
     return false;
   }
+
   return a.points.every((point, i) => {
     const other = b.points[i];
+
     return (
       other !== undefined && Object.is(point.y, other.y) && point.x === other.x
     );
   });
 }
 
-/**
- * Morphs the path(s) when the data changes, writing `d` straight to the DOM
- * each frame so React doesn't re-render. First paint and resizes snap.
- */
 function useDataTransition(
   layout: SparklineLayout,
   width: number,
@@ -292,37 +297,47 @@ function useDataTransition(
     const resized = prevWidth.current !== width;
     prevWidth.current = width;
     displayed.current = layout;
-    if (
-      !from ||
-      sameShape(from, layout) ||
-      resized ||
-      duration <= 0 ||
-      prefersReducedMotion()
-    ) {
-      // An interrupted tween may have left the DOM mid-frame.
-      if (running.current) {
-        running.current = false;
-        drawRef.current(layout);
-      }
-      return;
-    }
-    const frame = (t: number) => {
-      displayed.current = interpolateSparklineLayout(from, layout, t);
-      drawRef.current(displayed.current);
+
+    const morph = (start: SparklineLayout) => {
+      const frame = (t: number) => {
+        displayed.current = interpolateSparklineLayout(start, layout, t);
+        drawRef.current(displayed.current);
+      };
+
+      running.current = true;
+      frame(0);
+
+      const control = animateValue(0, 1, {
+        duration: duration / 1000,
+        ease: [...DATA_TRANSITION_EASE],
+        onComplete: () => {
+          running.current = false;
+          displayed.current = layout;
+          drawRef.current(layout);
+        },
+        onUpdate: frame,
+      });
+
+      return () => {
+        control.stop();
+      };
     };
-    running.current = true;
-    frame(0);
-    const control = animateValue(0, 1, {
-      duration: duration / 1000,
-      ease: [...DATA_TRANSITION_EASE],
-      onComplete: () => {
-        running.current = false;
-        displayed.current = layout;
-        drawRef.current(layout);
-      },
-      onUpdate: frame,
-    });
-    return () => control.stop();
+
+    const start =
+      from &&
+      !hasSameLayout(from, layout) &&
+      !resized &&
+      duration > 0 &&
+      !prefersReducedMotion()
+        ? from
+        : null;
+
+    if (!start && running.current) {
+      running.current = false;
+      drawRef.current(layout);
+    }
+
+    return start ? morph(start) : undefined;
   }, [layout, width, duration]);
 }
 
@@ -345,18 +360,22 @@ function useHoverState<T>(
   const controlled = hoverIndexProp !== undefined;
   const hoverIndex = controlled ? hoverIndexProp : internal;
   const current = useRef(hoverIndex);
-  current.current = hoverIndex;
+  useLayoutEffect(() => {
+    current.current = hoverIndex;
+  }, [hoverIndex]);
 
   const setHoverIndex = useCallback(
     (index: number | null) => {
-      // Pointer moves inside one slot are free: no state, no callback.
       if (index === current.current) {
         return;
       }
+
       current.current = index;
+
       if (!controlled) {
         setInternal(index);
       }
+
       onHoverChange?.(index, index === null ? null : (data[index] ?? null));
     },
     [controlled, data, onHoverChange]
@@ -379,16 +398,12 @@ interface FrameProps<T> {
   defaultPadding: number;
   includeZero: boolean;
   kind: "point" | "band";
+  style: React.CSSProperties | undefined;
 }
 
 function SparklineFrame<T>({
-  config,
-  kind,
-  includeZero,
-  defaultPadding,
-  children,
-}: FrameProps<T>) {
-  const {
+  config: {
+    "aria-label": ariaLabel,
     data,
     dataKey,
     width: widthProp,
@@ -400,8 +415,13 @@ function SparklineFrame<T>({
     hoverIndex: hoverIndexProp,
     onHoverChange,
     className,
-    style,
-  } = config;
+  },
+  style,
+  kind,
+  includeZero,
+  defaultPadding,
+  children,
+}: FrameProps<T>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const width = useSparklineWidth(containerRef, widthProp);
   const gradientId = useId();
@@ -410,15 +430,18 @@ function SparklineFrame<T>({
     () => resolveSparklineValues(data, dataKey),
     [data, dataKey]
   );
+
   const resolvedPadding = resolveSparklinePadding(paddingProp, defaultPadding);
   const { top, right, bottom, left } = resolvedPadding;
-  // Keyed on the four numbers so inline `padding={{ … }}` literals stay cheap.
+
   const padding = useMemo(
     () => ({ bottom, left, right, top }),
     [top, right, bottom, left]
   );
+
   const yMin = yDomain?.[0];
   const yMax = yDomain?.[1];
+
   const layout = useMemo(
     () =>
       computeSparklineLayout(values, {
@@ -454,32 +477,37 @@ function SparklineFrame<T>({
     },
     [setHoverIndex, values.length, width, padding, kind]
   );
-  const handlePointerLeave = useCallback(
-    () => setHoverIndex(null),
-    [setHoverIndex]
-  );
 
-  const label = config["aria-label"] ?? describeSparkline(values);
+  const handlePointerLeave = useCallback(() => {
+    setHoverIndex(null);
+  }, [setHoverIndex]);
+
+  const label = ariaLabel ?? describeSparkline(values);
+
+  const sizeStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-height": `${height}px`,
+    "--chart-width": widthProp === undefined ? "100%" : `${widthProp}px`,
+    ...style,
+  };
 
   return (
     <div
       className={cn(
-        "relative min-w-0",
-        widthProp === undefined && "w-full",
+        "relative h-(--chart-height) w-(--chart-width) min-w-0",
         className
       )}
       ref={containerRef}
-      style={{ height, width: widthProp, ...style }}
+      style={sizeStyle}
     >
       {width > 0 ? (
         <svg
           aria-label={label}
-          className="block overflow-visible"
+          className={cn("block overflow-visible", interactive && "touch-pan-y")}
           height={height}
           onPointerLeave={interactive ? handlePointerLeave : undefined}
           onPointerMove={interactive ? handlePointerMove : undefined}
           role="img"
-          style={interactive ? { touchAction: "pan-y" } : undefined}
           width={width}
         >
           {children({
@@ -513,6 +541,7 @@ function SparklineCrosshairLine({
   gradientId: string;
 }) {
   const id = `${gradientId}-crosshair`;
+
   return (
     <motion.g aria-hidden pointerEvents="none" style={{ x }}>
       {variant === "gradient" ? (
@@ -536,7 +565,6 @@ function SparklineCrosshairLine({
               />
             </linearGradient>
           </defs>
-          {/* Gradient strokes need a non-zero bbox width, so draw a 1px rect. */}
           <rect fill={`url(#${id})`} height={height} width={1} x={-0.5} y={0} />
         </>
       ) : (
@@ -581,7 +609,6 @@ interface HoverMarksProps {
   color: string;
   crosshair: SparklineCrosshair;
   dot: boolean;
-  /** Where the dot rests when the hovered value is missing. */
   fallbackY: number;
   gradientId: string;
   height: number;
@@ -606,7 +633,7 @@ function HoverMarksView({
 }) {
   return (
     <>
-      {crosshair ? (
+      {crosshair !== undefined && crosshair !== false ? (
         <SparklineCrosshairLine
           gradientId={gradientId}
           height={height}
@@ -620,11 +647,6 @@ function HoverMarksView({
   );
 }
 
-/**
- * Crosshair + dot follow the pointer on the same spring as the main charts'
- * tooltip. Only mounted while hovering, so idle sparklines create no springs;
- * the springs start at the first hovered point rather than sliding in.
- */
 function SpringHoverMarks({
   point,
   fallbackY,
@@ -638,6 +660,7 @@ function SpringHoverMarks({
     x.set(point.x);
     y.set(targetY);
   }, [x, y, point.x, targetY]);
+
   return (
     <HoverMarksView showDot={Number.isFinite(point.y)} x={x} y={y} {...rest} />
   );
@@ -650,7 +673,8 @@ function HoverMarks({
   ...rest
 }: HoverMarksProps & { spring: SparklineSpringConfig | null }) {
   const reducedMotion = useReducedMotion();
-  if (spring && !reducedMotion) {
+
+  if (spring && reducedMotion !== true) {
     return (
       <SpringHoverMarks
         fallbackY={fallbackY}
@@ -660,6 +684,7 @@ function HoverMarks({
       />
     );
   }
+
   return (
     <HoverMarksView
       showDot={Number.isFinite(point.y)}
@@ -670,11 +695,6 @@ function HoverMarks({
   );
 }
 
-/**
- * Re-strokes the series path clipped to a band from the previous to the next
- * point; the band springs as the hovered index moves. Only mounted while
- * hovering, so idle sparklines carry no springs.
- */
 function SparklineHighlight({
   layout,
   hoverIndex,
@@ -699,11 +719,11 @@ function SparklineHighlight({
   const width = useSpring(end - start, HIGHLIGHT_SPRING);
 
   useLayoutEffect(() => {
-    // Reuse the base stroke's `d` — it may be mid data-transition.
     highlightRef.current?.setAttribute(
       "d",
       lineRef.current?.getAttribute("d") ?? ""
     );
+
     if (prefersReducedMotion()) {
       x.jump(start);
       width.jump(end - start);
@@ -717,7 +737,6 @@ function SparklineHighlight({
     <g aria-hidden pointerEvents="none">
       <defs>
         <clipPath id={clipId}>
-          {/* Bleed by strokeWidth so strokes at the min/max keep full width. */}
           <motion.rect
             height={height + strokeWidth * 2}
             width={width}
@@ -753,9 +772,11 @@ function HoverOverlay({
   spring: SparklineSpringConfig | null;
 }) {
   const point = hoverIndex === null ? undefined : layout.points[hoverIndex];
+
   if (!point) {
     return null;
   }
+
   return (
     <HoverMarks
       fallbackY={layout.baselineY}
@@ -766,82 +787,13 @@ function HoverOverlay({
   );
 }
 
-/** Resolves the hover spring: `null` means snap. */
 function resolveHoverSpring(
   hoverTransition: boolean,
   springConfig: Partial<SparklineSpringConfig> | undefined
-): SparklineSpringConfig | null {
+) {
   return hoverTransition
     ? { ...DEFAULT_SPARKLINE_HOVER_SPRING, ...springConfig }
     : null;
-}
-
-function LineOrArea<T>({
-  config,
-  variant,
-}: {
-  config: AreaSparklineProps<T>;
-  variant: "line" | "area";
-}) {
-  const {
-    curve = "monotone",
-    strokeWidth = 1.5,
-    endDot = false,
-    fill = "gradient",
-    fillOpacity = variant === "area" ? 0.3 : 0,
-    animate = true,
-    animationDuration = DEFAULT_SPARKLINE_ANIMATION_DURATION_MS,
-    animationEasing = DEFAULT_ANIMATION_EASING,
-    dataTransitionDuration = DEFAULT_SPARKLINE_DATA_TRANSITION_MS,
-    crosshair = "dashed",
-    dot = true,
-    hoverTransition = true,
-    springConfig,
-    showHighlight = true,
-    inactiveOpacity = 0.5,
-  } = config;
-  const spring = resolveHoverSpring(hoverTransition, springConfig);
-  const padding = resolveSparklinePadding(config.padding, 4);
-  const groupRef = useRef<SVGGElement>(null);
-  const lineRef = useRef<SVGPathElement>(null);
-
-  return (
-    <SparklineFrame
-      config={config}
-      defaultPadding={4}
-      includeZero={false}
-      kind="point"
-    >
-      {({ width, height, layout, hoverIndex, color, gradientId }) => (
-        <LineOrAreaPaths
-          animate={animate}
-          animationDuration={animationDuration}
-          animationEasing={animationEasing}
-          color={color}
-          crosshair={crosshair}
-          curve={curve}
-          dataTransitionDuration={animate ? dataTransitionDuration : 0}
-          dot={dot}
-          endDot={endDot}
-          fill={fill}
-          fillOpacity={fillOpacity}
-          gradientId={gradientId}
-          groupRef={groupRef}
-          height={height}
-          hoverIndex={hoverIndex}
-          inactiveOpacity={showHighlight ? inactiveOpacity : 1}
-          layout={layout}
-          lineRef={lineRef}
-          padding={padding}
-          showHighlight={showHighlight}
-          spring={spring}
-          strokeWidth={strokeWidth}
-          variant={variant}
-          width={width}
-        />
-      )}
-    </SparklineFrame>
-  );
 }
 
 function LineOrAreaPaths({
@@ -899,6 +851,7 @@ function LineOrAreaPaths({
     () => buildSparklineLinePath(layout.points, curve),
     [layout, curve]
   );
+
   const areaPath = useMemo(
     () =>
       variant === "area"
@@ -919,7 +872,6 @@ function LineOrAreaPaths({
     );
   });
 
-  // Line draws in along its stroke; area wipes in left → right.
   useEnterAnimation(variant === "line" ? lineRef : groupRef, width > 0, {
     animate,
     duration: animationDuration,
@@ -929,8 +881,10 @@ function LineOrAreaPaths({
 
   const fillId = `${gradientId}-fill`;
   let last: SparklineLayout["points"][number] | undefined;
-  for (let i = layout.points.length - 1; i >= 0 && !last; i--) {
+
+  for (let i = layout.points.length - 1; i >= 0 && !last; i -= 1) {
     const point = layout.points[i];
+
     if (point && Number.isFinite(point.y)) {
       last = point;
     }
@@ -941,10 +895,8 @@ function LineOrAreaPaths({
       <g
         aria-hidden
         ref={groupRef}
-        style={{
-          opacity: hoverIndex === null ? 1 : inactiveOpacity,
-          transition: HOVER_FADE,
-        }}
+        opacity={hoverIndex === null ? 1 : inactiveOpacity}
+        className={HOVER_FADE_CLASS_NAME}
       >
         {variant === "area" ? (
           <>
@@ -1008,19 +960,20 @@ function LineOrAreaPaths({
   );
 }
 
-function LineSparklineImpl<T>(props: LineSparklineProps<T>) {
-  return <LineOrArea config={props} variant="line" />;
-}
-
-function AreaSparklineImpl<T>(props: AreaSparklineProps<T>) {
-  return <LineOrArea config={props} variant="area" />;
-}
-
-function BarSparklineImpl<T>(props: BarSparklineProps<T>) {
+function LineOrArea<T>({
+  config,
+  style,
+  variant,
+}: {
+  config: AreaSparklineProps<T>;
+  style: React.CSSProperties | undefined;
+  variant: "line" | "area";
+}) {
   const {
-    barGap = 2,
-    barRadius = 1,
-    inactiveOpacity = 0.4,
+    curve = "monotone",
+    strokeWidth = 1.5,
+    endDot = false,
+    fill = "gradient",
     animate = true,
     animationDuration = DEFAULT_SPARKLINE_ANIMATION_DURATION_MS,
     animationEasing = DEFAULT_ANIMATION_EASING,
@@ -1029,37 +982,62 @@ function BarSparklineImpl<T>(props: BarSparklineProps<T>) {
     dot = true,
     hoverTransition = true,
     springConfig,
-  } = props;
+    showHighlight = true,
+    inactiveOpacity = 0.5,
+  } = config;
+
+  const fillOpacity = config.fillOpacity ?? (variant === "area" ? 0.3 : 0);
   const spring = resolveHoverSpring(hoverTransition, springConfig);
-  const padding = resolveSparklinePadding(props.padding, 2);
+  const padding = resolveSparklinePadding(config.padding, 4);
   const groupRef = useRef<SVGGElement>(null);
+  const lineRef = useRef<SVGPathElement>(null);
 
   return (
-    <SparklineFrame config={props} defaultPadding={2} includeZero kind="band">
+    <SparklineFrame
+      config={config}
+      defaultPadding={4}
+      includeZero={false}
+      kind="point"
+      style={style}
+    >
       {({ width, height, layout, hoverIndex, color, gradientId }) => (
-        <BarPaths
+        <LineOrAreaPaths
           animate={animate}
           animationDuration={animationDuration}
           animationEasing={animationEasing}
-          barGap={barGap}
-          barRadius={barRadius}
           color={color}
           crosshair={crosshair}
+          curve={curve}
           dataTransitionDuration={animate ? dataTransitionDuration : 0}
           dot={dot}
+          endDot={endDot}
+          fill={fill}
+          fillOpacity={fillOpacity}
           gradientId={gradientId}
           groupRef={groupRef}
           height={height}
           hoverIndex={hoverIndex}
-          inactiveOpacity={inactiveOpacity}
+          inactiveOpacity={showHighlight ? inactiveOpacity : 1}
           layout={layout}
+          lineRef={lineRef}
           padding={padding}
+          showHighlight={showHighlight}
           spring={spring}
+          strokeWidth={strokeWidth}
+          variant={variant}
           width={width}
         />
       )}
     </SparklineFrame>
   );
+}
+
+function LineSparklineImpl<T>({ style, ...config }: LineSparklineProps<T>) {
+  return <LineOrArea config={config} style={style} variant="line" />;
+}
+
+function AreaSparklineImpl<T>({ style, ...config }: AreaSparklineProps<T>) {
+  return <LineOrArea config={config} style={style} variant="area" />;
 }
 
 function BarPaths({
@@ -1108,12 +1086,12 @@ function BarPaths({
       buildSparklineBarsPath(frame, { gap: barGap, radius: barRadius })
     );
   });
+
   const barsPath = useMemo(
     () => buildSparklineBarsPath(layout, { gap: barGap, radius: barRadius }),
     [layout, barGap, barRadius]
   );
 
-  // Bars grow from the baseline while a left → right wipe staggers them.
   const keyframes = useMemo<Keyframe[]>(
     () => [
       {
@@ -1129,6 +1107,7 @@ function BarPaths({
     ],
     [layout.baselineY]
   );
+
   useEnterAnimation(groupRef, width > 0, {
     animate,
     duration: animationDuration,
@@ -1145,13 +1124,9 @@ function BarPaths({
           d={barsPath}
           fill={color}
           ref={barsRef}
-          style={{
-            opacity: hovered ? inactiveOpacity : 1,
-            transition: HOVER_FADE,
-          }}
+          opacity={hovered ? inactiveOpacity : 1}
+          className={HOVER_FADE_CLASS_NAME}
         />
-        {/* The focused bar sits on top at full strength; moving between bars
-            cross-fades it, and the rest fade with the base path above. */}
         <AnimatePresence>
           {hovered && hoverIndex !== null && Number.isFinite(hovered.y) ? (
             <motion.path
@@ -1187,16 +1162,77 @@ function BarPaths({
   );
 }
 
+function BarSparklineImpl<T>({ style, ...config }: BarSparklineProps<T>) {
+  const {
+    barGap = 2,
+    barRadius = 1,
+    inactiveOpacity = 0.4,
+    animate = true,
+    animationDuration = DEFAULT_SPARKLINE_ANIMATION_DURATION_MS,
+    animationEasing = DEFAULT_ANIMATION_EASING,
+    dataTransitionDuration = DEFAULT_SPARKLINE_DATA_TRANSITION_MS,
+    crosshair = "dashed",
+    dot = true,
+    hoverTransition = true,
+    springConfig,
+  } = config;
+
+  const spring = resolveHoverSpring(hoverTransition, springConfig);
+  const padding = resolveSparklinePadding(config.padding, 2);
+  const groupRef = useRef<SVGGElement>(null);
+
+  return (
+    <SparklineFrame
+      config={config}
+      defaultPadding={2}
+      includeZero
+      kind="band"
+      style={style}
+    >
+      {({ width, height, layout, hoverIndex, color, gradientId }) => (
+        <BarPaths
+          animate={animate}
+          animationDuration={animationDuration}
+          animationEasing={animationEasing}
+          barGap={barGap}
+          barRadius={barRadius}
+          color={color}
+          crosshair={crosshair}
+          dataTransitionDuration={animate ? dataTransitionDuration : 0}
+          dot={dot}
+          gradientId={gradientId}
+          groupRef={groupRef}
+          height={height}
+          hoverIndex={hoverIndex}
+          inactiveOpacity={inactiveOpacity}
+          layout={layout}
+          padding={padding}
+          spring={spring}
+          width={width}
+        />
+      )}
+    </SparklineFrame>
+  );
+}
+
+function memoSparkline<Sparkline extends (props: never) => React.ReactNode>(
+  sparkline: Sparkline
+) {
+  const component: unknown = memo(sparkline);
+
+  // SAFETY: `memo` returns a component with the props of `sparkline`.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types of `memo` drop the row type parameter
+  return component as Sparkline;
+}
+
 /** Tiny line chart — one path, no axes, minimal hover crosshair + dot. */
-export const LineSparkline = memo(
-  LineSparklineImpl
-) as typeof LineSparklineImpl;
+export const LineSparkline = memoSparkline(LineSparklineImpl);
+
 /** Tiny area chart — line over a gradient or solid fill. */
-export const AreaSparkline = memo(
-  AreaSparklineImpl
-) as typeof AreaSparklineImpl;
+export const AreaSparkline = memoSparkline(AreaSparklineImpl);
+
 /** Tiny bar chart — all bars drawn as a single path. */
-export const BarSparkline = memo(BarSparklineImpl) as typeof BarSparklineImpl;
+export const BarSparkline = memoSparkline(BarSparklineImpl);
 
 /**
  * Lift a sparkline's hover state so you can display the hovered value.
@@ -1213,14 +1249,16 @@ export function useSparklineHover<T>() {
   const [state, setState] = useState<{ index: number | null; datum: T | null }>(
     { datum: null, index: null }
   );
-  const onHoverChange = useCallback(
-    (index: number | null, datum: T | null) => setState({ datum, index }),
-    []
-  );
+
+  const onHoverChange = useCallback((index: number | null, datum: T | null) => {
+    setState({ datum, index });
+  }, []);
+
   const sparklineProps = useMemo(
     () => ({ hoverIndex: state.index, onHoverChange }),
     [state.index, onHoverChange]
   );
+
   return {
     datum: state.datum,
     index: state.index,

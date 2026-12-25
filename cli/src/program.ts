@@ -23,12 +23,14 @@ export async function run(argv: string[]) {
   } catch (error) {
     if (error instanceof CliError) {
       cancel(error.message);
-      if (error.hint) {
+
+      if (error.hint !== undefined && error.hint !== "") {
         log.message(pc.dim(error.hint));
       }
     } else {
       cancel(error instanceof Error ? error.message : String(error));
     }
+
     process.exitCode = 1;
   }
 }

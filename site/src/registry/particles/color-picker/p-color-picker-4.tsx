@@ -9,19 +9,24 @@ import { Field, FieldDescription, FieldLabel } from "@/registry/ui/field";
 export function Particle() {
   const [overlay, setOverlay] = useState<string | null>("rgb(15 23 42 / 0.55)");
 
+  const overlayStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--overlay": overlay ?? "transparent",
+  };
+
   return (
     <Card className="w-full max-w-sm overflow-hidden">
       <div className="relative flex h-40 items-end bg-[linear-gradient(135deg,#f97316,#ec4899_45%,#6366f1)] p-5">
         <div
           aria-hidden="true"
-          className="absolute inset-0"
-          style={{ background: overlay ?? "transparent" }}
+          className="absolute inset-0 bg-(--overlay)"
+          style={overlayStyle}
         />
         <div className="relative">
-          <p className="font-medium text-white/80 text-xs uppercase tracking-wide">
+          <p className="text-xs font-medium tracking-wide text-white/80 uppercase">
             New season
           </p>
-          <p className="font-semibold text-lg text-white">Spring collection</p>
+          <p className="text-lg font-semibold text-white">Spring collection</p>
         </div>
       </div>
       <CardPanel>
@@ -29,8 +34,6 @@ export function Particle() {
           <FieldLabel htmlFor="banner-overlay" id="banner-overlay-label">
             Banner overlay
           </FieldLabel>
-          {/* `alpha` adds the opacity slider and field; `format="rgb"` writes
-              the value as rgb(15 23 42 / 0.55), ready for a style prop. */}
           <ColorPicker
             alpha
             aria-describedby="banner-overlay-description"

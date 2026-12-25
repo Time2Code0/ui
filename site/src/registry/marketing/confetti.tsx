@@ -1,5 +1,11 @@
 "use client";
 
+import type {
+  CreateTypes as ConfettiInstance,
+  Options as ConfettiOptions,
+  GlobalOptions as GlobalConfettiOptions,
+} from "canvas-confetti";
+
 import {
   createContext,
   use,
@@ -10,11 +16,7 @@ import {
   useRef,
 } from "react";
 
-import confetti, {
-  type CreateTypes as ConfettiInstance,
-  type Options as ConfettiOptions,
-  type GlobalOptions as GlobalConfettiOptions,
-} from "canvas-confetti";
+import confetti, { create as createConfetti } from "canvas-confetti";
 
 interface ConfettiApi {
   fire: (options?: ConfettiOptions) => void;
@@ -37,41 +39,27 @@ function Confetti({
   options?: ConfettiOptions;
   globalOptions?: GlobalConfettiOptions;
 }) {
-  const instanceRef = useRef<ConfettiInstance | null>(null); // confetti instance
+  const instanceRef = useRef<ConfettiInstance | null>(null);
 
   const canvasRef = useCallback(
     (node: HTMLCanvasElement | null) => {
       if (node === null) {
-        // <canvas> is unmounted => reset and destroy instanceRef
         instanceRef.current?.reset();
         instanceRef.current = null;
       } else {
-        // <canvas> is mounted => create the confetti instance (if not already created)
         if (instanceRef.current) {
           return;
         }
 
-        instanceRef.current = confetti.create(node, globalOptions);
+        instanceRef.current = createConfetti(node, globalOptions);
       }
     },
     [globalOptions]
   );
 
-  // `fire` is a function that call the instance() with `opts` merged with `options`
   const fire = useCallback(
-    (opts = {}) => {
-      const instance = instanceRef.current;
-
-      if (!instance) {
-        return;
-      }
-
-      instance({
-        ...options,
-        ...opts,
-      })?.catch((err: unknown) => {
-        console.error(err);
-      });
+    (opts: ConfettiOptions = {}) => {
+      void instanceRef.current?.({ ...options, ...opts });
     },
     [options]
   );
@@ -83,10 +71,8 @@ function Confetti({
     [fire]
   );
 
-  // attach `api` object to the forwarded ref
   useImperativeHandle(ref, () => api, [api]);
 
-  // autofire unless manualStart is set to true
   useEffect(() => {
     if (!manualStart) {
       fire();
@@ -122,4 +108,5 @@ const shapeFromPath = (options: { path: string; matrix?: DOMMatrix }) =>
   confetti.shapeFromPath({ ...options });
 
 export type { ConfettiApi };
+
 export { Confetti, shapeFromPath, shapeFromText, useConfetti };

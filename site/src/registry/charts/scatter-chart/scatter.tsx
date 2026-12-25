@@ -1,5 +1,7 @@
 "use client";
 
+import type { SeriesMarkersProps } from "../chart-series-markers/series-markers";
+
 import { useCallback, useId } from "react";
 
 import { useChartStable } from "../chart-core/chart-context";
@@ -7,10 +9,7 @@ import {
   scatterJitterOffset,
   useScatterJitter,
 } from "../chart-core/scatter-jitter";
-import {
-  SeriesMarkers,
-  type SeriesMarkersProps,
-} from "../chart-series-markers/series-markers";
+import { SeriesMarkers } from "../chart-series-markers/series-markers";
 
 /**
  * How non-active points are de-emphasised while hovering.
@@ -19,8 +18,10 @@ import {
  */
 export type ScatterInactiveMode = "opacity" | "blur";
 
-export interface ScatterProps
-  extends Omit<SeriesMarkersProps, "animate" | "getPointOffset"> {
+export interface ScatterProps extends Omit<
+  SeriesMarkersProps,
+  "animate" | "getPointOffset"
+> {
   /** Whether to animate points with clip reveal. @default true */
   animate?: boolean;
   /** Blur in px for non-active points when `inactiveMode="blur"`. @default 2 */
@@ -67,6 +68,7 @@ export function Scatter({
 }: ScatterProps) {
   const { innerHeight } = useChartStable();
   const jitter = useScatterJitter();
+
   const getPointOffset = useCallback(
     (index: number, seriesIndex: number) =>
       jitter ? scatterJitterOffset(jitter, index, seriesIndex) : { x: 0, y: 0 },
@@ -74,23 +76,30 @@ export function Scatter({
   );
 
   const yGradientConfig = (() => {
-    if (!yGradient) {
+    if (yGradient === undefined || yGradient === false) {
       return null;
     }
+
     if (yGradient === true) {
       return { from: DEFAULT_Y_GRADIENT_FROM, to: DEFAULT_Y_GRADIENT_TO };
     }
+
     return {
       from: yGradient.from ?? DEFAULT_Y_GRADIENT_FROM,
       to: yGradient.to ?? DEFAULT_Y_GRADIENT_TO,
     };
   })();
 
-  const yGradientId = `scatter-y-gradient-${useId().replace(/:/g, "")}`;
+  const yGradientId = `scatter-y-gradient-${useId().replaceAll(":", "")}`;
   const gradientFill = yGradientConfig ? `url(#${yGradientId})` : undefined;
 
   const resolvedFill = gradientFill ?? fill;
-  const resolvedStroke = stroke ?? (gradientFill ? gradientFill : undefined);
+
+  const resolvedStroke =
+    stroke ??
+    (gradientFill !== undefined && gradientFill !== ""
+      ? gradientFill
+      : undefined);
 
   return (
     <>

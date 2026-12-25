@@ -24,11 +24,7 @@ export function Particle() {
           <Menu>
             <MenuTrigger
               render={
-                <Button
-                  className="-m-1.5 text-foreground-muted"
-                  size="icon-sm"
-                  variant="ghost"
-                >
+                <Button className="-m-1.5" size="icon-sm" variant="ghost">
                   <BreadcrumbEllipsis />
                 </Button>
               }

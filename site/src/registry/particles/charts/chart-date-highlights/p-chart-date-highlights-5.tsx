@@ -1,5 +1,7 @@
 "use client";
 
+import type { ChartBrushLayoutState } from "@/registry/charts/chart-brush/chart-brush-layout";
+
 import { XAxis } from "@/registry/charts/chart-axis/x-axis";
 import { ChartBrush } from "@/registry/charts/chart-brush/chart-brush";
 import { ChartBrushLayout } from "@/registry/charts/chart-brush/chart-brush-layout";
@@ -19,45 +21,50 @@ const brushStripMargin = { bottom: 4, left: 40, right: 40, top: 4 };
 
 const LONG_RANGE_DUE_DATE = new Date(2026, 9, 1);
 
+function renderBrushStrip({
+  brushSelection,
+  onBrushSelectionChange,
+}: ChartBrushLayoutState) {
+  return (
+    <LineChart
+      animationDuration={0}
+      className="aspect-auto size-full h-full"
+      data={longRangeData}
+      margin={brushStripMargin}
+      status="ready"
+    >
+      <Deadline date={LONG_RANGE_DUE_DATE} />
+      <Line
+        animate={false}
+        dataKey="value"
+        showHighlight={false}
+        stroke="var(--color-chart-1)"
+        strokeWidth={2}
+      />
+      <ChartBrush
+        initialSelection={brushSelection ?? undefined}
+        onSelectionChange={onBrushSelectionChange}
+      />
+    </LineChart>
+  );
+}
+
 export function Particle() {
   return (
-    <div className="w-full" style={{ height: 360 }}>
+    <div className="h-90 w-full">
       <ChartBrushLayout
-        brushStrip={(brushLayout) => (
-          <LineChart
-            animationDuration={0}
-            className="size-full"
-            data={longRangeData}
-            margin={brushStripMargin}
-            status="ready"
-            style={{ aspectRatio: "unset", height: "100%" }}
-          >
-            <Deadline date={LONG_RANGE_DUE_DATE} />
-            <Line
-              animate={false}
-              dataKey="value"
-              showHighlight={false}
-              stroke="var(--color-chart-1)"
-              strokeWidth={2}
-            />
-            <ChartBrush
-              initialSelection={brushLayout.brushSelection ?? undefined}
-              onSelectionChange={brushLayout.onBrushSelectionChange}
-            />
-          </LineChart>
-        )}
+        brushStrip={renderBrushStrip}
         data={longRangeData}
         enabled
         height={72}
       >
-        {(brushLayout) => (
+        {({ xDomain, xDomainSlotCount }) => (
           <LineChart
-            className="size-full"
+            className="aspect-auto size-full h-full"
             data={longRangeData}
-            style={{ aspectRatio: "unset", height: "100%" }}
             tweenYDomainOnXDomainChange
-            xDomain={brushLayout.xDomain}
-            xDomainSlotCount={brushLayout.xDomainSlotCount}
+            xDomain={xDomain}
+            xDomainSlotCount={xDomainSlotCount}
             yDomainTween
           >
             <Grid horizontal />

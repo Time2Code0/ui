@@ -54,8 +54,9 @@ Progress with label and value display:
 
 When supplying children (including only a label or value), include `ProgressTrack` and `ProgressIndicator` to retain the bar. The root renders its default track and indicator only when no children are supplied.
 
-Determinate progress: bind a numeric `value` (0-100) for known completion states.
-Indeterminate loading: omit `value` or pass `null` when progress cannot be measured.
+Determinate progress: bind a numeric `value` (0-100) for known completion states. Indeterminate loading: omit `value` or pass `null` when progress cannot be measured.
+
+Status colors: set `variant="success" | "warning" | "destructive"` on `ProgressIndicator`.
 
 ### More examples
 

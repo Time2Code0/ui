@@ -1,4 +1,5 @@
 "use client";
+
 import type { DropdownProps } from "@daypicker/react";
 
 import * as React from "react";
@@ -16,10 +17,13 @@ function CalendarDropdown(props: DropdownProps) {
   const { options, value, onChange, "aria-label": ariaLabel } = props;
 
   const handleValueChange = (newValue: string | null) => {
-    if (onChange && newValue) {
+    if (onChange && newValue !== null && newValue !== "") {
+      // SAFETY: DayPicker only reads `event.target.value`.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the select above it isn't a native one, so there is no change event to pass on
       const syntheticEvent = {
         target: { value: newValue },
       } as React.ChangeEvent<HTMLSelectElement>;
+
       onChange(syntheticEvent);
     }
   };
@@ -38,7 +42,7 @@ function CalendarDropdown(props: DropdownProps) {
       onValueChange={handleValueChange}
       value={value?.toString()}
     >
-      <SelectTrigger className="min-w-none">
+      <SelectTrigger className="min-w-auto">
         <SelectValue />
       </SelectTrigger>
       <SelectPopup>
@@ -57,7 +61,8 @@ function CalendarDropdown(props: DropdownProps) {
 }
 
 export function Particle() {
-  const [date, setDate] = React.useState<Date | undefined>(new Date());
+  const [date, setDate] = React.useState<Date | undefined>(() => new Date());
+
   return (
     <Calendar
       captionLayout="dropdown"

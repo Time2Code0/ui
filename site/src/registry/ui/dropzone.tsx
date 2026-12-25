@@ -2,7 +2,7 @@
 
 import type { DropEvent, DropzoneOptions, FileRejection } from "react-dropzone";
 
-import { createContext, use } from "react";
+import { createContext, use, useMemo } from "react";
 
 import { Upload01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "cn";
@@ -80,6 +80,7 @@ function Dropzone({
       if (fileRejections.length > 0) {
         const message = fileRejections.at(0)?.errors.at(0)?.message;
         onError?.(new Error(message));
+
         return;
       }
 
@@ -89,15 +90,17 @@ function Dropzone({
     ...props,
   });
 
+  const context = useMemo(
+    () => ({ accept, isDragActive, maxFiles, maxSize, minSize, src }),
+    [accept, isDragActive, maxFiles, maxSize, minSize, src]
+  );
+
   return (
-    <DropzoneContext.Provider
-      key={JSON.stringify(src)}
-      value={{ accept, isDragActive, maxFiles, maxSize, minSize, src }}
-    >
+    <DropzoneContext.Provider key={JSON.stringify(src)} value={context}>
       <button
         className={cn(
           "group relative h-auto w-full overflow-hidden rounded-lg border border-dashed p-8 transition-colors hover:bg-background-muted",
-          "data-[drag-active=true]:outline-none data-[drag-active=true]:ring-1 data-[drag-active=true]:ring-foreground",
+          "data-[drag-active=true]:ring-1 data-[drag-active=true]:ring-foreground data-[drag-active=true]:outline-none",
           className
         )}
         data-drag-active={isDragActive}
@@ -142,7 +145,7 @@ function DropzoneContent({ children, className }: DropzoneContentProps) {
             <Icon icon={Upload01Icon} size={16} />
           </div>
 
-          <p className="my-2 w-full truncate font-medium text-sm">
+          <p className="my-2 w-full truncate text-sm font-medium">
             {src.length > maxLabelItems
               ? `${new Intl.ListFormat("en").format(
                   src.slice(0, maxLabelItems).map((file) => file.name)
@@ -150,7 +153,7 @@ function DropzoneContent({ children, className }: DropzoneContentProps) {
               : new Intl.ListFormat("en").format(src.map((file) => file.name))}
           </p>
 
-          <p className="w-full text-wrap text-foreground-muted text-xs">
+          <p className="w-full text-xs text-wrap text-foreground-muted">
             Drag and drop or click to replace
           </p>
         </>
@@ -178,11 +181,16 @@ function DropzoneEmptyState({ children, className }: DropzoneEmptyStateProps) {
     caption += new Intl.ListFormat("en").format(Object.keys(accept));
   }
 
-  if (minSize && maxSize) {
+  if (
+    minSize !== undefined &&
+    minSize !== 0 &&
+    maxSize !== undefined &&
+    maxSize !== 0
+  ) {
     caption += ` between ${renderBytes(minSize)} and ${renderBytes(maxSize)}`;
-  } else if (minSize) {
+  } else if (minSize !== undefined && minSize !== 0) {
     caption += ` at least ${renderBytes(minSize)}`;
-  } else if (maxSize) {
+  } else if (maxSize !== undefined && maxSize !== 0) {
     caption += ` less than ${renderBytes(maxSize)}`;
   }
 
@@ -201,16 +209,16 @@ function DropzoneEmptyState({ children, className }: DropzoneEmptyStateProps) {
             <Icon icon={Upload01Icon} size={16} />
           </div>
 
-          <p className="my-2 w-full truncate text-wrap font-medium text-sm">
+          <p className="my-2 w-full truncate text-sm font-medium text-wrap">
             Upload {maxFiles === 1 ? "a file" : "files"}
           </p>
 
-          <p className="w-full truncate text-wrap text-foreground-muted text-xs">
+          <p className="w-full truncate text-xs text-wrap text-foreground-muted">
             Drag and drop or click to upload
           </p>
 
           {caption.length > 0 && (
-            <p className="text-wrap text-foreground-muted text-xs">
+            <p className="text-xs text-wrap text-foreground-muted">
               {caption}.
             </p>
           )}
@@ -247,7 +255,7 @@ function DropzoneDragActive({
             <Icon className="size-6" icon={Upload01Icon} />
           </div>
 
-          <p className="mt-3 font-semibold text-sm">Drop files here</p>
+          <p className="mt-3 text-sm font-semibold">Drop files here</p>
         </div>
       )}
     </div>
@@ -255,6 +263,7 @@ function DropzoneDragActive({
 }
 
 export type { DropzoneContentProps, DropzoneEmptyStateProps, DropzoneProps };
+
 export {
   Dropzone,
   DropzoneContent,

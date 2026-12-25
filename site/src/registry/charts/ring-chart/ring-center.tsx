@@ -1,10 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { ChartStatFlowFormat } from "../chart-center/chart-stat-flow";
 
 import {
   ChartCenterContent,
-  type ChartStatFlowFormat,
   chartCenterLabelClassName,
   chartCenterValueClassName,
   defaultChartStatFlowFormat,
@@ -71,16 +71,18 @@ export function RingCenter({
       prefix={prefix}
       renderCustom={
         children && hoveredData
-          ? () =>
-              children({
-                data: hoveredData,
-                isHovered: hoveredIndex !== null,
-                label: displayLabel,
-                value: displayValue,
-              })
+          ? () => (
+              <>
+                {children({
+                  data: hoveredData,
+                  isHovered: hoveredIndex !== null,
+                  label: displayLabel,
+                  value: displayValue,
+                })}
+              </>
+            )
           : undefined
       }
-      // Leave some padding so text doesn't touch the inner edge.
       size={baseInnerRadius * 2 - 16}
       suffix={suffix}
       value={displayValue}

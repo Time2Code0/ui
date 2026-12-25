@@ -11,29 +11,6 @@ import {
 
 import { GradientText } from "./gradient-text";
 
-export function MagicText({ children }: { children: React.ReactNode }) {
-  const [isHovered, setHovered] = useState(false);
-
-  return (
-    <span
-      className="group relative inline-block"
-      onMouseEnter={() => {
-        setHovered(true);
-      }}
-      onMouseLeave={() => {
-        setHovered(false);
-      }}
-      role="none"
-    >
-      {[0, 1, 2].map((index) => (
-        <Star delay={100 * index} hovered={isHovered} key={index} />
-      ))}
-
-      <GradientText animate>{children}</GradientText>
-    </span>
-  );
-}
-
 function Star({ hovered, delay = 0 }: { hovered: boolean; delay?: number }) {
   const containerAnimation = useAnimationControls();
   const svgAnimation = useAnimationControls();
@@ -89,7 +66,7 @@ function Star({ hovered, delay = 0 }: { hovered: boolean; delay?: number }) {
   return (
     <motion.span
       animate={containerAnimation}
-      className="pointer-events-none absolute block select-none opacity-0 group-hover:opacity-100"
+      className="pointer-events-none absolute block opacity-0 select-none group-hover:opacity-100"
       style={{ left, top }}
     >
       <motion.svg
@@ -103,5 +80,28 @@ function Star({ hovered, delay = 0 }: { hovered: boolean; delay?: number }) {
         <path d="M26.5 25.5C19.0043 33.3697 0 34 0 34C0 34 19.1013 35.3684 26.5 43.5C33.234 50.901 34 68 34 68C34 68 36.9884 50.7065 44.5 43.5C51.6431 36.647 68 34 68 34C68 34 51.6947 32.0939 44.5 25.5C36.5605 18.2235 34 0 34 0C34 0 33.6591 17.9837 26.5 25.5Z" />
       </motion.svg>
     </motion.span>
+  );
+}
+
+export function MagicText({ children }: { children: React.ReactNode }) {
+  const [isHovered, setIsHovered] = useState(false);
+
+  return (
+    <span
+      className="group relative inline-block"
+      onMouseEnter={() => {
+        setIsHovered(true);
+      }}
+      onMouseLeave={() => {
+        setIsHovered(false);
+      }}
+      role="none"
+    >
+      {[0, 1, 2].map((index) => (
+        <Star delay={100 * index} hovered={isHovered} key={index} />
+      ))}
+
+      <GradientText animate>{children}</GradientText>
+    </span>
   );
 }

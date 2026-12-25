@@ -34,21 +34,22 @@ function KpiCard({
   const shown = hover.datum ?? data.at(-1);
   const first = data[0]?.value ?? 0;
   const change = shown ? ((shown.value - first) / first) * 100 : 0;
+
   return (
     <div className="flex flex-col gap-2 rounded-xl border bg-background p-4">
-      <div className="flex items-baseline justify-between gap-2 text-foreground-muted text-xs">
+      <div className="flex items-baseline justify-between gap-2 text-xs text-foreground-muted">
         <span>{label}</span>
         <span className="tabular-nums">{shown?.day}</span>
       </div>
       <div className="flex items-baseline gap-2">
-        <span className="font-semibold text-2xl tabular-nums">
+        <span className="text-2xl font-semibold tabular-nums">
           {shown ? formatter.format(shown.value) : "—"}
         </span>
         <span
           className={
             change >= 0
-              ? "text-emerald-600 text-xs tabular-nums dark:text-emerald-400"
-              : "text-rose-600 text-xs tabular-nums dark:text-rose-400"
+              ? "text-xs text-emerald-600 tabular-nums dark:text-emerald-400"
+              : "text-xs text-rose-600 tabular-nums dark:text-rose-400"
           }
         >
           {change >= 0 ? "↑" : "↓"} {Math.abs(change).toFixed(1)}%
@@ -59,13 +60,7 @@ function KpiCard({
   );
 }
 
-/** Deterministic wavy series so SSR and client render the same paths. */
-function makeSparkData(
-  seed: number,
-  length = 24,
-  base = 100,
-  trend = 1.5
-): SparkPoint[] {
+function makeSparkData(seed: number, length = 24, base = 100, trend = 1.5) {
   return Array.from({ length }, (_, i) => ({
     day: `Day ${i + 1}`,
     value: Math.round(

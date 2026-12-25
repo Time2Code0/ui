@@ -21,17 +21,21 @@ function labelFadeOpacity(
   labelX: number,
   crosshairX: number | null,
   isHovering: boolean
-): number {
+) {
   if (!isHovering || crosshairX === null) {
     return 1;
   }
+
   const distance = Math.abs(labelX - crosshairX);
+
   if (distance < TICKER_HALF_WIDTH) {
     return 0;
   }
+
   if (distance < TICKER_HALF_WIDTH + FADE_BUFFER) {
     return (distance - TICKER_HALF_WIDTH) / FADE_BUFFER;
   }
+
   return 1;
 }
 
@@ -48,6 +52,7 @@ export function LiveXAxis(props: LiveXAxisProps) {
   const { containerRef } = useChartStable();
 
   const container = useChartPortalContainer(containerRef);
+
   if (!container) {
     return null;
   }
@@ -55,94 +60,95 @@ export function LiveXAxis(props: LiveXAxisProps) {
   return <LiveXAxisInner {...props} container={container} />;
 }
 
-const LiveXAxisInner = memo(function LiveXAxisInner({
-  numTicks = 5,
-  formatTime = defaultFormatTime,
-  container,
-}: LiveXAxisProps & { container: HTMLDivElement }) {
-  const { xScale, margin, tooltipData } = useChart();
+const LiveXAxisInner = memo(
+  ({
+    numTicks = 5,
+    formatTime = defaultFormatTime,
+    container,
+  }: LiveXAxisProps & { container: HTMLDivElement }) => {
+    const { xScale, margin, tooltipData } = useChart();
 
-  const domain = xScale.domain();
-  const startMs = domain[0]?.getTime() ?? 0;
-  const endMs = domain[1]?.getTime() ?? 0;
+    const domain = xScale.domain();
+    const startMs = domain[0]?.getTime() ?? 0;
+    const endMs = domain[1]?.getTime() ?? 0;
 
-  const labels = useMemo(() => {
-    const step = (endMs - startMs) / (numTicks - 1);
-    return Array.from({ length: numTicks }, (_, i) => {
-      const t = startMs + i * step;
-      const x = (xScale(new Date(t)) ?? 0) + margin.left;
-      return { label: formatTime(t), stableKey: i, x };
-    });
-  }, [startMs, endMs, numTicks, xScale, margin.left, formatTime]);
+    const labels = useMemo(() => {
+      const step = (endMs - startMs) / (numTicks - 1);
 
-  const isHovering = tooltipData !== null;
-  const crosshairX = tooltipData ? tooltipData.x + margin.left : null;
+      return Array.from({ length: numTicks }, (_, i) => {
+        const t = startMs + i * step;
+        const x = (xScale(new Date(t)) ?? 0) + margin.left;
 
-  // Time pill label
-  const pillLabel = useMemo(() => {
-    if (!tooltipData) {
-      return null;
-    }
-    const timeMs = xScale.invert(tooltipData.x).getTime();
-    return formatTime(timeMs);
-  }, [tooltipData, xScale, formatTime]);
+        return { label: formatTime(t), stableKey: i, x };
+      });
+    }, [startMs, endMs, numTicks, xScale, margin.left, formatTime]);
 
-  // Spring-animated pill position — matches TooltipIndicator's spring config
-  // so the pill and crosshair line move in lockstep
-  const pillX = tooltipData ? tooltipData.x + margin.left : 0;
-  const animatedPillX = useSpring(pillX, crosshairSpringConfig);
+    const isHovering = tooltipData !== null;
+    const crosshairX = tooltipData ? tooltipData.x + margin.left : null;
 
-  useEffect(() => {
-    animatedPillX.set(pillX);
-  }, [animatedPillX, pillX]);
+    const pillLabel = useMemo(() => {
+      if (!tooltipData) {
+        return null;
+      }
 
-  return createPortal(
-    <div className="pointer-events-none absolute inset-0">
-      {/* Time labels */}
-      {labels.map((l) => (
-        <div
-          className="absolute"
-          key={l.stableKey}
-          style={{
-            bottom: 12,
-            display: "flex",
-            justifyContent: "center",
-            left: l.x,
-            width: 0,
-          }}
-        >
-          <motion.span
-            animate={{
-              opacity: labelFadeOpacity(l.x, crosshairX, isHovering),
-            }}
-            className="whitespace-nowrap text-foreground-muted text-xs"
-            transition={{ duration: 0.15, ease: "easeOut" }}
+      const timeMs = xScale.invert(tooltipData.x).getTime();
+
+      return formatTime(timeMs);
+    }, [tooltipData, xScale, formatTime]);
+
+    const pillX = tooltipData ? tooltipData.x + margin.left : 0;
+    const animatedPillX = useSpring(pillX, crosshairSpringConfig);
+
+    useEffect(() => {
+      animatedPillX.set(pillX);
+    }, [animatedPillX, pillX]);
+
+    return createPortal(
+      <div className="pointer-events-none absolute inset-0">
+        {labels.map((l) => {
+          const positionStyle: React.CSSProperties &
+            Record<`--${string}`, string | number> = {
+            "--chart-left": `${l.x}px`,
+          };
+
+          return (
+            <div
+              className="absolute bottom-3 left-(--chart-left) flex w-0 justify-center"
+              key={l.stableKey}
+              style={positionStyle}
+            >
+              <motion.span
+                animate={{
+                  opacity: labelFadeOpacity(l.x, crosshairX, isHovering),
+                }}
+                className="text-xs whitespace-nowrap text-foreground-muted"
+                transition={{ duration: 0.15, ease: "easeOut" }}
+              >
+                {l.label}
+              </motion.span>
+            </div>
+          );
+        })}
+
+        {isHovering && pillLabel !== null && pillLabel !== "" && (
+          <motion.div
+            className="absolute bottom-1 z-50"
+            style={{ left: animatedPillX, x: "-50%" }}
           >
-            {l.label}
-          </motion.span>
-        </div>
-      ))}
+            {/* oxlint-disable-next-line shadcn/no-raw-colors -- the marker is inverted and stays neutral in every theme */}
+            <div className="overflow-hidden rounded-full bg-zinc-900 px-4 py-1 text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900">
+              <span className="text-sm font-medium whitespace-nowrap">
+                {pillLabel}
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </div>,
+      container
+    );
+  }
+);
 
-      {/* Time pill at crosshair — spring-animated to match crosshair line */}
-      {isHovering && pillLabel && (
-        <motion.div
-          className="absolute z-50"
-          style={{
-            bottom: 4,
-            left: animatedPillX,
-            x: "-50%",
-          }}
-        >
-          <div className="overflow-hidden rounded-full bg-zinc-900 px-4 py-1 text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900">
-            <span className="whitespace-nowrap font-medium text-sm">
-              {pillLabel}
-            </span>
-          </div>
-        </motion.div>
-      )}
-    </div>,
-    container
-  );
-});
+LiveXAxisInner.displayName = "LiveXAxisInner";
 
 LiveXAxis.displayName = "LiveXAxis";

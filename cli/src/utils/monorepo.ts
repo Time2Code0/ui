@@ -14,10 +14,10 @@ const FRAMEWORK_CONFIG_FILES = [
   "remix.config.*",
 ];
 
-const keyRegex = /^(\s*)([\w-]+)\s*:/;
-const listItemRegex = /^(\s*)-\s*(.+?)\s*(?:#.*)?$/;
-const quotesRegex = /^["']|["']$/g;
-const trailingSlashRegex = /\/$/;
+const keyRegex = /^(?<indent>\s*)(?<key>[\w-]+)\s*:/u;
+const listItemRegex = /^(?<indent>\s*)-\s*(?<pattern>.+?)\s*(?:#.*)?$/u;
+const quotesRegex = /^["']|["']$/gu;
+const trailingSlashRegex = /\/$/u;
 
 export interface WorkspaceTarget {
   /** path relative to the monorepo root, e.g. `apps/web` */
@@ -38,16 +38,19 @@ export function parsePnpmWorkspacePackages(content: string) {
       continue;
     }
 
-    const keyMatch = line.match(keyRegex);
+    const keyMatch = keyRegex.exec(line);
+
     if (keyMatch) {
-      packagesIndent = keyMatch[1].length;
-      inPackages = keyMatch[2] === "packages";
+      const [, indent = "", key] = keyMatch;
+      packagesIndent = indent.length;
+      inPackages = key === "packages";
       continue;
     }
 
-    const itemMatch = line.match(listItemRegex);
-    if (inPackages && itemMatch && itemMatch[1].length > packagesIndent) {
-      patterns.push(itemMatch[2].replace(quotesRegex, ""));
+    const [, itemIndent = "", pattern = ""] = listItemRegex.exec(line) ?? [];
+
+    if (inPackages && pattern && itemIndent.length > packagesIndent) {
+      patterns.push(pattern.replaceAll(quotesRegex, ""));
     }
   }
 
@@ -61,11 +64,12 @@ export async function getWorkspacePatterns(cwd: string) {
 
   if (existsSync(pnpmWorkspace)) {
     patterns.push(
-      ...parsePnpmWorkspacePackages(await readFile(pnpmWorkspace, "utf8"))
+      ...parsePnpmWorkspacePackages(await readFile(pnpmWorkspace, "utf-8"))
     );
   }
 
   const packageJson = await readPackageJson(cwd).catch(() => null);
+
   const workspaces = Array.isArray(packageJson?.workspaces)
     ? packageJson.workspaces
     : packageJson?.workspaces?.packages;
@@ -95,16 +99,16 @@ export async function isMonorepoRoot(cwd: string) {
     return false;
   }
 
-  return (await getWorkspacePatterns(cwd)).length > 0;
+  const patterns = await getWorkspacePatterns(cwd);
+
+  return patterns.length > 0;
 }
 
 /**
  * Workspaces that can receive components: apps with a framework config and
  * packages that depend on React, like a shared `packages/ui`.
  */
-export async function getWorkspaceTargets(
-  cwd: string
-): Promise<WorkspaceTarget[]> {
+export async function getWorkspaceTargets(cwd: string) {
   const patterns = await getWorkspacePatterns(cwd);
 
   if (patterns.length === 0) {
@@ -116,8 +120,9 @@ export async function getWorkspaceTargets(
     ignore: ["**/node_modules/**"],
     onlyDirectories: true,
   });
+
   const targets = await Promise.all(
-    dirs.sort().map(async (dir) => {
+    dirs.toSorted().map(async (dir) => {
       const fullPath = path.resolve(cwd, dir);
       const packageJson = await readPackageJson(fullPath).catch(() => null);
 
@@ -127,8 +132,8 @@ export async function getWorkspaceTargets(
 
       const usesReact = Boolean(
         packageJson.dependencies?.react ??
-          packageJson.peerDependencies?.react ??
-          packageJson.devDependencies?.react
+        packageJson.peerDependencies?.react ??
+        packageJson.devDependencies?.react
       );
 
       if (!(usesReact || (await hasFrameworkConfig(fullPath)))) {

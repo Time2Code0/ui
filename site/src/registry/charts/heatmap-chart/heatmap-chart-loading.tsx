@@ -27,6 +27,17 @@ export interface HeatmapChartLoadingProps {
   xDomain?: [Date, Date];
 }
 
+function generateHeatmapSkeletonFromTarget(target: HeatmapColumn[]) {
+  return target.map((column) => ({
+    bin: column.bin,
+    bins: column.bins.map((bin) => ({
+      bin: bin.bin,
+      count: 0,
+      date: bin.date,
+    })),
+  }));
+}
+
 export function HeatmapChartLoading({
   data,
   xDomain,
@@ -56,18 +67,4 @@ export function HeatmapChartLoading({
       <HeatmapYAxis />
     </HeatmapChart>
   );
-}
-
-/** Placeholder grid with the same week/day shape as target data (all empty cells). */
-function generateHeatmapSkeletonFromTarget(
-  target: HeatmapColumn[]
-): HeatmapColumn[] {
-  return target.map((column) => ({
-    bin: column.bin,
-    bins: column.bins.map((bin) => ({
-      bin: bin.bin,
-      count: 0,
-      date: bin.date,
-    })),
-  }));
 }

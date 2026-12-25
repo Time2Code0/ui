@@ -18,7 +18,6 @@ export function Particle() {
 
   return (
     <PieChart data={gradientData} size={280}>
-      {/* Gradient definitions */}
       <RadialGradient
         from="#0ea5e9"
         fromOffset="0%"
@@ -41,7 +40,6 @@ export function Particle() {
         toOffset="100%"
       />
 
-      {/* Slices with gradient fills */}
       <PieSlice fill="url(#pie-gradient-1)" index={0} />
       <PieSlice fill="url(#pie-gradient-2)" index={1} />
       <PieSlice fill="url(#pie-gradient-3)" index={2} />

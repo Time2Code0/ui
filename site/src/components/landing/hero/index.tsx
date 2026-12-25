@@ -10,15 +10,15 @@ export function Hero() {
     <section className="relative z-10 overflow-x-clip">
       <Dot
         aria-hidden="true"
-        className="fill-foreground/[0.09] [mask-image:linear-gradient(to_bottom,black,transparent_32rem)]"
+        className="[mask-image:linear-gradient(to_bottom,black,transparent_32rem)] fill-foreground/[0.09]"
         height={14}
         width={14}
       />
 
       <div className="relative grid gap-8 px-4 py-8 sm:px-8 md:py-12 lg:py-16 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end xl:gap-10">
-        <div className="motion-safe:fade-in motion-safe:slide-in-from-bottom-2 flex max-w-2xl flex-col items-start gap-2 fill-mode-both motion-safe:animate-in motion-safe:duration-700 xl:gap-4">
+        <div className="flex max-w-2xl flex-col items-start gap-2 fill-mode-both motion-safe:animate-in motion-safe:duration-700 motion-safe:fade-in motion-safe:slide-in-from-bottom-2 xl:gap-4">
           <h1
-            className="text-balance font-medium text-4xl leading-[1.05] tracking-[-0.03em] lg:text-5xl"
+            className="text-4xl leading-display font-medium tracking-display text-balance lg:text-5xl"
             id="hero-title"
           >
             A component library built for humans and agents.
@@ -43,10 +43,10 @@ export function Hero() {
           </div>
         </div>
 
-        <AgentPrompt className="motion-safe:fade-in motion-safe:slide-in-from-bottom-2 fill-mode-both motion-safe:animate-in motion-safe:delay-100 motion-safe:duration-700 xl:w-[30rem]" />
+        <AgentPrompt className="fill-mode-both motion-safe:animate-in motion-safe:delay-100 motion-safe:duration-700 motion-safe:fade-in motion-safe:slide-in-from-bottom-2 xl:w-120" />
       </div>
 
-      <div className="motion-safe:fade-in relative fill-mode-both motion-safe:animate-in motion-safe:delay-200 motion-safe:duration-1000">
+      <div className="relative fill-mode-both motion-safe:animate-in motion-safe:delay-200 motion-safe:duration-1000 motion-safe:fade-in">
         <Showcase />
       </div>
     </section>

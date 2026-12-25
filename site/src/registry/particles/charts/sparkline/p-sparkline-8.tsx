@@ -29,18 +29,12 @@ const hoverFeels = [
   { label: "No spring", props: { hoverTransition: false } },
 ] as const;
 
-interface SparklineGalleryPoint {
-  day: string;
-  value: number;
-}
-
-/** Deterministic wavy series so SSR and client render the same paths. */
 function sparklineGalleryData(
   seed: number,
   length = 24,
   base = 100,
   trend = 1.5
-): SparklineGalleryPoint[] {
+) {
   return Array.from({ length }, (_, i) => ({
     day: `Day ${i + 1}`,
     value: Math.round(
@@ -59,7 +53,7 @@ export function Particle() {
     <GalleryShell className="grid gap-6 sm:grid-cols-3">
       {hoverFeels.map((feel) => (
         <div className="flex flex-col gap-2" key={feel.label}>
-          <span className="text-foreground-muted text-xs">{feel.label}</span>
+          <span className="text-xs text-foreground-muted">{feel.label}</span>
           <LineSparkline
             data={revenue}
             dataKey="value"

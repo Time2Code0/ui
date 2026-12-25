@@ -27,6 +27,15 @@
       ]
     },
     {
+      "name": "use-controllable-state",
+      "type": "registry:hook",
+      "title": "Use Controllable State",
+      "description": "Manages state that works both controlled and uncontrolled.",
+      "files": [
+        { "path": "use-controllable-state.ts", "type": "registry:hook" }
+      ]
+    },
+    {
       "name": "use-copy-to-clipboard",
       "type": "registry:hook",
       "title": "Use Copy To Clipboard",

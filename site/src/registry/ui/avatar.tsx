@@ -1,16 +1,36 @@
+import type { VariantProps } from "class-variance-authority";
+
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
+import { cva } from "class-variance-authority";
 import { cn } from "cn";
 
-export function Avatar({
-  className,
-  ...props
-}: AvatarPrimitive.Root.Props): React.ReactElement {
+export const avatarVariants = cva(
+  cn(
+    "relative isolate inline-flex size-(--avatar-size,--spacing(8)) shrink-0 items-center justify-center overflow-hidden align-middle text-[calc(var(--avatar-size,--spacing(8))*0.375)]/none font-medium select-none",
+    "outline-offset-2 focus-visible:outline-2 focus-visible:outline-foreground [button&,a&]:cursor-pointer"
+  ),
+  {
+    defaultVariants: {
+      radius: "full",
+    },
+    variants: {
+      radius: {
+        full: "rounded-full",
+        lg: "rounded-lg",
+        md: "rounded-md",
+        xl: "rounded-xl",
+      },
+    },
+  }
+);
+
+export type AvatarProps = AvatarPrimitive.Root.Props &
+  VariantProps<typeof avatarVariants>;
+
+export function Avatar({ className, radius, ...props }: AvatarProps) {
   return (
     <AvatarPrimitive.Root
-      className={cn(
-        "relative isolate inline-flex size-(--avatar-size,--spacing(8)) shrink-0 select-none items-center justify-center overflow-hidden rounded-full align-middle font-medium text-[calc(var(--avatar-size,--spacing(8))*0.375)]/none",
-        className
-      )}
+      className={cn(avatarVariants({ radius }), className)}
       data-slot="avatar"
       {...props}
     />
@@ -20,7 +40,7 @@ export function Avatar({
 export function AvatarImage({
   className,
   ...props
-}: AvatarPrimitive.Image.Props): React.ReactElement {
+}: AvatarPrimitive.Image.Props) {
   return (
     <AvatarPrimitive.Image
       className={cn(
@@ -36,7 +56,7 @@ export function AvatarImage({
 export function AvatarFallback({
   className,
   ...props
-}: AvatarPrimitive.Fallback.Props): React.ReactElement {
+}: AvatarPrimitive.Fallback.Props) {
   return (
     <AvatarPrimitive.Fallback
       className={cn(
@@ -58,7 +78,7 @@ export function AvatarGroup({
   style,
   topmost = "first",
   ...props
-}: AvatarGroupProps): React.ReactElement {
+}: AvatarGroupProps) {
   return (
     <div
       className={cn(
@@ -76,12 +96,13 @@ export function AvatarGroup({
         "[--avatar-group-nudge:var(--avatar-nudge,calc((var(--avatar-group-overlap)+var(--avatar-group-gap))*0.3))]",
         "*:not-first:-ms-(--avatar-group-overlap)",
         topmost === "first"
-          ? "*:not-first:mask-(--avatar-group-mask) *:not-first:mask-subtract *:not-first:mask-position-(--avatar-group-mask-position) *:not-first:mask-no-repeat *:not-first:mask-size-(--avatar-group-mask-size) [--avatar-group-cut-x:var(--avatar-group-cut-start)] *:not-first:*:data-[slot=avatar-fallback]:ps-[calc(var(--avatar-group-nudge)*2)] supports-[mask-composite:subtract]:*:not-first:rounded-none rtl:[--avatar-group-cut-x:var(--avatar-group-cut-end)]"
-          : "*:not-last:mask-(--avatar-group-mask) *:not-last:mask-subtract *:not-last:mask-position-(--avatar-group-mask-position) *:not-last:mask-no-repeat *:not-last:mask-size-(--avatar-group-mask-size) [--avatar-group-cut-x:var(--avatar-group-cut-end)] *:not-last:*:data-[slot=avatar-fallback]:pe-[calc(var(--avatar-group-nudge)*2)] supports-[mask-composite:subtract]:*:not-last:rounded-none rtl:[--avatar-group-cut-x:var(--avatar-group-cut-start)]",
+          ? "[--avatar-group-cut-x:var(--avatar-group-cut-start)] *:not-first:mask-(--avatar-group-mask) *:not-first:mask-subtract *:not-first:mask-size-(--avatar-group-mask-size) *:not-first:mask-position-(--avatar-group-mask-position) *:not-first:mask-no-repeat *:not-first:*:data-[slot=avatar-fallback]:ps-[calc(var(--avatar-group-nudge)*2)] supports-[mask-composite:subtract]:*:not-first:rounded-none rtl:[--avatar-group-cut-x:var(--avatar-group-cut-end)]"
+          : "[--avatar-group-cut-x:var(--avatar-group-cut-end)] *:not-last:mask-(--avatar-group-mask) *:not-last:mask-subtract *:not-last:mask-size-(--avatar-group-mask-size) *:not-last:mask-position-(--avatar-group-mask-position) *:not-last:mask-no-repeat *:not-last:*:data-[slot=avatar-fallback]:pe-[calc(var(--avatar-group-nudge)*2)] supports-[mask-composite:subtract]:*:not-last:rounded-none rtl:[--avatar-group-cut-x:var(--avatar-group-cut-start)]",
         className
       )}
       data-slot="avatar-group"
       data-topmost={topmost}
+      // SAFETY: React forwards CSS custom properties, which CSSProperties cannot express.
       style={
         {
           "--avatar-group-cut-image":
@@ -98,7 +119,7 @@ export function AvatarGroupCount({
   children,
   className,
   ...props
-}: AvatarPrimitive.Root.Props): React.ReactElement {
+}: AvatarProps) {
   return (
     <Avatar
       className={cn("text-foreground-muted", className)}

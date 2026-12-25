@@ -41,9 +41,12 @@ function CalendarDropdown(props: DropdownProps) {
 
   const handleValueChange = (newValue: DropdownItem | null) => {
     if (onChange && newValue) {
+      // SAFETY: DayPicker only reads `event.target.value`.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the select above it isn't a native one, so there is no change event to pass on
       const syntheticEvent = {
         target: { value: newValue.value },
       } as React.ChangeEvent<HTMLSelectElement>;
+
       onChange(syntheticEvent);
     }
   };
@@ -57,8 +60,10 @@ function CalendarDropdown(props: DropdownProps) {
       value={selectedItem}
     >
       <ComboboxInput
-        className="**:[input]:w-0 **:[input]:flex-1"
-        onFocus={(e) => e.currentTarget.select()}
+        size={4}
+        onFocus={(e) => {
+          e.currentTarget.select();
+        }}
       />
       <ComboboxPopup aria-label={ariaLabel}>
         <ComboboxEmpty>No items found.</ComboboxEmpty>
@@ -78,9 +83,12 @@ function CalendarDropdown(props: DropdownProps) {
   );
 }
 
+const today = new Date();
+
 export function Particle() {
   const [date, setDate] = React.useState<Date | undefined>();
   const id = React.useId();
+
   return (
     <Field>
       <FieldLabel htmlFor={id}>Start date</FieldLabel>
@@ -99,7 +107,7 @@ export function Particle() {
             captionLayout="dropdown"
             components={{ Dropdown: CalendarDropdown }}
             defaultMonth={date}
-            endMonth={new Date()}
+            endMonth={today}
             mode="single"
             onSelect={setDate}
             selected={date}

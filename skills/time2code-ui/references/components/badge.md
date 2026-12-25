@@ -40,7 +40,7 @@ Variants via the `variant` prop:
 <Badge variant="error">Error</Badge>
 ```
 
-Use `destructive` for a solid red badge and `error` for a tinted status badge. Sizes are `sm`, `default` and `lg`; `shape` is `default`, `full` (pill) or `none`.
+Use `destructive` for a solid red badge and `error` for a tinted status badge. Sizes are `sm`, `default` and `lg`; `radius` is `default`, `full` (pill) or `none`.
 
 Badge as a link (Badge renders a `span`, so composing it with `render` is fine):
 

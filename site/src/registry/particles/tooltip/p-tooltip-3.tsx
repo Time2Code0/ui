@@ -31,7 +31,7 @@ export function Particle() {
     <TooltipProvider>
       <ToggleGroup defaultValue={["bold"]} multiple>
         <TooltipTrigger
-          className="after:absolute after:left-full after:h-full after:w-1"
+          className="after:absolute after:inset-s-full after:h-full after:w-1"
           handle={tooltipHandle}
           payload={BoldContent}
           render={<ToggleGroupItem aria-label="Toggle bold" value="bold" />}
@@ -39,7 +39,7 @@ export function Particle() {
           <Icon aria-hidden="true" icon={BoldIcon} />
         </TooltipTrigger>
         <TooltipTrigger
-          className="after:absolute after:left-full after:h-full after:w-1"
+          className="after:absolute after:inset-s-full after:h-full after:w-1"
           handle={tooltipHandle}
           payload={ItalicContent}
           render={<ToggleGroupItem aria-label="Toggle italic" value="italic" />}
@@ -47,7 +47,7 @@ export function Particle() {
           <Icon aria-hidden="true" icon={ItalicIcon} />
         </TooltipTrigger>
         <TooltipTrigger
-          className="after:absolute after:left-full after:h-full after:w-1"
+          className="after:absolute after:inset-s-full after:h-full after:w-1"
           handle={tooltipHandle}
           payload={UnderlineContent}
           render={

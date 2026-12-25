@@ -10,11 +10,10 @@ export function Particle() {
     <InputGroup>
       <InputGroupInput
         aria-label="Set your URL"
-        className="*:[input]:ps-0!"
         placeholder="time2code"
         type="search"
       />
-      <InputGroupAddon>
+      <InputGroupAddon className="-me-2">
         <InputGroupText>i.cal.com/</InputGroupText>
       </InputGroupAddon>
     </InputGroup>

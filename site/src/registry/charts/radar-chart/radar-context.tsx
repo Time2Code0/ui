@@ -4,9 +4,7 @@ import type { Transition } from "motion/react";
 
 import { createSplitContext } from "../chart-utils/split-context";
 
-// CSS variable references for radar chart theming
 export const radarCssVars = {
-  // Default radar colors from chart palette
   area1: "var(--color-chart-1)",
   area2: "var(--color-chart-2)",
   area3: "var(--color-chart-3)",
@@ -20,8 +18,7 @@ export const radarCssVars = {
   label: "var(--color-foreground-muted)",
 };
 
-// Default radar color palette
-export const defaultRadarColors = [
+export const defaultRadarColors: [string, ...string[]] = [
   radarCssVars.area1,
   radarCssVars.area2,
   radarCssVars.area3,
@@ -51,9 +48,7 @@ export interface RadarHoverContextValue {
 }
 
 export interface RadarStableContextValue {
-  // Animation
   animate: boolean;
-  // Data
   data: RadarData[];
   /** Total enter animation budget in ms */
   enterDurationMs: number;
@@ -61,7 +56,6 @@ export interface RadarStableContextValue {
   enterTransition?: Transition;
   getAngle: (metricIndex: number) => number;
 
-  // Computed helpers
   getColor: (index: number) => string;
   getPointPosition: (
     metricIndex: number,
@@ -73,7 +67,6 @@ export interface RadarStableContextValue {
   motionReplayKey: string;
   radius: number;
 
-  // Dimensions
   size: number;
   /** Scales stagger delays between grid / campaigns / metrics */
   staggerScale: number;
@@ -96,6 +89,6 @@ export const {
   wrappers: "<RadarChart>",
 });
 
-export function useRadar(): RadarContextValue {
+export function useRadar() {
   return { ...useRadarStable(), ...useRadarHover() };
 }

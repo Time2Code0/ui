@@ -39,6 +39,7 @@ export function Particle() {
         ) {
           setManagementValue([]);
         }
+
         setMainValue(value);
       }}
       value={mainValue}
@@ -48,14 +49,16 @@ export function Particle() {
         User Permissions
       </Label>
 
-      {mainPermissions
-        .filter((p) => p.id !== "manage-users")
-        .map((p) => (
+      {mainPermissions.flatMap((p) =>
+        p.id === "manage-users" ? (
+          []
+        ) : (
           <Label className="ms-4" key={p.id}>
             <Checkbox value={p.id} />
             {p.name}
           </Label>
-        ))}
+        )
+      )}
 
       <CheckboxGroup
         allValues={userManagementPermissions.map((p) => p.id)}
@@ -63,12 +66,11 @@ export function Particle() {
         className="ms-4"
         onValueChange={(value) => {
           if (value.length === userManagementPermissions.length) {
-            setMainValue((prev) =>
-              Array.from(new Set([...prev, "manage-users"]))
-            );
+            setMainValue((prev) => [...new Set([...prev, "manage-users"])]);
           } else {
             setMainValue((prev) => prev.filter((v) => v !== "manage-users"));
           }
+
           setManagementValue(value);
         }}
         value={managementValue}

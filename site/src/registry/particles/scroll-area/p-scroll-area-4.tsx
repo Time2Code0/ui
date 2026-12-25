@@ -6,7 +6,7 @@ export function Particle() {
   return (
     <ScrollArea className="h-64 rounded-lg border" scrollFade>
       <div className="px-4 py-2">
-        <h4 className="mb-2 font-medium text-sm">Tags</h4>
+        <h4 className="mb-2 text-sm font-medium">Tags</h4>
         <div className="flex flex-col gap-1">
           {tags.map((tag) => (
             <div className="text-sm" key={tag}>

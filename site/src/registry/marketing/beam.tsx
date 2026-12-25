@@ -24,6 +24,16 @@ interface Props extends React.ComponentPropsWithoutRef<"svg"> {
   toRef: React.RefObject<HTMLElement | null>;
 }
 
+function getDefaultDuration(id: string) {
+  let hash = 0;
+
+  for (const character of id) {
+    hash = (hash * 31 + (character.codePointAt(0) ?? 0)) % 300;
+  }
+
+  return 4 + hash / 100;
+}
+
 export function Beam({
   className,
   containerRef,
@@ -31,7 +41,7 @@ export function Beam({
   toRef,
   curvature = 0,
   reverse = false,
-  duration = Math.random() * 3 + 4,
+  duration,
   delay = 0,
   pathColor = "var(--color-foreground)",
   pathWidth = 2,
@@ -65,10 +75,13 @@ export function Beam({
           containerRect.left +
           rectFrom.width / 2 +
           startXOffset;
+
         const startY =
           rectFrom.top - containerRect.top + rectFrom.height / 2 + startYOffset;
+
         const endX =
           rectTo.left - containerRect.left + rectTo.width / 2 + endXOffset;
+
         const endY =
           rectTo.top - containerRect.top + rectTo.height / 2 + endYOffset;
 
@@ -90,7 +103,6 @@ export function Beam({
       observer.observe(containerRef.current);
     }
 
-    // Initial path
     updatePath();
 
     return () => {
@@ -163,7 +175,7 @@ export function Beam({
           }}
           transition={{
             delay,
-            duration,
+            duration: duration ?? getDefaultDuration(id),
             ease: "easeOut",
             repeat: Number.POSITIVE_INFINITY,
             repeatDelay: 0,

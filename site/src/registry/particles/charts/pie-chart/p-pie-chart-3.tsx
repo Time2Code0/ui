@@ -24,11 +24,13 @@ const pieData: PieData[] = [
 
 function PieWithLegend() {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
   const legendItems = pieData.map((d) => ({
-    color: d.color || "",
+    color: d.color ?? "",
     label: d.label,
     value: d.value,
   }));
+
   return (
     <div className="flex flex-col items-center gap-4">
       <PieChart
@@ -59,7 +61,7 @@ function PieWithLegend() {
 
 export function Particle() {
   return (
-    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-[260px]">
+    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-65">
       <PieWithLegend />
     </div>
   );

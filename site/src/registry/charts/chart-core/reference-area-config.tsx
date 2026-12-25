@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { ChartChildProps } from "../chart-utils/chart-children";
 
 import { createContext, use } from "react";
 
@@ -17,7 +18,7 @@ export interface ReferenceAreaConfig {
   yAxisId: string;
 }
 
-interface ReferenceAreaConfigProps {
+interface ReferenceAreaConfigProps extends ChartChildProps {
   axisLabelColor?: string;
   y1?: number;
   y2?: number;
@@ -25,25 +26,25 @@ interface ReferenceAreaConfigProps {
 }
 
 /** Collect {@link ReferenceArea} props from chart children for axis label styling. */
-export function extractReferenceAreaConfigs(
-  children: ReactNode
-): ReferenceAreaConfig[] {
+export function extractReferenceAreaConfigs(children: ReactNode) {
   const configs: ReferenceAreaConfig[] = [];
-  walkChartChildren(children, (child) => {
+  walkChartChildren<ReferenceAreaConfigProps>(children, (child) => {
     if (getChartChildName(child) !== "ReferenceArea") {
       return false;
     }
-    const props = child.props as ReferenceAreaConfigProps | undefined;
-    if (props) {
-      configs.push({
-        axisLabelColor: props.axisLabelColor,
-        y1: props.y1,
-        y2: props.y2,
-        yAxisId: normalizeYAxisId(props.yAxisId),
-      });
-    }
+
+    const { axisLabelColor, y1, y2, yAxisId } = child.props;
+
+    configs.push({
+      axisLabelColor,
+      y1,
+      y2,
+      yAxisId: normalizeYAxisId(yAxisId),
+    });
+
     return true;
   });
+
   return configs;
 }
 
@@ -55,6 +56,6 @@ export interface ReferenceAreaRegistrationContextValue {
 export const ReferenceAreaRegistrationContext =
   createContext<ReferenceAreaRegistrationContextValue | null>(null);
 
-export function useReferenceAreaRegistration(): ReferenceAreaRegistrationContextValue | null {
+export function useReferenceAreaRegistration() {
   return use(ReferenceAreaRegistrationContext);
 }

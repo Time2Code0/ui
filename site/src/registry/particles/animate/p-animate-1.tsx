@@ -27,7 +27,12 @@ export function Particle() {
           </div>
         </From>
       </div>
-      <Button onClick={() => setKey((value) => value + 1)} variant="outline">
+      <Button
+        onClick={() => {
+          setKey((value) => value + 1);
+        }}
+        variant="outline"
+      >
         Replay
       </Button>
     </div>

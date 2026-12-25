@@ -13,7 +13,7 @@ const OTP_SLOT_KEYS = Array.from(
 );
 
 function normalizeTierCode(value: string) {
-  return value.replace(/[^0-3]/g, "");
+  return value.replaceAll(/[^0-3]/gu, "");
 }
 
 export function Particle() {
@@ -25,7 +25,7 @@ export function Particle() {
 
   useEffect(
     () => () => {
-      if (invalidTimeoutRef.current != null) {
+      if (invalidTimeoutRef.current !== null) {
         clearTimeout(invalidTimeoutRef.current);
       }
     },
@@ -33,10 +33,11 @@ export function Particle() {
   );
 
   function clearInvalidFeedback() {
-    if (invalidTimeoutRef.current != null) {
+    if (invalidTimeoutRef.current !== null) {
       clearTimeout(invalidTimeoutRef.current);
       invalidTimeoutRef.current = null;
     }
+
     setInvalidPulse(0);
     setStatusMessage("");
   }
@@ -44,8 +45,10 @@ export function Particle() {
   function handleValueChange() {
     if (skipClearOnNextValueChangeRef.current) {
       skipClearOnNextValueChangeRef.current = false;
+
       return;
     }
+
     clearInvalidFeedback();
   }
 
@@ -54,9 +57,10 @@ export function Particle() {
     setInvalidPulse((current) => current + 1);
     setStatusMessage(`Unsupported characters were ignored from ${value}.`);
 
-    if (invalidTimeoutRef.current != null) {
+    if (invalidTimeoutRef.current !== null) {
       clearTimeout(invalidTimeoutRef.current);
     }
+
     invalidTimeoutRef.current = setTimeout(() => {
       invalidTimeoutRef.current = null;
       setInvalidPulse(0);
@@ -91,7 +95,7 @@ export function Particle() {
           );
         })}
       </OTPField>
-      <FieldDescription>Digits 0-3 only.</FieldDescription>
+      <FieldDescription>Digits 0–3 only.</FieldDescription>
       <span aria-live="polite" className="sr-only">
         {statusMessage}
       </span>

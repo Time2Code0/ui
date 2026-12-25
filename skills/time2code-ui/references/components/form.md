@@ -30,10 +30,10 @@ The registry item and file are called `form-baseui` (not `form`), so the import 
 ## Minimal pattern
 
 ```tsx
-<Form onSubmit={(e) => {/* handle submit */}}>
-  <Field>
+<Form onFormSubmit={(values) => {/* values.email */}}>
+  <Field name="email">
     <FieldLabel>Email</FieldLabel>
-    <Input name="email" type="email" required />
+    <Input type="email" required />
     <FieldDescription>Used for account updates</FieldDescription>
     <FieldError>Please enter a valid email.</FieldError>
   </Field>
@@ -47,7 +47,7 @@ The registry item and file are called `form-baseui` (not `form`), so the import 
 
 ## Patterns from Base UI forms
 
-- **Submission mode**: use `onSubmit` for native `FormData` handling; use `onFormSubmit` when you want parsed form values object from Base UI Form.
+- **Submission mode**: prefer `onFormSubmit`; it runs after validation, prevents the native submission and passes the values keyed by field `name`. Type them with `<Form<{ email: string }> onFormSubmit={({ email }) => …}>`. Use `onSubmit` for native `FormData` handling.
 - **Field naming**: set `name` on each field/control flow so values are included in submission.
 - **Accessible names**: prefer visible labels (`FieldLabel`, `SelectLabel`, etc.); use `aria-label` only when no visible label exists.
 - **Grouped controls**: for radio/checkbox groups or multi-control sections, use fieldset-style grouping (`Fieldset` + `FieldItem`) instead of ad-hoc wrappers.
@@ -73,4 +73,3 @@ The registry item and file are called `form-baseui` (not `form`), so the import 
 ## Further reading
 
 - Base UI Forms handbook: `https://base-ui.com/react/handbook/forms.md`
-

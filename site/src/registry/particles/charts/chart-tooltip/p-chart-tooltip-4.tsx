@@ -3,6 +3,7 @@
 import { XAxis } from "@/registry/charts/chart-axis/x-axis";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
+import { readNumber } from "@/registry/charts/chart-utils/chart-data";
 import { Line } from "@/registry/charts/line-chart/line";
 import { LineChart } from "@/registry/charts/line-chart/line-chart";
 
@@ -62,12 +63,12 @@ export function Particle() {
             {
               color: "var(--color-chart-1)",
               label: "Active Users",
-              value: (point.users as number)?.toLocaleString() ?? "0",
+              value: readNumber(point, "users")?.toLocaleString() ?? "0",
             },
             {
               color: "var(--color-chart-2)",
               label: "Page Views",
-              value: (point.pageviews as number)?.toLocaleString() ?? "0",
+              value: readNumber(point, "pageviews")?.toLocaleString() ?? "0",
             },
           ]}
         />

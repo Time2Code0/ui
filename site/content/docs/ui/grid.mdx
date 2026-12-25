@@ -33,7 +33,9 @@ import { Grid } from "@/components/ui/grid"
 <Alert variant="info">
   <AlertTitle>Cells must be direct children</AlertTitle>
   <AlertDescription>
-    `Grid` reads the `column`, `row` and `solid` props of its children to work out which guides to hide. Wrapping a `Grid.Cell` in another component or fragment hides it from that lookup.
+    `Grid` reads the `column`, `row` and `solid` props of its children to work
+    out which guides to hide. Wrapping a `Grid.Cell` in another component or
+    fragment hides it from that lookup.
   </AlertDescription>
 </Alert>
 
@@ -59,41 +61,41 @@ Available breakpoints are `xs`, `sm`, `md`, `lg`, `xl` and `2xl`.
 
 Outer container for one or more grids. Sets the shared guide styles.
 
-| Prop         | Type      | Default | Description                                     |
-| ------------ | --------- | ------- | ----------------------------------------------- |
-| `guideWidth` | `number`  | `1`     | Width of the guides in pixels                   |
-| `debug`      | `boolean` | `false` | Highlights the guides to make the layout visible |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `guideWidth` | `number` | `1` | Width of the guides in pixels |
+| `debug` | `boolean` | `false` | Highlights the guides to make the layout visible |
 
 ### Grid
 
 The grid itself. Renders the cells and the guides between them.
 
-| Prop         | Type                            | Default | Description                                                    |
-| ------------ | ------------------------------- | ------- | -------------------------------------------------------------- |
-| `columns`    | `number \| Responsive<number>`  |         | Number of columns                                              |
-| `rows`       | `number \| Responsive<number>`  |         | Number of rows                                                 |
-| `fitContent` | `boolean`                       | `false` | Sizes rows by their content instead of keeping cells square    |
-| `hideGuides` | `"row" \| "column"`             |         | Hides the horizontal (`row`) or vertical (`column`) guides     |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | `number \| Responsive<number>` |  | Number of columns |
+| `rows` | `number \| Responsive<number>` |  | Number of rows |
+| `fitContent` | `boolean` | `false` | Sizes rows by their content instead of keeping cells square |
+| `hideGuides` | `"row" \| "column"` |  | Hides the horizontal (`row`) or vertical (`column`) guides |
 
 ### Grid.Cell
 
 A cell placed on the grid. Without `column` and `row` it takes the next free slot.
 
-| Prop     | Type                                       | Default | Description                                                                    |
-| -------- | ------------------------------------------ | ------- | ------------------------------------------------------------------------------ |
-| `column` | `string \| Responsive<string \| number>`   |         | CSS `grid-column` value, e.g. `"1/3"`                                          |
-| `row`    | `string \| Responsive<string \| number>`   |         | CSS `grid-row` value, e.g. `"2/4"`                                             |
-| `solid`  | `boolean`                                  | `false` | Removes the guides inside the area the cell spans. Requires `column` and `row` |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `column` | `string \| Responsive<string \| number>` |  | CSS `grid-column` value, e.g. `"1/3"` |
+| `row` | `string \| Responsive<string \| number>` |  | CSS `grid-row` value, e.g. `"2/4"` |
+| `solid` | `boolean` | `false` | Removes the guides inside the area the cell spans. Requires `column` and `row` |
 
 ### Grid.Cross
 
 A small cross marker drawn on a guide intersection. Lines are numbered like CSS grid lines, so a 4×4 grid has intersections from `1` to `5`.
 
-| Prop     | Type                           | Default | Description                     |
-| -------- | ------------------------------ | ------- | ------------------------------- |
-| `column` | `number \| Responsive<number>` |         | Grid line on the horizontal axis |
-| `row`    | `number \| Responsive<number>` |         | Grid line on the vertical axis   |
-| `size`   | `number`                       | `16`    | Size of the cross in pixels     |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `column` | `number \| Responsive<number>` |  | Grid line on the horizontal axis |
+| `row` | `number \| Responsive<number>` |  | Grid line on the vertical axis |
+| `size` | `number` | `16` | Size of the cross in pixels |
 
 ### Grid.Divider
 

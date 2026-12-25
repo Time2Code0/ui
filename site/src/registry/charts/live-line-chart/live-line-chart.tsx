@@ -1,12 +1,17 @@
 "use client";
 
+import type { ReactNode } from "react";
+import type {
+  LineConfig,
+  Margin,
+  TooltipData,
+} from "../chart-core/chart-context";
+import type { ChartDatum } from "../chart-utils/chart-data";
 import type { LiveLineProps } from "./live-line";
 
 import {
-  Children,
   isValidElement,
   memo,
-  type ReactNode,
   startTransition,
   useCallback,
   useEffect,
@@ -19,26 +24,18 @@ import { cn } from "cn";
 import { bisector } from "d3-array";
 import { scaleLinear, scaleTime } from "d3-scale";
 
-import {
-  ChartProvider,
-  type LineConfig,
-  type Margin,
-  type TooltipData,
-} from "../chart-core/chart-context";
+import { ChartProvider } from "../chart-core/chart-context";
 import { DEFAULT_CHART_LIFECYCLE } from "../chart-core/chart-phase";
 import { extractReferenceAreaConfigs } from "../chart-core/reference-area-config";
 import { wrapSingleYScale } from "../chart-core/y-axis-scales";
 import {
-  getChartChildName,
   partitionChartChildren,
+  toChildList,
 } from "../chart-utils/chart-children";
+import { toDate } from "../chart-utils/chart-data";
 import { hmsTimeFmt } from "../chart-utils/formatters";
 import { localPoint } from "../chart-utils/local-point";
 import { ParentSize } from "../chart-utils/parent-size";
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
 
 export interface LiveLinePoint {
   /** Unix time in seconds */
@@ -76,13 +73,9 @@ export interface LiveLineChartProps {
   window?: number;
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 const LERP_SPEED = 0.08;
 const DEFAULT_MARGIN: Margin = { bottom: 32, left: 16, right: 16, top: 24 };
-/** React commit interval for the live animation loop (~30fps). */
+
 const LIVE_FRAME_COMMIT_MS = 32;
 
 interface AnimFrame {
@@ -100,25 +93,32 @@ function computeTargetRange(
   if (data.length === 0) {
     return { yMax: 100, yMin: 0 };
   }
+
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
+
   for (const d of data) {
     if (d.value < min) {
       min = d.value;
     }
+
     if (d.value > max) {
       max = d.value;
     }
   }
+
   if (value < min) {
     min = value;
   }
+
   if (value > max) {
     max = value;
   }
+
   const rawRange = max - min;
   const paddingFactor = exaggerate ? 0.03 : 0.15;
   const rangePad = rawRange * paddingFactor || (exaggerate ? 0.04 : 10);
+
   return { yMax: max + rangePad, yMin: min - rangePad };
 }
 
@@ -128,18 +128,22 @@ function nextAnimFrame(
   targetValue: number,
   speed: number,
   isPaused: boolean
-): AnimFrame {
+) {
   const nextNow = isPaused ? prev.now : Date.now();
+
   const nextYMin =
     targetRange.yMin < prev.yMin
       ? targetRange.yMin
       : prev.yMin + (targetRange.yMin - prev.yMin) * speed;
+
   const nextYMax =
     targetRange.yMax > prev.yMax
       ? targetRange.yMax
       : prev.yMax + (targetRange.yMax - prev.yMax) * speed;
+
   const nextValue =
     prev.displayValue + (targetValue - prev.displayValue) * speed;
+
   return {
     displayValue: nextValue,
     now: nextNow,
@@ -148,83 +152,88 @@ function nextAnimFrame(
   };
 }
 
-function interpolateAtTime(
-  points: LiveLinePoint[],
-  timeSec: number
-): number | null {
-  if (points.length === 0) {
+function interpolateAtTime(points: LiveLinePoint[], timeSec: number) {
+  const firstPt = points.at(0);
+  const lastPt = points.at(-1);
+
+  if (!(firstPt && lastPt)) {
     return null;
   }
-  const firstPt = points[0] as LiveLinePoint;
-  const lastPt = points.at(-1) as LiveLinePoint;
+
   if (timeSec <= firstPt.time) {
     return firstPt.value;
   }
+
   if (timeSec >= lastPt.time) {
     return lastPt.value;
   }
+
   let lo = 0;
   let hi = points.length - 1;
+
   while (hi - lo > 1) {
     const mid = Math.floor((lo + hi) / 2);
     const midPt = points[mid];
+
     if (midPt && midPt.time <= timeSec) {
       lo = mid;
     } else {
       hi = mid;
     }
   }
+
   const p1 = points[lo];
+
   if (!p1) {
     return null;
   }
+
   const p2 = points[hi];
+
   if (!p2) {
     return null;
   }
+
   const dt = p2.time - p1.time;
+
   if (dt === 0) {
     return p1.value;
   }
+
   const t = (timeSec - p1.time) / dt;
+
   return p1.value + (p2.value - p1.value) * t;
 }
 
-const bisectTime = bisector<LiveLinePoint, number>((d) => d.time).left;
+const bisectTime = bisector<LiveLinePoint, number>((d) => d.time);
 
-function extractLiveLineConfigs(children: ReactNode): LineConfig[] {
+function extractLiveLineConfigs(children: ReactNode) {
   const configs: LineConfig[] = [];
-  Children.forEach(children, (child) => {
-    if (!isValidElement(child)) {
-      return;
+
+  for (const child of toChildList(children)) {
+    if (!isValidElement<Partial<LiveLineProps>>(child)) {
+      continue;
     }
-    const name = getChartChildName(child);
-    const props = child.props as LiveLineProps | undefined;
-    if (
-      (name === "LiveLine" || (props && "dataKey" in props)) &&
-      props?.dataKey
-    ) {
+
+    const { props } = child;
+
+    if (props.dataKey !== undefined && props.dataKey !== "") {
       configs.push({
         dataKey: props.dataKey,
-        stroke: props.stroke || "var(--color-chart-1)",
-        strokeWidth: props.strokeWidth || 2,
+        stroke: props.stroke ?? "var(--color-chart-1)",
+        strokeWidth: props.strokeWidth ?? 2,
       });
     }
-  });
+  }
+
   return configs;
 }
 
-// ---------------------------------------------------------------------------
-// Inner chart
-// ---------------------------------------------------------------------------
-
-function liveTooltipKey(
-  tooltip: TooltipData | null,
-  dataKey: string
-): string | null {
+function liveTooltipKey(tooltip: TooltipData | null, dataKey: string) {
   if (!tooltip) {
     return null;
   }
+
   return `${Math.round(tooltip.x)}:${Math.round(tooltip.yPositions[dataKey] ?? 0)}`;
 }
 
@@ -238,28 +247,34 @@ function resolveLiveTooltip(
   xTickUnitMs: number,
   data: LiveLinePoint[],
   dataKey: string
-): TooltipData | null {
+) {
   if (cursorX === null || innerWidth <= 0 || innerHeight <= 0) {
     return null;
   }
 
   const domainEndMs = frame.now + leadingMs;
+
   const xScaleNext = scaleTime()
     .domain([new Date(domainEndMs - windowMs), new Date(domainEndMs)])
     .range([0, innerWidth]);
+
   const yScaleNext = scaleLinear()
     .domain([frame.yMin, frame.yMax])
     .nice()
     .range([innerHeight, 0]);
+
   const timeMs = xScaleNext.invert(cursorX).getTime();
   const timeSec = timeMs / 1000;
   const visible = data.filter((p) => p.time >= (domainEndMs - windowMs) / 1000);
-  visible.push({ time: frame.now / 1000, value: frame.displayValue });
-  visible.push({
-    time: (frame.now + xTickUnitMs) / 1000,
-    value: frame.displayValue,
-  });
+  visible.push(
+    { time: frame.now / 1000, value: frame.displayValue },
+    {
+      time: (frame.now + xTickUnitMs) / 1000,
+      value: frame.displayValue,
+    }
+  );
   const val = interpolateAtTime(visible, timeSec);
+
   if (val === null) {
     return null;
   }
@@ -277,9 +292,10 @@ function shouldCommitLiveUpdates(
   lastFrameCommit: number,
   tooltipKey: string | null,
   lastTooltipKey: string | null
-): { commitFrame: boolean; commitTooltip: boolean } {
+) {
   const commitFrame = now - lastFrameCommit >= LIVE_FRAME_COMMIT_MS;
   const commitTooltip = tooltipKey !== lastTooltipKey;
+
   return { commitFrame, commitTooltip };
 }
 
@@ -312,294 +328,297 @@ function LiveLineChartInner(props: InnerProps) {
   return <LiveLineChartCore {...props} />;
 }
 
-const LiveLineChartCore = memo(function LiveLineChartCore({
-  data,
-  value,
-  dataKey,
-  windowSecs,
-  numXTicks,
-  nowOffsetUnits,
-  exaggerate,
-  lerpSpeed,
-  margin,
-  paused,
-  width,
-  height,
-  containerRef,
-  children,
-}: InnerProps) {
-  const windowMs = windowSecs * 1000;
-  const innerWidth = width - margin.left - margin.right;
-  const innerHeight = height - margin.top - margin.bottom;
+const LiveLineChartCore = memo(
+  ({
+    data,
+    value,
+    dataKey,
+    windowSecs,
+    numXTicks,
+    nowOffsetUnits,
+    exaggerate,
+    lerpSpeed,
+    margin,
+    paused,
+    width,
+    height,
+    containerRef,
+    children,
+  }: InnerProps) => {
+    const windowMs = windowSecs * 1000;
+    const innerWidth = width - margin.left - margin.right;
+    const innerHeight = height - margin.top - margin.bottom;
 
-  // ---- Animation state ----
-  // Lazy initializer: `Date.now()` runs once on mount, not on every render.
-  const [frame, setFrame] = useState<AnimFrame>(() => ({
-    displayValue: value,
-    now: Date.now(),
-    yMax: 100,
-    yMin: 0,
-  }));
-  // rAF-owned copy of the latest frame (replaced, never mutated).
-  const animRef = useRef<AnimFrame>(frame);
+    const [frame, setFrame] = useState<AnimFrame>(() => ({
+      displayValue: value,
+      now: Date.now(),
+      yMax: 100,
+      yMin: 0,
+    }));
 
-  const pausedRef = useRef(paused);
-  const dataRef = useRef(data);
-  const dataKeyRef = useRef(dataKey);
+    const animRef = useRef<AnimFrame>(frame);
 
-  // Latest values for the rAF loop — synced after commit, not during render.
-  useEffect(() => {
-    pausedRef.current = paused;
-    dataRef.current = data;
-    dataKeyRef.current = dataKey;
-  }, [paused, data, dataKey]);
+    const pausedRef = useRef(paused);
+    const dataRef = useRef(data);
+    const dataKeyRef = useRef(dataKey);
 
-  const targetRange = useMemo(
-    () => computeTargetRange(data, value, exaggerate),
-    [data, value, exaggerate]
-  );
+    // WARNING: sync these after commit; the animation loop reads them outside of React.
+    useEffect(() => {
+      pausedRef.current = paused;
+      dataRef.current = data;
+      dataKeyRef.current = dataKey;
+    }, [paused, data, dataKey]);
 
-  const lines = useMemo(() => extractLiveLineConfigs(children), [children]);
+    const targetRange = useMemo(
+      () => computeTargetRange(data, value, exaggerate),
+      [data, value, exaggerate]
+    );
 
-  // Leading offset (used in rAF for tooltip)
-  const xTickUnitMs = windowMs / (numXTicks - 1);
-  const leadingMs = nowOffsetUnits * xTickUnitMs;
+    const lines = useMemo(() => extractLiveLineConfigs(children), [children]);
 
-  // ---- rAF loop: update frame and tooltip in one place to avoid effect→setState loops ----
-  const cursorXRef = useRef<number | null>(null);
-  const [tooltipData, setTooltipData] = useState<TooltipData | null>(null);
-  const lastFrameCommitRef = useRef(0);
-  const lastTooltipKeyRef = useRef<string | null>(null);
+    const xTickUnitMs = windowMs / (numXTicks - 1);
+    const leadingMs = nowOffsetUnits * xTickUnitMs;
 
-  useEffect(() => {
-    let raf: number;
-    const tick = () => {
-      const next = nextAnimFrame(
-        animRef.current,
-        targetRange,
-        value,
-        lerpSpeed,
-        pausedRef.current
-      );
-      animRef.current = next;
+    const cursorXRef = useRef<number | null>(null);
+    const [tooltipData, setTooltipData] = useState<TooltipData | null>(null);
+    const lastFrameCommitRef = useRef(0);
+    const lastTooltipKeyRef = useRef<string | null>(null);
 
-      const nextTooltip = resolveLiveTooltip(
-        cursorXRef.current,
-        innerWidth,
-        innerHeight,
-        next,
-        leadingMs,
-        windowMs,
-        xTickUnitMs,
-        dataRef.current,
-        dataKeyRef.current
-      );
-      const now = performance.now();
-      const tooltipKey = liveTooltipKey(nextTooltip, dataKeyRef.current);
-      const { commitFrame, commitTooltip } = shouldCommitLiveUpdates(
-        now,
-        lastFrameCommitRef.current,
-        tooltipKey,
-        lastTooltipKeyRef.current
-      );
+    useEffect(() => {
+      let raf: number;
 
-      if (!(commitFrame || commitTooltip)) {
-        raf = requestAnimationFrame(tick);
-        return;
-      }
+      const tick = () => {
+        const next = nextAnimFrame(
+          animRef.current,
+          targetRange,
+          value,
+          lerpSpeed,
+          pausedRef.current
+        );
 
-      if (commitFrame) {
-        lastFrameCommitRef.current = now;
-      }
-      if (commitTooltip) {
-        lastTooltipKeyRef.current = tooltipKey;
-      }
+        animRef.current = next;
 
-      startTransition(() => {
+        const nextTooltip = resolveLiveTooltip(
+          cursorXRef.current,
+          innerWidth,
+          innerHeight,
+          next,
+          leadingMs,
+          windowMs,
+          xTickUnitMs,
+          dataRef.current,
+          dataKeyRef.current
+        );
+
+        const now = performance.now();
+        const tooltipKey = liveTooltipKey(nextTooltip, dataKeyRef.current);
+
+        const { commitFrame, commitTooltip } = shouldCommitLiveUpdates(
+          now,
+          lastFrameCommitRef.current,
+          tooltipKey,
+          lastTooltipKeyRef.current
+        );
+
+        if (!(commitFrame || commitTooltip)) {
+          raf = requestAnimationFrame(tick);
+
+          return;
+        }
+
         if (commitFrame) {
-          setFrame(next);
+          lastFrameCommitRef.current = now;
         }
+
         if (commitTooltip) {
-          setTooltipData(nextTooltip);
+          lastTooltipKeyRef.current = tooltipKey;
         }
-      });
+
+        startTransition(() => {
+          if (commitFrame) {
+            setFrame(next);
+          }
+
+          if (commitTooltip) {
+            setTooltipData(nextTooltip);
+          }
+        });
+
+        raf = requestAnimationFrame(tick);
+      };
 
       raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [
-    targetRange,
-    value,
-    lerpSpeed,
-    leadingMs,
-    windowMs,
-    xTickUnitMs,
-    innerWidth,
-    innerHeight,
-  ]);
 
-  const domainEndMs = frame.now + leadingMs;
+      return () => {
+        cancelAnimationFrame(raf);
+      };
+    }, [
+      targetRange,
+      value,
+      lerpSpeed,
+      leadingMs,
+      windowMs,
+      xTickUnitMs,
+      innerWidth,
+      innerHeight,
+    ]);
 
-  // ---- Scales ----
-  const xScale = useMemo(
-    () =>
-      scaleTime()
-        .domain([new Date(domainEndMs - windowMs), new Date(domainEndMs)])
-        .range([0, innerWidth]),
-    [domainEndMs, windowMs, innerWidth]
-  );
+    const domainEndMs = frame.now + leadingMs;
 
-  const yScale = useMemo(
-    () =>
-      scaleLinear()
-        .domain([frame.yMin, frame.yMax])
-        .nice()
-        .range([innerHeight, 0]),
-    [frame.yMin, frame.yMax, innerHeight]
-  );
+    const xScale = useMemo(
+      () =>
+        scaleTime()
+          .domain([new Date(domainEndMs - windowMs), new Date(domainEndMs)])
+          .range([0, innerWidth]),
+      [domainEndMs, windowMs, innerWidth]
+    );
 
-  // ---- Build context-compatible data ----
-  // Convert LiveLinePoint[] to Record<string, unknown>[] with 2 virtual points:
-  // 1. At "now" — the live tip where the dot sits
-  // 2. At "now + 1 unit" — a queued point that the line fades into
-  const contextData = useMemo(() => {
-    const windowStart = domainEndMs - windowMs;
-    let startIdx = bisectTime(data, windowStart / 1000, 0);
-    if (startIdx > 0) {
-      startIdx--;
-    }
-    const sliced = data.slice(startIdx);
-    const records: Record<string, unknown>[] = sliced.map((p) => ({
-      date: new Date(p.time * 1000),
-      [dataKey]: p.value,
-    }));
-    // Virtual point 1: the "now" position (where the live dot sits)
-    records.push({
-      date: new Date(frame.now),
-      [dataKey]: frame.displayValue,
-    });
-    // Virtual point 2: queued ahead (the line extends and fades into this)
-    records.push({
-      date: new Date(frame.now + xTickUnitMs),
-      [dataKey]: frame.displayValue,
-    });
-    return records;
-  }, [
-    data,
-    frame.now,
-    frame.displayValue,
-    domainEndMs,
-    windowMs,
-    dataKey,
-    xTickUnitMs,
-  ]);
+    const yScale = useMemo(
+      () =>
+        scaleLinear()
+          .domain([frame.yMin, frame.yMax])
+          .nice()
+          .range([innerHeight, 0]),
+      [frame.yMin, frame.yMax, innerHeight]
+    );
 
-  // ---- X accessor ----
-  const xAccessor = useCallback(
-    (d: Record<string, unknown>): Date =>
-      d.date instanceof Date ? d.date : new Date(d.date as number),
-    []
-  );
+    const contextData = useMemo(() => {
+      const windowStart = domainEndMs - windowMs;
+      let startIdx = bisectTime.left(data, windowStart / 1000, 0);
 
-  const handleMouseMove = useCallback(
-    (event: React.MouseEvent<SVGGElement>) => {
-      const coords = localPoint(event);
-      if (!coords) {
-        return;
+      if (startIdx > 0) {
+        startIdx -= 1;
       }
-      const x = coords.x - margin.left;
-      cursorXRef.current = x >= 0 && x <= innerWidth ? x : null;
-    },
-    [margin.left, innerWidth]
-  );
 
-  const handleMouseLeave = useCallback(() => {
-    cursorXRef.current = null;
-    lastTooltipKeyRef.current = null;
-    setTooltipData(null);
-  }, []);
+      const sliced = data.slice(startIdx);
 
-  // Date labels (for ChartTooltip's DateTicker — not used in live but needed for context)
-  const dateLabels = useMemo(
-    () => contextData.map((d) => hmsTimeFmt.format(xAccessor(d))),
-    [contextData, xAccessor]
-  );
+      const records: ChartDatum[] = sliced.map((p) => ({
+        date: new Date(p.time * 1000),
+        [dataKey]: p.value,
+      }));
 
-  const columnWidth = useMemo(() => {
-    if (contextData.length < 2) {
-      return 0;
-    }
-    return innerWidth / (contextData.length - 1);
-  }, [innerWidth, contextData.length]);
+      records.push(
+        {
+          date: new Date(frame.now),
+          [dataKey]: frame.displayValue,
+        },
+        {
+          date: new Date(frame.now + xTickUnitMs),
+          [dataKey]: frame.displayValue,
+        }
+      );
 
-  const layers = partitionChartChildren(children);
+      return records;
+    }, [
+      data,
+      frame.now,
+      frame.displayValue,
+      domainEndMs,
+      windowMs,
+      dataKey,
+      xTickUnitMs,
+    ]);
 
-  const referenceAreas = useMemo(
-    () => extractReferenceAreaConfigs(children),
-    [children]
-  );
+    const xAccessor = useCallback((d: ChartDatum) => toDate(d.date), []);
 
-  const contextValue = {
-    ...DEFAULT_CHART_LIFECYCLE,
-    animationDuration: 0,
-    columnWidth,
-    containerRef,
-    data: contextData,
-    dateLabels,
-    height,
-    innerHeight,
-    innerWidth,
-    isLoaded: true,
-    lines,
-    margin,
-    referenceAreas,
-    renderData: contextData,
-    setTooltipData,
-    tooltipData,
-    width,
-    xAccessor,
-    xScale,
-    yScale,
-    yScales: wrapSingleYScale(yScale),
-  };
+    const handleMouseMove = useCallback(
+      (event: React.MouseEvent<SVGGElement>) => {
+        const coords = localPoint(event);
 
-  return (
-    <ChartProvider value={contextValue}>
-      <svg
-        aria-hidden="true"
-        className="overflow-visible"
-        height={height}
-        width={width}
-      >
-        {layers.defs.length > 0 && <defs>{layers.defs}</defs>}
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: SVG group for mouse tracking */}
-        <g
-          onMouseLeave={handleMouseLeave}
-          onMouseMove={handleMouseMove}
-          style={{ cursor: "crosshair" }}
-          transform={`translate(${margin.left},${margin.top})`}
+        if (!coords) {
+          return;
+        }
+
+        const x = coords.x - margin.left;
+        cursorXRef.current = x >= 0 && x <= innerWidth ? x : null;
+      },
+      [margin.left, innerWidth]
+    );
+
+    const handleMouseLeave = useCallback(() => {
+      cursorXRef.current = null;
+      lastTooltipKeyRef.current = null;
+      setTooltipData(null);
+    }, []);
+
+    const dateLabels = useMemo(
+      () => contextData.map((d) => hmsTimeFmt.format(xAccessor(d))),
+      [contextData, xAccessor]
+    );
+
+    const columnWidth = useMemo(() => {
+      if (contextData.length < 2) {
+        return 0;
+      }
+
+      return innerWidth / (contextData.length - 1);
+    }, [innerWidth, contextData.length]);
+
+    const layers = partitionChartChildren(children);
+
+    const referenceAreas = useMemo(
+      () => extractReferenceAreaConfigs(children),
+      [children]
+    );
+
+    const contextValue = {
+      ...DEFAULT_CHART_LIFECYCLE,
+      animationDuration: 0,
+      columnWidth,
+      containerRef,
+      data: contextData,
+      dateLabels,
+      height,
+      innerHeight,
+      innerWidth,
+      isLoaded: true,
+      lines,
+      margin,
+      referenceAreas,
+      renderData: contextData,
+      setTooltipData,
+      tooltipData,
+      width,
+      xAccessor,
+      xScale,
+      yScale,
+      yScales: wrapSingleYScale(yScale),
+    };
+
+    return (
+      <ChartProvider value={contextValue}>
+        <svg
+          aria-hidden="true"
+          className="overflow-visible"
+          height={height}
+          width={width}
         >
-          <rect
-            fill="transparent"
-            height={innerHeight}
-            width={innerWidth}
-            x={0}
-            y={0}
-          />
-          {layers.clipExcluded}
-          {layers.underlay}
-          {layers.series}
-          {layers.postOverlay}
-        </g>
-      </svg>
-    </ChartProvider>
-  );
-});
+          {layers.defs.length > 0 && <defs>{layers.defs}</defs>}
+          <g
+            onMouseLeave={handleMouseLeave}
+            onMouseMove={handleMouseMove}
+            className="cursor-crosshair"
+            transform={`translate(${margin.left},${margin.top})`}
+          >
+            <rect
+              fill="transparent"
+              height={innerHeight}
+              width={innerWidth}
+              x={0}
+              y={0}
+            />
+            {layers.clipExcluded}
+            {layers.underlay}
+            {layers.series}
+            {layers.postOverlay}
+          </g>
+        </svg>
+      </ChartProvider>
+    );
+  }
+);
 
-// ---------------------------------------------------------------------------
-// Public component
-// ---------------------------------------------------------------------------
+LiveLineChartCore.displayName = "LiveLineChartCore";
 
 export function LiveLineChart({
   data,
@@ -621,9 +640,9 @@ export function LiveLineChart({
 
   return (
     <div
-      className={cn("relative w-full", className)}
+      className={cn("relative h-75 w-full touch-none", className)}
       ref={containerRef}
-      style={{ height: 300, touchAction: "none", ...style }}
+      style={{ ...style }}
     >
       <ParentSize debounceTime={10}>
         {({ width, height }) => (

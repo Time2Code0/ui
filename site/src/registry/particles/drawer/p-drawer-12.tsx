@@ -28,8 +28,10 @@ import { Form } from "@/registry/ui/form-baseui";
 import { Input } from "@/registry/ui/input";
 
 const FORM_TITLE = "Edit profile";
+
 const FORM_DESCRIPTION =
   "Make changes to your profile here. Click save when you're done.";
+
 const TRIGGER_LABEL = "Open";
 const CANCEL_LABEL = "Cancel";
 const SAVE_LABEL = "Save";

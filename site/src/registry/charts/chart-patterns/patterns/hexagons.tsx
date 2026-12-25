@@ -1,5 +1,3 @@
-import { cn } from "cn";
-
 import { Path } from "./path";
 
 export interface PatternHexagonsProps {
@@ -41,10 +39,12 @@ export function Hexagons({
   size = 3,
 }: PatternHexagonsProps) {
   const sqrtSize = Math.sqrt(size);
+
   return (
     <Path
       background={background}
-      className={cn("visx-pattern-hexagon", className)}
+      className={className}
+      data-slot="pattern-hexagon"
       fill={fill}
       height={sqrtSize}
       id={id}

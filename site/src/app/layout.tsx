@@ -3,15 +3,16 @@ import type { Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 
-import { ThemeProvider } from "./theme-provider";
-
-import "@/styles/globals.css";
+import { cn } from "cn";
 
 import { env } from "@/env";
+import "@/styles/globals.css";
 import { siteConfig } from "@/lib/config";
 import { createMetadata } from "@/lib/metadata";
 import { baseUrl } from "@/lib/utils";
 import { AnchoredToastProvider, ToastProvider } from "@/registry/ui/toast";
+
+import { ThemeProvider } from "./theme-provider";
 
 const geistSans = Geist({
   display: "swap",
@@ -69,10 +70,31 @@ export const viewport: Viewport = {
   ],
 };
 
+function TailwindIndicator() {
+  if (env.NODE_ENV === "production") {
+    return null;
+  }
+
+  return (
+    <div className="fixed inset-s-1 bottom-1 z-50 flex size-6 items-center justify-center rounded-full bg-foreground p-3 font-mono text-xs text-background">
+      <div className="block sm:hidden">xs</div>
+      <div className="hidden sm:block md:hidden">sm</div>
+      <div className="hidden md:block lg:hidden">md</div>
+      <div className="hidden lg:block xl:hidden">lg</div>
+      <div className="hidden xl:block 2xl:hidden">xl</div>
+      <div className="hidden 2xl:block">2xl</div>
+    </div>
+  );
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      className={`${geistSans.variable} ${geistMono.variable} ${readaction.variable}`}
+      className={cn(
+        geistSans.variable,
+        geistMono.variable,
+        readaction.variable
+      )}
       lang="en"
       suppressHydrationWarning
     >
@@ -89,22 +111,5 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </div>
       </body>
     </html>
-  );
-}
-
-function TailwindIndicator() {
-  if (env.NODE_ENV === "production") {
-    return null;
-  }
-
-  return (
-    <div className="fixed bottom-1 left-1 z-50 flex size-6 items-center justify-center rounded-full bg-foreground p-3 font-mono text-background text-xs">
-      <div className="block sm:hidden">xs</div>
-      <div className="hidden sm:block md:hidden">sm</div>
-      <div className="hidden md:block lg:hidden">md</div>
-      <div className="hidden lg:block xl:hidden">lg</div>
-      <div className="hidden xl:block 2xl:hidden">xl</div>
-      <div className="hidden 2xl:block">2xl</div>
-    </div>
   );
 }

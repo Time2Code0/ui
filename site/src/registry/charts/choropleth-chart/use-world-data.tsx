@@ -1,15 +1,19 @@
 "use client";
 
 import type { FeatureCollection, Geometry } from "geojson";
+import type { ReactNode } from "react";
 import type { GeometryCollection, Topology } from "topojson-specification";
+import type { ChartValue } from "../chart-utils/chart-data";
 
-import { createContext, type ReactNode, use, useEffect, useState } from "react";
+import { createContext, use, useEffect, useMemo, useState } from "react";
 
 import { feature } from "topojson-client";
 
+import { isObject } from "../chart-utils/type-guards";
+
 interface CountryProperties {
   name: string;
-  [key: string]: unknown;
+  [key: string]: ChartValue;
 }
 
 interface WorldTopology extends Topology {
@@ -21,56 +25,69 @@ interface WorldTopology extends Topology {
 const WORLD_DATA_URL =
   "https://raw.githubusercontent.com/subyfly/topojson/refs/heads/master/world-countries.json";
 
-// Global cache to avoid refetching across component mounts
 let globalWorldDataCache: FeatureCollection<
   Geometry,
   CountryProperties
 > | null = null;
+
 let globalFetchPromise: Promise<FeatureCollection<
   Geometry,
   CountryProperties
 > | null> | null = null;
 
-function fetchWorldData(): Promise<FeatureCollection<
-  Geometry,
-  CountryProperties
-> | null> {
-  // Return cached data if available
+function isWorldTopology(value: unknown): value is WorldTopology {
+  return (
+    isObject(value) &&
+    "type" in value &&
+    value.type === "Topology" &&
+    "objects" in value &&
+    isObject(value.objects)
+  );
+}
+
+async function fetchWorldData() {
   if (globalWorldDataCache) {
-    return Promise.resolve(globalWorldDataCache);
+    return globalWorldDataCache;
   }
 
-  // Return existing promise if fetch is in progress
   if (globalFetchPromise) {
-    return globalFetchPromise;
+    return await globalFetchPromise;
   }
 
-  // Start new fetch
   globalFetchPromise = (async () => {
     try {
       const response = await fetch(WORLD_DATA_URL);
-      const topology = (await response.json()) as WorldTopology;
-      const objectKey = Object.keys(topology.objects)[0];
-      if (!objectKey) {
+      const topology: unknown = await response.json();
+
+      if (!isWorldTopology(topology)) {
+        throw new Error("The response isn't a topology");
+      }
+
+      const [objectKey] = Object.keys(topology.objects);
+
+      if (objectKey === undefined || objectKey === "") {
         throw new Error("No objects found in topology");
       }
+
       const geoObject = topology.objects[objectKey];
+
       if (!geoObject) {
         throw new Error("Object not found in topology");
       }
-      const geojson = feature(
-        topology,
-        geoObject
-      ) as unknown as FeatureCollection<Geometry, CountryProperties>;
+
+      const geojson = feature(topology, geoObject);
+
       globalWorldDataCache = geojson;
+
       return geojson;
     } catch (error) {
       console.error("Failed to fetch world data:", error);
+
       return null;
     }
   })();
 
-  return globalFetchPromise;
+  return await globalFetchPromise;
 }
 
 interface WorldDataContextValue {
@@ -83,31 +100,38 @@ const WorldDataContext = createContext<WorldDataContextValue>({
   worldData: null,
 });
 
-export function WorldDataProvider({ children }: { children: ReactNode }) {
-  const [worldData, setWorldData] = useState<FeatureCollection<
-    Geometry,
-    CountryProperties
-  > | null>(globalWorldDataCache);
-  const [isLoading, setIsLoading] = useState(!globalWorldDataCache);
+export function useWorldDataStandalone() {
+  const [worldData, setWorldData] = useState(globalWorldDataCache);
 
   useEffect(() => {
-    // Resolves on the next microtask when the cache is already warm, so no
-    // state is set synchronously inside the effect.
     let cancelled = false;
-    fetchWorldData().then((data) => {
-      if (cancelled) {
-        return;
+
+    const load = async () => {
+      const data = await fetchWorldData();
+
+      if (!cancelled) {
+        setWorldData(data);
       }
-      setWorldData(data);
-      setIsLoading(false);
-    });
+    };
+
+    void load();
+
     return () => {
       cancelled = true;
     };
   }, []);
 
+  return useMemo<WorldDataContextValue>(
+    () => ({ isLoading: worldData === null, worldData }),
+    [worldData]
+  );
+}
+
+export function WorldDataProvider({ children }: { children: ReactNode }) {
+  const worldData = useWorldDataStandalone();
+
   return (
-    <WorldDataContext.Provider value={{ isLoading, worldData }}>
+    <WorldDataContext.Provider value={worldData}>
       {children}
     </WorldDataContext.Provider>
   );
@@ -115,31 +139,4 @@ export function WorldDataProvider({ children }: { children: ReactNode }) {
 
 export function useWorldData() {
   return use(WorldDataContext);
-}
-
-// Standalone hook for components that don't have the provider
-export function useWorldDataStandalone() {
-  const [worldData, setWorldData] = useState<FeatureCollection<
-    Geometry,
-    CountryProperties
-  > | null>(globalWorldDataCache);
-  const [isLoading, setIsLoading] = useState(!globalWorldDataCache);
-
-  useEffect(() => {
-    // Resolves on the next microtask when the cache is already warm, so no
-    // state is set synchronously inside the effect.
-    let cancelled = false;
-    fetchWorldData().then((data) => {
-      if (cancelled) {
-        return;
-      }
-      setWorldData(data);
-      setIsLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return { isLoading, worldData };
 }

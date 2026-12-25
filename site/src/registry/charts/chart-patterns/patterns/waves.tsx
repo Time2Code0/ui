@@ -1,5 +1,3 @@
-import { cn } from "cn";
-
 import { Path } from "./path";
 
 export interface PatternWavesProps {
@@ -43,7 +41,8 @@ export function Waves({
   return (
     <Path
       background={background}
-      className={cn("visx-pattern-wave", className)}
+      className={className}
+      data-slot="pattern-wave"
       fill={fill}
       height={height}
       id={id}

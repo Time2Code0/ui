@@ -17,11 +17,13 @@ export function ComponentPreviewStage({
 }) {
   const [key, setKey] = useState(0);
 
-  const handleRefresh = useCallback(() => setKey((prev) => prev + 1), []);
+  const handleRefresh = useCallback(() => {
+    setKey((prev) => prev + 1);
+  }, []);
 
   return (
     <>
-      <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1">
+      <div className="absolute inset-e-2.5 top-2.5 z-10 flex items-center gap-1">
         <OpenInV0Button name={name} />
 
         <Button

@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useId } from "react";
 
 import {
   AndroidIcon,
@@ -87,6 +87,7 @@ import {
   TableRow,
 } from "@/registry/ui/table";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/registry/ui/tabs";
+import { Toggle } from "@/registry/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/registry/ui/toggle-group";
 
 const people = {
@@ -176,7 +177,7 @@ export function SignUpDemo() {
         <div className="flex flex-col items-center gap-1.5 text-center">
           <span
             aria-hidden="true"
-            className="mb-2 flex size-8 items-center justify-center rounded-lg bg-foreground font-semibold text-background text-sm"
+            className="mb-2 flex size-8 items-center justify-center rounded-lg bg-foreground text-sm font-semibold text-background"
           >
             F
           </span>
@@ -197,7 +198,7 @@ export function SignUpDemo() {
           </Button>
         </div>
 
-        <div className="flex items-center gap-3 text-foreground-muted text-xs">
+        <div className="flex items-center gap-3 text-xs text-foreground-muted">
           <Separator className="flex-1" />
           or
           <Separator className="flex-1" />
@@ -233,7 +234,8 @@ export function SignUpDemo() {
         </Button>
       </div>
 
-      <p className="border-t bg-background-muted px-8 py-4 text-center text-foreground-muted text-sm">
+      {/* oxlint-disable-next-line outtrue/text-contrast -- the library's muted text color */}
+      <p className="border-t bg-background-muted px-8 py-4 text-center text-sm text-pretty text-foreground-muted">
         Already have an account?{" "}
         <span className="font-medium text-foreground">Sign in</span>
       </p>
@@ -251,7 +253,7 @@ export function VerifyDemo() {
           <Icon icon={Mail01Icon} size={18} />
         </span>
         <CardTitle>Check your inbox</CardTitle>
-        <CardDescription className="text-pretty">
+        <CardDescription>
           Enter the 6-digit code we sent to{" "}
           <span className="font-medium text-foreground">
             mara@fieldnote.app
@@ -273,7 +275,7 @@ export function VerifyDemo() {
               aria-label={
                 index === 0 ? undefined : `Digit ${index + 1} of ${OTP_LENGTH}`
               }
-              className="size-10!"
+              className="size-10"
             />
           </span>
         ))}
@@ -281,7 +283,7 @@ export function VerifyDemo() {
 
       <div className="flex w-full flex-col gap-3">
         <Button className="w-full">Verify email</Button>
-        <p className="text-foreground-muted text-xs">
+        <p className="text-xs text-pretty text-foreground-muted">
           Didn’t get a code?{" "}
           <span className="font-medium text-foreground">Resend in 0:42</span>
         </p>
@@ -304,6 +306,85 @@ const members: { id: PersonId; role: string; seen: string }[] = [
 ];
 
 const invites = ["sam@fieldnote.app"];
+
+function MemberRow({ member }: { member: (typeof members)[number] }) {
+  const person = people[member.id];
+  const [firstName = ""] = person.name.split(" ");
+  const email = `${firstName.toLowerCase()}@fieldnote.app`;
+
+  return (
+    <li className="flex h-14 items-center gap-3 border-b px-6">
+      <Avatar>
+        <AvatarFallback>{person.initials}</AvatarFallback>
+      </Avatar>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center gap-2 text-sm font-medium">
+          {person.name}
+          {member.role === "owner" ? (
+            <Badge size="sm" variant="secondary">
+              You
+            </Badge>
+          ) : null}
+        </span>
+        <span className="truncate text-xs text-foreground-muted">{email}</span>
+      </span>
+      <span className="w-24 text-xs text-foreground-muted">{member.seen}</span>
+      {member.role === "owner" ? (
+        <span className="w-28 px-2.5 text-sm text-foreground-muted">Owner</span>
+      ) : (
+        <Select defaultValue={member.role} items={roles}>
+          <SelectTrigger
+            aria-label={`Role for ${person.name}`}
+            className="w-28 min-w-0"
+            size="sm"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectPopup>
+            {roles.map((role) => (
+              <SelectItem key={role.value} value={role.value}>
+                {role.label}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+      )}
+      {member.role === "owner" ? (
+        <span aria-hidden="true" className="size-7 shrink-0" />
+      ) : (
+        <Menu>
+          <MenuTrigger
+            aria-label={`Actions for ${person.name}`}
+            render={<Button size="icon-sm" variant="ghost" />}
+          >
+            <Icon icon={MoreHorizontalIcon} />
+          </MenuTrigger>
+          <MenuPopup align="end">
+            <MenuItem>Copy email</MenuItem>
+            <MenuItem variant="destructive">Remove from workspace</MenuItem>
+          </MenuPopup>
+        </Menu>
+      )}
+    </li>
+  );
+}
+
+function InviteRow({ invite }: { invite: string }) {
+  return (
+    <li className="flex h-14 items-center gap-3 border-b px-6">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed text-foreground-muted">
+        <Icon icon={Mail01Icon} size={14} />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm">{invite}</span>
+      <Badge size="sm" variant="warning">
+        Invite sent
+      </Badge>
+      <Button size="xs" variant="ghost">
+        Revoke
+      </Button>
+    </li>
+  );
+}
 
 export function MembersDemo() {
   return (
@@ -360,84 +441,6 @@ export function MembersDemo() {
   );
 }
 
-function MemberRow({ member }: { member: (typeof members)[number] }) {
-  const person = people[member.id];
-  const email = `${person.name.split(" ")[0].toLowerCase()}@fieldnote.app`;
-
-  return (
-    <li className="flex h-14 items-center gap-3 border-b px-6">
-      <Avatar>
-        <AvatarFallback>{person.initials}</AvatarFallback>
-      </Avatar>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-center gap-2 font-medium text-sm">
-          {person.name}
-          {member.role === "owner" ? (
-            <Badge size="sm" variant="secondary">
-              You
-            </Badge>
-          ) : null}
-        </span>
-        <span className="truncate text-foreground-muted text-xs">{email}</span>
-      </span>
-      <span className="w-24 text-foreground-muted text-xs">{member.seen}</span>
-      {member.role === "owner" ? (
-        <span className="w-28 px-2.5 text-foreground-muted text-sm">Owner</span>
-      ) : (
-        <Select defaultValue={member.role} items={roles}>
-          <SelectTrigger
-            aria-label={`Role for ${person.name}`}
-            className="w-28 min-w-0"
-            size="sm"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectPopup>
-            {roles.map((role) => (
-              <SelectItem key={role.value} value={role.value}>
-                {role.label}
-              </SelectItem>
-            ))}
-          </SelectPopup>
-        </Select>
-      )}
-      {member.role === "owner" ? (
-        <span aria-hidden="true" className="size-7 shrink-0" />
-      ) : (
-        <Menu>
-          <MenuTrigger
-            aria-label={`Actions for ${person.name}`}
-            render={<Button size="icon-sm" variant="ghost" />}
-          >
-            <Icon icon={MoreHorizontalIcon} />
-          </MenuTrigger>
-          <MenuPopup align="end">
-            <MenuItem>Copy email</MenuItem>
-            <MenuItem variant="destructive">Remove from workspace</MenuItem>
-          </MenuPopup>
-        </Menu>
-      )}
-    </li>
-  );
-}
-
-function InviteRow({ invite }: { invite: string }) {
-  return (
-    <li className="flex h-14 items-center gap-3 border-b px-6">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed text-foreground-muted">
-        <Icon icon={Mail01Icon} size={14} />
-      </span>
-      <span className="min-w-0 flex-1 truncate text-sm">{invite}</span>
-      <Badge size="sm" variant="warning">
-        Invite sent
-      </Badge>
-      <Button size="xs" variant="ghost">
-        Revoke
-      </Button>
-    </li>
-  );
-}
-
 interface CommandEntry {
   label: string;
   shortcut?: string;
@@ -484,142 +487,65 @@ const commandGroups: { items: CommandEntry[]; value: string }[] = [
 
 export function CommandDemo() {
   return (
-    <Card className="size-full overflow-hidden bg-background-muted">
-      <Command items={commandGroups}>
-        <CommandInput
-          aria-label="Search Fieldnote"
-          autoFocus={false}
-          placeholder="Search or jump to…"
-        />
-        <CommandPanel className="mx-0 flex-1 rounded-t-xl">
-          <CommandEmpty>Nothing matches that.</CommandEmpty>
-          <CommandList>
-            {(group: (typeof commandGroups)[number]) => (
-              <Fragment key={group.value}>
-                <CommandGroup items={group.items}>
-                  <CommandGroupLabel>{group.value}</CommandGroupLabel>
-                  <CommandCollection>
-                    {(item: CommandEntry) => (
-                      <CommandItem key={item.value} value={item}>
-                        <span className="flex-1 truncate">{item.label}</span>
-                        {item.shortcut ? (
-                          <CommandShortcut>{item.shortcut}</CommandShortcut>
-                        ) : null}
-                      </CommandItem>
-                    )}
-                  </CommandCollection>
-                </CommandGroup>
-              </Fragment>
-            )}
-          </CommandList>
-        </CommandPanel>
-        <CommandFooter>
-          <span className="flex items-center gap-2">
-            <KbdGroup>
+    <Card className="size-full overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col bg-background-muted">
+        <Command items={commandGroups}>
+          <CommandInput
+            aria-label="Search Fieldnote"
+            autoFocus={false}
+            placeholder="Search or jump to…"
+          />
+          <CommandPanel className="mx-0 flex-1">
+            <CommandEmpty>Nothing matches that.</CommandEmpty>
+            <CommandList>
+              {(group: (typeof commandGroups)[number]) => (
+                <Fragment key={group.value}>
+                  <CommandGroup items={group.items}>
+                    <CommandGroupLabel>{group.value}</CommandGroupLabel>
+                    <CommandCollection>
+                      {(item: CommandEntry) => (
+                        <CommandItem key={item.value} value={item}>
+                          <span className="flex-1 truncate">{item.label}</span>
+                          {item.shortcut !== undefined &&
+                          item.shortcut !== "" ? (
+                            <CommandShortcut>{item.shortcut}</CommandShortcut>
+                          ) : null}
+                        </CommandItem>
+                      )}
+                    </CommandCollection>
+                  </CommandGroup>
+                </Fragment>
+              )}
+            </CommandList>
+          </CommandPanel>
+          <CommandFooter>
+            <span className="flex items-center gap-2">
+              <KbdGroup>
+                <Kbd>
+                  <Icon icon={ArrowUpIcon} />
+                </Kbd>
+                <Kbd>
+                  <Icon icon={ArrowDownIcon} />
+                </Kbd>
+              </KbdGroup>
+              Navigate
+            </span>
+            <span className="flex items-center gap-2">
               <Kbd>
-                <Icon icon={ArrowUpIcon} />
+                <Icon icon={CornerDownLeftIcon} />
               </Kbd>
-              <Kbd>
-                <Icon icon={ArrowDownIcon} />
-              </Kbd>
-            </KbdGroup>
-            Navigate
-          </span>
-          <span className="flex items-center gap-2">
-            <Kbd>
-              <Icon icon={CornerDownLeftIcon} />
-            </Kbd>
-            Open
-          </span>
-        </CommandFooter>
-      </Command>
+              Open
+            </span>
+          </CommandFooter>
+        </Command>
+      </div>
     </Card>
   );
 }
 
 const EARLIER_DONE = 12;
+
 const TOTAL_TASKS = 22;
-
-export function TasksDemo() {
-  const done =
-    EARLIER_DONE + tasks.filter((task) => task.status === "done").length;
-
-  return (
-    <Card className="size-full overflow-hidden">
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b px-5">
-        <CardTitle>Checkout v3</CardTitle>
-        <Badge size="sm" variant="success">
-          On track
-        </Badge>
-        <div className="ms-auto flex items-center gap-4">
-          <Progress className="w-28" value={(done / TOTAL_TASKS) * 100}>
-            <ProgressTrack className="h-1.5">
-              <ProgressIndicator className="bg-success" />
-            </ProgressTrack>
-          </Progress>
-          <span className="text-foreground-muted text-xs tabular-nums">
-            {done}/{TOTAL_TASKS}
-          </span>
-          <AvatarGroup className="[--avatar-size:--spacing(6)]">
-            {(["mara", "theo", "priya", "kenji"] as const).map((id) => (
-              <Avatar key={id} title={people[id].name}>
-                <AvatarFallback>{people[id].initials}</AvatarFallback>
-              </Avatar>
-            ))}
-          </AvatarGroup>
-        </div>
-      </div>
-
-      <div className="flex h-13 shrink-0 items-center gap-2 px-5">
-        <InputGroup className="w-56">
-          <InputGroupAddon>
-            <Icon icon={Search01Icon} />
-          </InputGroupAddon>
-          <InputGroupInput
-            aria-label="Search tasks"
-            autoComplete="off"
-            placeholder="Search tasks"
-            size="sm"
-          />
-        </InputGroup>
-        <ToggleGroup
-          aria-label="Filter tasks"
-          defaultValue={["all"]}
-          size="sm"
-          variant="outline"
-        >
-          <ToggleGroupItem value="all">All</ToggleGroupItem>
-          <ToggleGroupItem value="open">Open</ToggleGroupItem>
-          <ToggleGroupItem value="done">Done</ToggleGroupItem>
-        </ToggleGroup>
-        <Button className="ms-auto" size="sm">
-          <Icon icon={PlusSignIcon} />
-          New task
-        </Button>
-      </div>
-
-      <Table className="table-fixed">
-        <TableHeader>
-          <TableRow className="hover:bg-transparent!">
-            <TableHead className="ps-5 has-[[role=checkbox]]:w-11">
-              <Checkbox aria-label="Select all tasks" />
-            </TableHead>
-            <TableHead className="w-20">ID</TableHead>
-            <TableHead>Task</TableHead>
-            <TableHead className="w-28">Status</TableHead>
-            <TableHead className="w-24">Assignee</TableHead>
-            <TableHead className="w-20 pe-5 text-right">Due</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {tasks.map((task) => (
-            <TaskRow key={task.id} task={task} />
-          ))}
-        </TableBody>
-      </Table>
-    </Card>
-  );
-}
 
 const statusTone: Record<StatusId, string> = {
   done: "text-success-foreground",
@@ -634,7 +560,7 @@ function TaskRow({ task }: { task: Task }) {
       <TableCell className="ps-5 has-[[role=checkbox]]:w-11">
         <Checkbox aria-label={`Select ${task.id}`} />
       </TableCell>
-      <TableCell className="text-foreground-muted text-xs tabular-nums">
+      <TableCell className="text-xs text-foreground-muted tabular-nums">
         {task.id}
       </TableCell>
       <TableCell
@@ -645,7 +571,7 @@ function TaskRow({ task }: { task: Task }) {
         {task.title}
       </TableCell>
       <TableCell>
-        <span className="flex items-center gap-2 text-[0.8125rem]">
+        <span className="flex items-center gap-2 text-2sm">
           <svg
             aria-hidden="true"
             className={cn("size-3.5 shrink-0", statusTone[task.status])}
@@ -693,21 +619,103 @@ function TaskRow({ task }: { task: Task }) {
         </span>
       </TableCell>
       <TableCell>
-        <span className="flex items-center gap-2 text-[0.8125rem]">
+        <span className="flex items-center gap-2 text-2sm">
           <Avatar className="[--avatar-size:--spacing(5)]">
             <AvatarFallback>{people[task.assignee].initials}</AvatarFallback>
           </Avatar>
           {people[task.assignee].name.split(" ")[0]}
         </span>
       </TableCell>
-      <TableCell className="pe-5 text-right text-[0.8125rem] tabular-nums">
+      <TableCell className="pe-5 text-end text-2sm tabular-nums">
         {task.due}
       </TableCell>
     </TableRow>
   );
 }
 
+export function TasksDemo() {
+  const done =
+    EARLIER_DONE + tasks.filter((task) => task.status === "done").length;
+
+  return (
+    <Card className="size-full overflow-hidden">
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b px-5">
+        <CardTitle>Checkout v3</CardTitle>
+        <Badge size="sm" variant="success">
+          On track
+        </Badge>
+        <div className="ms-auto flex items-center gap-4">
+          <Progress className="w-28" value={(done / TOTAL_TASKS) * 100}>
+            <ProgressTrack className="h-1.5">
+              <ProgressIndicator variant="success" />
+            </ProgressTrack>
+          </Progress>
+          <span className="text-xs text-foreground-muted tabular-nums">
+            {done}/{TOTAL_TASKS}
+          </span>
+          <AvatarGroup className="[--avatar-size:--spacing(6)]">
+            {(["mara", "theo", "priya", "kenji"] as const).map((id) => (
+              <Avatar key={id} title={people[id].name}>
+                <AvatarFallback>{people[id].initials}</AvatarFallback>
+              </Avatar>
+            ))}
+          </AvatarGroup>
+        </div>
+      </div>
+
+      <div className="flex h-13 shrink-0 items-center gap-2 px-5">
+        <InputGroup className="w-56">
+          <InputGroupAddon>
+            <Icon icon={Search01Icon} />
+          </InputGroupAddon>
+          <InputGroupInput
+            aria-label="Search tasks"
+            autoComplete="off"
+            placeholder="Search tasks"
+            size="sm"
+          />
+        </InputGroup>
+        <ToggleGroup
+          aria-label="Filter tasks"
+          defaultValue={["all"]}
+          size="sm"
+          variant="outline"
+        >
+          <ToggleGroupItem value="all">All</ToggleGroupItem>
+          <ToggleGroupItem value="open">Open</ToggleGroupItem>
+          <ToggleGroupItem value="done">Done</ToggleGroupItem>
+        </ToggleGroup>
+        <Button className="ms-auto" size="sm">
+          <Icon icon={PlusSignIcon} />
+          New task
+        </Button>
+      </div>
+
+      <Table className="table-fixed">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="ps-5 has-[[role=checkbox]]:w-11">
+              <Checkbox aria-label="Select all tasks" />
+            </TableHead>
+            <TableHead className="w-20">ID</TableHead>
+            <TableHead>Task</TableHead>
+            <TableHead className="w-28">Status</TableHead>
+            <TableHead className="w-24">Assignee</TableHead>
+            <TableHead className="w-20 pe-5 text-end">Due</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {tasks.map((task) => (
+            <TaskRow key={task.id} task={task} />
+          ))}
+        </TableBody>
+      </Table>
+    </Card>
+  );
+}
+
 const TODAY = new Date(2026, 9, 15);
+
 const slots = ["09:30", "11:00", "14:00", "16:30"];
 
 export function ScheduleDemo() {
@@ -719,10 +727,10 @@ export function ScheduleDemo() {
         </Avatar>
         <div className="flex flex-col gap-1">
           <CardTitle>Design review with Kenji</CardTitle>
-          <CardDescription className="flex items-center gap-1.5 text-xs">
+          <p className="flex items-center gap-1.5 text-xs text-pretty text-foreground-muted">
             <Icon icon={Video01Icon} size={14} />
             30 min · Video call
-          </CardDescription>
+          </p>
         </div>
       </div>
 
@@ -742,13 +750,9 @@ export function ScheduleDemo() {
         size="sm"
       >
         {slots.map((time) => (
-          <ToggleGroupItem
-            className="border-foreground/10 bg-background tabular-nums data-pressed:border-foreground"
-            key={time}
-            value={time}
-          >
-            {time}
-          </ToggleGroupItem>
+          <Toggle key={time} size="sm" value={time} variant="outline">
+            <span className="tabular-nums">{time}</span>
+          </Toggle>
         ))}
       </ToggleGroup>
 
@@ -758,26 +762,31 @@ export function ScheduleDemo() {
 }
 
 type PlanId = "starter" | "team" | "business";
+
 type Period = "monthly" | "yearly";
 
-const plans: {
+interface Plan {
   description: string;
   id: PlanId;
   name: string;
   price: Record<Period, number>;
-}[] = [
+}
+
+const checkoutPlan: Plan = {
+  description: "Unlimited projects and guests.",
+  id: "team",
+  name: "Team",
+  price: { monthly: 12, yearly: 10 },
+};
+
+const plans: Plan[] = [
   {
     description: "For side projects, up to 3 members.",
     id: "starter",
     name: "Starter",
     price: { monthly: 0, yearly: 0 },
   },
-  {
-    description: "Unlimited projects and guests.",
-    id: "team",
-    name: "Team",
-    price: { monthly: 12, yearly: 10 },
-  },
+  checkoutPlan,
   {
     description: "SSO, audit log, priority help.",
     id: "business",
@@ -816,8 +825,8 @@ export function PlansDemo() {
           <TabsPanel className="flex flex-col" key={period} value={period}>
             <RadioGroup aria-label="Plan" className="gap-2" defaultValue="team">
               {plans.map((item) => (
-                <Label
-                  className="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors has-data-checked:border-foreground/40 has-data-checked:bg-background-muted"
+                <label
+                  className="flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm/4 font-medium transition-colors has-data-checked:border-foreground/40 has-data-checked:bg-background-muted"
                   key={item.id}
                 >
                   <Radio className="mt-px" value={item.id} />
@@ -830,7 +839,7 @@ export function PlansDemo() {
                         </Badge>
                       ) : null}
                     </span>
-                    <span className="font-normal text-foreground-muted text-xs">
+                    <span className="text-xs font-normal text-foreground-muted">
                       {item.description}
                     </span>
                   </span>
@@ -838,11 +847,11 @@ export function PlansDemo() {
                     {item.price[period] === 0
                       ? "Free"
                       : `$${item.price[period]}`}
-                    <span className="font-normal text-foreground-muted text-xs">
+                    <span className="text-xs font-normal text-foreground-muted">
                       {item.price[period] === 0 ? "forever" : "seat / mo"}
                     </span>
                   </span>
-                </Label>
+                </label>
               ))}
             </RadioGroup>
           </TabsPanel>
@@ -863,14 +872,13 @@ const countries = [
 ];
 
 export function CheckoutDemo() {
-  const [, plan] = plans;
-  const perSeat = plan.price.monthly;
+  const perSeat = checkoutPlan.price.monthly;
   const total = perSeat * SEATS;
 
   return (
     <Card className="size-full gap-5 overflow-hidden p-6">
       <div className="flex flex-col gap-1.5">
-        <CardTitle>Upgrade to {plan.name}</CardTitle>
+        <CardTitle>Upgrade to {checkoutPlan.name}</CardTitle>
         <CardDescription>Billed monthly. Cancel any time.</CardDescription>
       </div>
 
@@ -926,9 +934,9 @@ export function CheckoutDemo() {
             </SelectPopup>
           </Select>
         </Field>
-        <Label className="font-normal">
+        <Label>
           <Checkbox defaultChecked />
-          Save card for future payments
+          <span className="font-normal">Save card for future payments</span>
         </Label>
       </div>
 
@@ -962,40 +970,42 @@ export function UsageDemo() {
               Active
             </Badge>
           </div>
-          <p className="font-semibold text-2xl tabular-nums tracking-[-0.02em]">
+          <p className="text-2xl font-semibold tracking-heading tabular-nums">
             $72
-            <span className="font-normal text-foreground-muted text-sm tracking-normal">
+            <span className="text-sm font-normal tracking-normal text-foreground-muted">
               {" "}
               / month
             </span>
           </p>
-          <CardDescription className="text-xs">
+          <p className="text-xs text-pretty text-foreground-muted">
             Renews on Nov 1, 2026
-          </CardDescription>
+          </p>
         </div>
 
         <div className="flex flex-col gap-4">
           {usage.map((item) => {
             const percent = (item.value / item.max) * 100;
+
             return (
               <Meter key={item.label} value={percent}>
                 <div className="flex items-center justify-between">
-                  <MeterLabel className="font-normal text-[0.8125rem]">
+                  {/* oxlint-disable-next-line outtrue/layout-only-classname, outtrue/no-raw-values, shadcn/no-arbitrary-values, shadcn/no-restyle -- the label is part of a demo that is smaller than the real component */}
+                  <MeterLabel className="text-[0.8125rem] font-normal">
                     {item.label}
                   </MeterLabel>
-                  <span className="text-foreground-muted text-xs tabular-nums">
+                  <span className="text-xs text-foreground-muted tabular-nums">
                     {item.value.toLocaleString("en-US")} of{" "}
                     {item.max.toLocaleString("en-US")}
                     {item.unit}
                   </span>
                 </div>
-                <MeterTrack className="h-1.5 rounded-full">
-                  <MeterIndicator
-                    className={
-                      percent > 75 ? "rounded-full bg-warning" : "rounded-full"
-                    }
-                  />
-                </MeterTrack>
+                <div className="overflow-hidden rounded-full">
+                  <MeterTrack className="h-1.5">
+                    <MeterIndicator
+                      variant={percent > 75 ? "warning" : "default"}
+                    />
+                  </MeterTrack>
+                </div>
               </Meter>
             );
           })}
@@ -1014,18 +1024,18 @@ export function UsageDemo() {
       <div className="flex min-w-0 flex-col">
         <div className="flex items-center justify-between gap-4 px-6 pt-6 pb-3">
           <CardTitle>Invoices</CardTitle>
-          <span className="flex items-center gap-2 text-foreground-muted text-xs">
+          <span className="flex items-center gap-2 text-xs text-foreground-muted">
             <Icon icon={CreditCardIcon} size={14} />
             Visa ending 4242
           </span>
         </div>
         <Table>
           <TableHeader>
-            <TableRow className="hover:bg-transparent!">
+            <TableRow>
               <TableHead className="ps-6">Date</TableHead>
               <TableHead>Amount</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="pe-6 text-right">
+              <TableHead className="pe-6 text-end">
                 <span className="sr-only">Download</span>
               </TableHead>
             </TableRow>
@@ -1042,7 +1052,7 @@ export function UsageDemo() {
                     Paid
                   </Badge>
                 </TableCell>
-                <TableCell className="pe-4 text-right">
+                <TableCell className="pe-4 text-end">
                   <Button
                     aria-label={`Download invoice from ${invoice.date}`}
                     size="icon-sm"
@@ -1069,10 +1079,10 @@ export function WaitlistDemo() {
       </Pill>
 
       <div className="flex flex-col gap-2">
-        <CardTitle className="text-balance text-[1.375rem] leading-tight tracking-[-0.02em]">
+        <h3 className="text-title leading-tight font-semibold tracking-heading text-balance">
           Fieldnote is coming to Android
-        </CardTitle>
-        <CardDescription className="text-pretty">
+        </h3>
+        <CardDescription>
           Triage tasks and reply to threads from anywhere. Join the waitlist and
           we’ll send your invite first.
         </CardDescription>
@@ -1086,7 +1096,7 @@ export function WaitlistDemo() {
             </Avatar>
           ))}
         </AvatarGroup>
-        <span className="text-foreground-muted text-sm">
+        <span className="text-sm text-foreground-muted">
           <span className="font-medium text-foreground tabular-nums">
             <Counter to={2418} />
           </span>{" "}
@@ -1135,6 +1145,8 @@ const releases = [
 ];
 
 export function ChangelogDemo() {
+  const emailId = useId();
+
   return (
     <Card className="size-full overflow-hidden">
       <div className="flex flex-col gap-1.5 px-6 pt-6 pb-5">
@@ -1142,7 +1154,7 @@ export function ChangelogDemo() {
         <CardDescription>New in Fieldnote, every two weeks.</CardDescription>
       </div>
 
-      <ol className="relative flex flex-1 flex-col gap-5 px-6 before:absolute before:top-2 before:bottom-6 before:left-[1.8125rem] before:w-px before:bg-foreground/10">
+      <ol className="relative flex flex-1 flex-col gap-5 px-6 before:absolute before:inset-s-7.25 before:top-2 before:bottom-6 before:w-px before:bg-foreground/10">
         {releases.map((release, index) => (
           <li className="relative flex gap-4" key={release.version}>
             <span
@@ -1154,7 +1166,7 @@ export function ChangelogDemo() {
               }
             />
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="flex items-center gap-2 text-foreground-muted text-xs">
+              <span className="flex items-center gap-2 text-xs text-foreground-muted">
                 <Badge size="sm" variant="outline">
                   v{release.version}
                 </Badge>
@@ -1163,8 +1175,8 @@ export function ChangelogDemo() {
                   <ShinyText className="font-medium">Just shipped</ShinyText>
                 ) : null}
               </span>
-              <span className="font-medium text-sm">{release.title}</span>
-              <span className="text-pretty text-[0.8125rem] text-foreground-muted leading-relaxed">
+              <span className="text-sm font-medium">{release.title}</span>
+              <span className="text-2sm leading-relaxed text-pretty text-foreground-muted">
                 {release.description}
               </span>
             </div>
@@ -1172,10 +1184,12 @@ export function ChangelogDemo() {
         ))}
       </ol>
 
-      <Label className="justify-between border-t bg-background-muted px-6 py-4 font-normal">
-        Email me about new releases
-        <Switch defaultChecked />
-      </Label>
+      <div className="border-t bg-background-muted px-6 py-4">
+        <Label className="flex justify-between" htmlFor={emailId}>
+          <span className="font-normal">Email me about new releases</span>
+          <Switch defaultChecked id={emailId} />
+        </Label>
+      </div>
     </Card>
   );
 }
@@ -1186,7 +1200,7 @@ const customers = [
   { className: "font-medium italic", name: "Halcyon" },
   { className: "font-bold tracking-[0.12em] uppercase", name: "Kestrel" },
   { className: "font-semibold", name: "parcel." },
-  { className: "font-medium tracking-[-0.02em]", name: "Juniper" },
+  { className: "font-medium tracking-heading", name: "Juniper" },
   { className: "font-mono font-semibold", name: "orbit/" },
 ];
 
@@ -1200,16 +1214,16 @@ export function ProofDemo() {
   return (
     <Card className="size-full overflow-hidden">
       <div className="flex flex-col items-center gap-3 border-b pt-6">
-        <p className="text-foreground-muted text-xs">
+        <p className="text-xs text-pretty text-foreground-muted">
           Trusted by product teams at
         </p>
         <Marquee
-          className="w-full [--duration:28s] [--gap:3rem] [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]"
+          className="w-full [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)] [--duration:28s] [--gap:3rem]"
           repeat={3}
         >
           {customers.map((customer) => (
             <span
-              className={`text-foreground/60 text-lg ${customer.className}`}
+              className={cn("text-lg text-foreground/60", customer.className)}
               key={customer.name}
             >
               {customer.name}
@@ -1221,13 +1235,13 @@ export function ProofDemo() {
       <dl className="grid grid-cols-3 border-b">
         {stats.map((stat) => (
           <div
-            className="flex flex-col gap-1 not-last:border-e px-6 py-5"
+            className="flex flex-col gap-1 px-6 py-5 not-last:border-e"
             key={stat.label}
           >
-            <dt className="order-last text-pretty text-foreground-muted text-xs">
+            <dt className="order-last text-xs text-pretty text-foreground-muted">
               {stat.label}
             </dt>
-            <dd className="font-semibold text-2xl tabular-nums tracking-[-0.02em]">
+            <dd className="text-2xl font-semibold tracking-heading tabular-nums">
               <Counter to={stat.value} />
             </dd>
           </div>
@@ -1235,7 +1249,7 @@ export function ProofDemo() {
       </dl>
 
       <figure className="flex flex-1 flex-col justify-center gap-4 px-6">
-        <blockquote className="text-pretty text-[1.0625rem] leading-relaxed tracking-[-0.01em]">
+        <blockquote className="text-quote leading-relaxed tracking-quote text-pretty">
           “We cut three tools and our Friday update went from an hour to ten
           minutes. The team actually reads it now.”
         </blockquote>
@@ -1245,7 +1259,7 @@ export function ProofDemo() {
           </Avatar>
           <span className="flex flex-col gap-0.5 text-sm">
             <span className="font-medium">Lena Brandt</span>
-            <span className="text-foreground-muted text-xs">
+            <span className="text-xs text-foreground-muted">
               Head of Product, Kestrel
             </span>
           </span>

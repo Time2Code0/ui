@@ -8,19 +8,50 @@ import { NextProvider } from "fumadocs-core/framework/next";
 import { getComponentThumbnail } from "@/components/thumbnails";
 import { getLayoutTabs } from "@/lib/docs-tree";
 import { getRegistryItem } from "@/lib/registry";
+import { getMetaText, renderRegistryItem } from "@/lib/registry-component";
 import { source } from "@/lib/source";
-import { Index } from "@/registry/__index__";
 import { Spinner } from "@/registry/ui/loading";
 import { SidebarInset, SidebarProvider } from "@/registry/ui/sidebar";
 
 import { DocsSidebar } from "./docs-sidebar";
 import { DemoFit } from "./layout.client";
 
+function DisplayPreview({
+  item,
+  children,
+}: {
+  item: PageTree.Item;
+  children: React.ReactNode;
+}) {
+  const hasDescription = Boolean(item.description);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none relative flex h-44 items-center justify-center overflow-hidden rounded-sm border bg-background"
+        inert
+      >
+        {children}
+      </div>
+
+      <div className="flex flex-col gap-0.5 px-1.5 pb-1">
+        <p className="text-sm font-medium">{item.name}</p>
+        {hasDescription ? (
+          <p className="text-xs text-pretty text-foreground-muted">
+            {item.description}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 async function getPreviews(
   nodes: PageTree.Node[]
 ): Promise<Map<string, React.ReactNode>> {
   const nodeResults = await Promise.all(
-    nodes.map(async (node): Promise<Map<string, React.ReactNode>> => {
+    nodes.map(async (node) => {
       const result = new Map<string, React.ReactNode>();
 
       if (node.type === "separator") {
@@ -28,27 +59,24 @@ async function getPreviews(
       }
 
       if (node.type === "folder") {
-        return getPreviews(node.children);
+        return await getPreviews(node.children);
       }
 
       const slug = node.url.split("/").pop();
       const name = `p-${slug}-1`;
-      const Component = Index[name as keyof typeof Index];
+      const preview = renderRegistryItem(name);
       const thumbnail = getComponentThumbnail(slug ?? "");
 
-      if (Component === undefined && thumbnail === undefined) {
+      if (preview === null && thumbnail === undefined) {
         return result;
       }
 
       let metaClassName = "";
 
-      if (Component !== undefined) {
+      if (preview !== null) {
         const registryItem = await getRegistryItem(name);
 
-        metaClassName =
-          typeof registryItem.meta?.className === "string"
-            ? registryItem.meta.className
-            : "";
+        metaClassName = getMetaText(registryItem.meta, "className") ?? "";
       }
 
       result.set(
@@ -57,17 +85,17 @@ async function getPreviews(
           <Suspense
             fallback={<Spinner className="size-4 text-foreground-muted" />}
           >
-            {Component ? (
+            {preview === null ? (
+              thumbnail
+            ) : (
               <DemoFit
                 className={cn(
                   node.url.startsWith("/docs/charts/") && "w-full",
                   metaClassName
                 )}
               >
-                <Component />
+                {preview}
               </DemoFit>
-            ) : (
-              thumbnail
             )}
           </Suspense>
         </DisplayPreview>
@@ -97,39 +125,11 @@ export default async function Layout({ children }: LayoutProps<"/docs">) {
     <NextProvider>
       <SidebarProvider>
         <DocsSidebar previews={previews} tabs={tabs} tree={source.pageTree} />
+        {/* oxlint-disable-next-line shadcn/no-restyle, outtrue/layout-only-classname -- the decorative page outlines sit behind the content */}
         <SidebarInset className="min-w-0 bg-transparent">
           {children}
         </SidebarInset>
       </SidebarProvider>
     </NextProvider>
-  );
-}
-
-async function DisplayPreview({
-  item,
-  children,
-}: {
-  item: PageTree.Item;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none relative flex h-44 items-center justify-center overflow-hidden rounded-sm border bg-background"
-        inert
-      >
-        {children}
-      </div>
-
-      <div className="flex flex-col gap-0.5 px-1.5 pb-1">
-        <p className="font-medium text-sm">{item.name}</p>
-        {item.description ? (
-          <p className="text-pretty text-foreground-muted text-xs">
-            {item.description}
-          </p>
-        ) : null}
-      </div>
-    </div>
   );
 }

@@ -1,15 +1,18 @@
 "use client";
 
-import { type ComponentProps, createContext, type FC, use, useId } from "react";
+import type { UseShikiOptions } from "fumadocs-core/highlight/shiki/react";
+import type { ComponentProps } from "react";
+import type { CodeBlockProps } from "./codeblock";
+
+import { createContext, use, useId } from "react";
 
 import { cn } from "cn";
 import { defaultShikiFactory } from "fumadocs-core/highlight/shiki/full";
-import {
-  type UseShikiOptions,
-  useShikiDynamic,
-} from "fumadocs-core/highlight/shiki/react";
+import { useShikiDynamic } from "fumadocs-core/highlight/shiki/react";
 
-import { CodeBlock, type CodeBlockProps, Pre } from "./codeblock";
+import { isString } from "@/lib/type-guards";
+
+import { CodeBlock, Pre } from "./codeblock";
 
 export interface DynamicCodeblockProps {
   code: string;
@@ -24,7 +27,7 @@ export interface DynamicCodeblockProps {
   /**
    * Wrap in React `<Suspense />` and provide a fallback.
    *
-   * @defaultValue true
+   * @default true
    */
   wrapInSuspense?: boolean;
 }
@@ -32,6 +35,10 @@ export interface DynamicCodeblockProps {
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never;
+
+const DEFAULT_OPTIONS: NonNullable<DynamicCodeblockProps["options"]> = {
+  themes: { dark: "github-dark", light: "github-light" },
+};
 
 const PropsContext = createContext<CodeBlockProps | undefined>(undefined);
 
@@ -43,58 +50,32 @@ function DefaultPre(props: ComponentProps<"pre">) {
       {...props}
       {...extraProps}
       className={cn("my-0", props.className, extraProps?.className)}
-      style={{}} // Workarround to stop shiki overriding the figure`s background color
+      style={{}}
     >
       <Pre>{props.children}</Pre>
     </CodeBlock>
   );
 }
 
-export function DynamicCodeBlock({
-  lang,
-  code,
-  codeblock,
-  options = { themes: { dark: "github-dark", light: "github-light" } },
-  wrapInSuspense = true,
-}: DynamicCodeblockProps) {
-  const id = useId();
-  const shikiOptions: UseShikiOptions = {
-    defaultColor: false,
-    lang,
-    ...options,
-    components: {
-      pre: DefaultPre,
-      ...options?.components,
-    },
-  };
-  let node = useShikiDynamic(
-    () => defaultShikiFactory.getOrInit(),
-    code,
-    shikiOptions,
-    [id, lang, code]
-  );
-  if (wrapInSuspense) {
-    node ??= <Placeholder code={code} components={shikiOptions.components} />;
-  }
-
-  return <PropsContext value={codeblock}>{node}</PropsContext>;
-}
-
 function Placeholder({
   code,
-  components = {},
+  components,
 }: {
   code: string;
   components: UseShikiOptions["components"];
 }) {
-  const { pre: PlaceholderPre = "pre", code: Code = "code" } =
-    components as Record<string, FC>;
+  const PlaceholderPre = isString(components?.pre)
+    ? "pre"
+    : (components?.pre ?? "pre");
+
+  const Code = isString(components?.code)
+    ? "code"
+    : (components?.code ?? "code");
 
   return (
     <PlaceholderPre>
       <Code>
         {code.split("\n").map((line, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: static lines, and code often repeats a line (e.g. `/>`)
           <span className="line" key={index}>
             {line}
           </span>
@@ -102,4 +83,37 @@ function Placeholder({
       </Code>
     </PlaceholderPre>
   );
+}
+
+export function DynamicCodeBlock({
+  lang,
+  code,
+  codeblock,
+  options = DEFAULT_OPTIONS,
+  wrapInSuspense = true,
+}: DynamicCodeblockProps) {
+  const id = useId();
+
+  const shikiOptions: UseShikiOptions = {
+    defaultColor: false,
+    lang,
+    ...options,
+    components: {
+      pre: DefaultPre,
+      ...options.components,
+    },
+  };
+
+  let node = useShikiDynamic(
+    () => defaultShikiFactory.getOrInit(),
+    code,
+    shikiOptions,
+    [id, lang, code]
+  );
+
+  if (wrapInSuspense) {
+    node ??= <Placeholder code={code} components={shikiOptions.components} />;
+  }
+
+  return <PropsContext value={codeblock}>{node}</PropsContext>;
 }

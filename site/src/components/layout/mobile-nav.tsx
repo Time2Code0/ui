@@ -20,6 +20,40 @@ import {
 import { Icon } from "@/registry/ui/icon";
 import { Link } from "@/registry/ui/link";
 
+function MobileLink({
+  href,
+  onOpenChange,
+  className,
+  children,
+  ...props
+}: Omit<LinkProps, "href"> & {
+  href: string;
+  onOpenChange?: (open: boolean) => void;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const router = useRouter();
+
+  const handleClick = useCallback(() => {
+    router.push(href);
+    onOpenChange?.(false);
+  }, [href, onOpenChange, router]);
+
+  return (
+    <Link
+      className={cn(
+        "flex items-center gap-2 py-1.5 text-foreground-muted",
+        className
+      )}
+      href={href}
+      onClick={handleClick}
+      {...props}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function MobileNav({
   tree,
   items,
@@ -44,7 +78,7 @@ export function MobileNav({
       <DrawerPopup showCloseButton variant="straight">
         <DrawerPanel className="flex flex-col gap-12 pt-8" scrollFade={false}>
           <div className="flex flex-col gap-3">
-            <div className="font-medium text-sm">Menu</div>
+            <div className="text-sm font-medium">Menu</div>
             <div className="flex flex-col gap-1">
               <MobileLink href="/" onOpenChange={setOpen}>
                 Home
@@ -66,7 +100,7 @@ export function MobileNav({
               if (group.type === "folder") {
                 return (
                   <div className="flex flex-col gap-3" key={group.$id}>
-                    <div className="font-medium text-sm">{group.name}</div>
+                    <div className="text-sm font-medium">{group.name}</div>
                     <div className="flex flex-col gap-0.5">
                       {group.index ? (
                         <MobileLink
@@ -92,50 +126,19 @@ export function MobileNav({
                             </MobileLink>
                           );
                         }
+
                         return null;
                       })}
                     </div>
                   </div>
                 );
               }
+
               return null;
             })}
           </div>
         </DrawerPanel>
       </DrawerPopup>
     </Drawer>
-  );
-}
-
-function MobileLink({
-  href,
-  onOpenChange,
-  className,
-  children,
-  ...props
-}: LinkProps & {
-  onOpenChange?: (open: boolean) => void;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  const router = useRouter();
-
-  const handleClick = useCallback(() => {
-    router.push(href.toString());
-    onOpenChange?.(false);
-  }, [href, onOpenChange, router]);
-
-  return (
-    <Link
-      className={cn(
-        "flex items-center gap-2 py-1.5 text-foreground-muted",
-        className
-      )}
-      href={href}
-      onClick={handleClick}
-      {...props}
-    >
-      {children}
-    </Link>
   );
 }

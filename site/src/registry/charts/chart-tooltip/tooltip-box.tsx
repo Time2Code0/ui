@@ -1,6 +1,8 @@
 "use client";
 
+import type { MotionValue } from "motion/react";
 import type { RefObject } from "react";
+import type { SpringConfig } from "../chart-core/chart-config-context";
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -8,16 +10,12 @@ import { createPortal } from "react-dom";
 import { cn } from "cn";
 import {
   AnimatePresence,
-  type MotionValue,
   motion,
   useReducedMotion,
   useSpring,
 } from "motion/react";
 
-import {
-  type SpringConfig,
-  useChartConfig,
-} from "../chart-core/chart-config-context";
+import { useChartConfig } from "../chart-core/chart-config-context";
 import {
   chartCssVars,
   useChartPortalContainer,
@@ -83,24 +81,15 @@ export interface TooltipBoxProps {
   y: number;
 }
 
-/**
- * Popover-style panel: rounded, 1px border, soft layered shadow and a 1px
- * edge highlight (`before:`) — matches shadcn / coss popovers using only theme
- * tokens (`border`, `--radius`) and Tailwind utilities.
- */
 const TOOLTIP_PANEL_CLASS_NAME =
-  "relative min-w-[160px] rounded-xl border not-dark:bg-clip-padding text-foreground shadow-lg/5 before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-xl)-1px)] before:shadow-[0_1px_rgb(0_0_0/0.04)] dark:before:shadow-[0_-1px_rgb(255_255_255/0.06)]";
+  // oxlint-disable-next-line outtrue/no-raw-values, shadcn/no-arbitrary-values -- a 1px highlight inside the border, so the radius follows it
+  "relative min-w-40 rounded-xl border not-dark:bg-clip-padding text-foreground shadow-lg/5 before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-xl)-1px)] before:shadow-[0_1px_rgb(0_0_0/0.04)] dark:before:shadow-[0_-1px_rgb(255_255_255/0.06)]";
 
-/** Clips content to the panel's inner radius without clipping the edge highlight. */
 const TOOLTIP_PANEL_INNER_CLASS_NAME =
+  // oxlint-disable-next-line shadcn/no-arbitrary-values -- a 1px highlight inside the border, so the radius follows it
   "overflow-hidden rounded-[calc(var(--radius-xl)-1px)]";
 
-/** Spring to `value`, or jump there (no animation) when `snap`. */
-function moveTo(
-  spring: MotionValue<number>,
-  value: number,
-  snap: boolean
-): void {
+function moveTo(spring: MotionValue<number>, value: number, snap: boolean) {
   if (snap) {
     spring.jump(value);
   } else {
@@ -109,10 +98,9 @@ function moveTo(
 }
 
 const DEFAULT_TOOLTIP_WIDTH = 180;
+
 const DEFAULT_TOOLTIP_HEIGHT = 80;
 
-/** Panel position beside the cursor: flips left near the right edge and is
- * clamped vertically inside the container. */
 function resolveTooltipTarget({
   x,
   flipX = x,
@@ -133,6 +121,7 @@ function resolveTooltipTarget({
   containerHeight: number;
 }) {
   const flipped = flipX + width + offset > containerWidth;
+
   return {
     flipped,
     left: flipped ? x - offset - width : x + offset,
@@ -141,22 +130,6 @@ function resolveTooltipTarget({
       Math.min(y - height / 2, containerHeight - height - offset)
     ),
   };
-}
-
-// Inner-only-on-visible so `useSpring` initializes at the cursor's actual x/y
-// instead of (0, 0) on first hover.
-export function TooltipBox(props: TooltipBoxProps) {
-  const container = useChartPortalContainer(props.containerRef);
-  if (!container) {
-    return null;
-  }
-  const inner = props.visible ? (
-    <TooltipBoxInner {...props} container={container} key="tooltip-box" />
-  ) : null;
-  if (props.exit !== false && props.entrance !== false) {
-    return <AnimatePresence>{inner}</AnimatePresence>;
-  }
-  return inner;
 }
 
 function TooltipBoxInner({
@@ -183,40 +156,33 @@ function TooltipBoxInner({
   container: HTMLElement;
 }) {
   const { tooltipBoxSpring } = useChartConfig();
-  // Reduced motion: position jumps instead of springing and the panel skips
-  // its scale/slide; opacity fades are kept.
   const reducedMotion = useReducedMotion() === true;
   const effectiveSpring = springConfig ?? tooltipBoxSpring;
 
   const tooltipRef = useRef<HTMLDivElement>(null);
-  // Last measured panel size — only read in the layout effect below.
   const tooltipWidthRef = useRef(DEFAULT_TOOLTIP_WIDTH);
   const tooltipHeightRef = useRef(DEFAULT_TOOLTIP_HEIGHT);
   const [staticPosition, setStaticPosition] = useState({ left: x, top: y });
-  // First measured position jumps (no spring from the estimated size).
   const hasPositionedRef = useRef(false);
 
-  // Flip side + replay key for the panel entrance. Seeded from the default
-  // size (the inner box mounts fresh on every show); refined from the measured
-  // width in the layout effect, which only re-renders when the side changes.
   const [flip, setFlip] = useState(() => ({
     flipped: (flipX ?? x) + DEFAULT_TOOLTIP_WIDTH + offset > containerWidth,
     key: 0,
   }));
+
   const shouldFlipX = flip.flipped;
 
-  const [initialTarget] = useState(() =>
-    resolveTooltipTarget({
-      containerHeight,
-      containerWidth,
-      flipX,
-      height: DEFAULT_TOOLTIP_HEIGHT,
-      offset,
-      width: DEFAULT_TOOLTIP_WIDTH,
-      x,
-      y,
-    })
-  );
+  const initialTarget = resolveTooltipTarget({
+    containerHeight,
+    containerWidth,
+    flipX,
+    height: DEFAULT_TOOLTIP_HEIGHT,
+    offset,
+    width: DEFAULT_TOOLTIP_WIDTH,
+    x,
+    y,
+  });
+
   const animatedLeft = useSpring(initialTarget.left, effectiveSpring);
   const animatedTop = useSpring(initialTarget.top, effectiveSpring);
 
@@ -224,15 +190,19 @@ function TooltipBoxInner({
     if (!tooltipRef.current) {
       return;
     }
+
     const el = tooltipRef.current;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
+
     if (w > 0) {
       tooltipWidthRef.current = w;
     }
+
     if (h > 0) {
       tooltipHeightRef.current = h;
     }
+
     const target = resolveTooltipTarget({
       containerHeight,
       containerWidth,
@@ -243,6 +213,7 @@ function TooltipBoxInner({
       x,
       y,
     });
+
     setFlip((prev) =>
       prev.flipped === target.flipped
         ? prev
@@ -250,15 +221,20 @@ function TooltipBoxInner({
     );
     const tx = target.left;
     const ty = target.top;
+
     if (!animate) {
       setStaticPosition({ left: tx, top: ty });
+
       return;
     }
+
     const snap = reducedMotion || !hasPositionedRef.current;
     hasPositionedRef.current = true;
+
     if (leftOverride === undefined) {
       moveTo(animatedLeft, tx, snap);
     }
+
     if (topOverride === undefined) {
       moveTo(animatedTop, ty, snap);
     }
@@ -282,31 +258,38 @@ function TooltipBoxInner({
   const finalLeft = animate
     ? (leftOverride ?? animatedLeft)
     : staticPosition.left;
+
   const finalTop = animate ? (topOverride ?? animatedTop) : staticPosition.top;
   const isFlipped = flippedOverride ?? shouldFlipX;
-  const transformOrigin = isFlipped ? "right top" : "left top";
 
   const panelClassName = cn(
     TOOLTIP_PANEL_CLASS_NAME,
-    panelStyle?.backgroundColor === undefined &&
-      backgroundColor === chartCssVars.tooltipBackground &&
-      "bg-background",
+    "bg-(--chart-panel-background)",
+    isFlipped ? "origin-top-right" : "origin-top-left",
     panelStyle?.backdropFilter === undefined && "backdrop-blur-md"
   );
-  const panelStyleResolved = {
-    transformOrigin,
-    ...(panelStyle?.backgroundColor === undefined && {
-      backgroundColor,
-    }),
+
+  const panelStyleResolved: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-panel-background": backgroundColor,
     ...panelStyle,
   };
 
   if (!entrance) {
+    const positionStyle: React.CSSProperties &
+      Record<`--${string}`, string | number> = {
+      "--chart-left": `${staticPosition.left}px`,
+      "--chart-top": `${staticPosition.top}px`,
+    };
+
     return createPortal(
       <div
-        className={cn("pointer-events-none absolute z-50", className)}
+        className={cn(
+          "pointer-events-none absolute top-(--chart-top) left-(--chart-left) z-50",
+          className
+        )}
         ref={tooltipRef}
-        style={{ left: staticPosition.left, top: staticPosition.top }}
+        style={positionStyle}
       >
         <div className={panelClassName} style={panelStyleResolved}>
           <div className={TOOLTIP_PANEL_INNER_CLASS_NAME}>{children}</div>
@@ -343,6 +326,25 @@ function TooltipBoxInner({
     </motion.div>,
     container
   );
+}
+
+// WARNING: mount the inner component only while visible, or its springs start at 0 instead of the cursor.
+export function TooltipBox(props: TooltipBoxProps) {
+  const container = useChartPortalContainer(props.containerRef);
+
+  if (!container) {
+    return null;
+  }
+
+  const inner = props.visible ? (
+    <TooltipBoxInner {...props} container={container} key="tooltip-box" />
+  ) : null;
+
+  if (props.exit !== false && props.entrance !== false) {
+    return <AnimatePresence>{inner}</AnimatePresence>;
+  }
+
+  return inner;
 }
 
 TooltipBox.displayName = "TooltipBox";

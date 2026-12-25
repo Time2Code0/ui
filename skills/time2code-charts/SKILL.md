@@ -34,7 +34,7 @@ npx time2code add line-chart chart-axis chart-tooltip
 Paths are relative to `@/components/charts/`:
 
 | Import from | Exports |
-|---|---|
+| --- | --- |
 | `line-chart/line-chart` · `line-chart/line` | `LineChart` · `Line` |
 | `line-chart/profit-loss-line` · `line-chart/projection-line` · `line-chart/line-series-terminal-marker` | `ProfitLossLine` · `ProjectionLine` · `LineSeriesTerminalMarker` |
 | `area-chart/area-chart` · `area-chart/area` | `AreaChart` · `Area` |
@@ -78,6 +78,7 @@ import { XAxis } from "@/components/charts/chart-axis/x-axis";
 ## Critical rules
 
 ### Composition → [composition.md](references/composition.md)
+
 - Series, axes, overlays and `ChartTooltip` are **children of the root chart**; they read chart context.
 - **One root per chart.** Mixed bars and lines on dates → `ComposedChart` with `SeriesBar` (not `Bar`).
 - **`Grid` (or `Background`) first** so series paint above it.
@@ -85,25 +86,30 @@ import { XAxis } from "@/components/charts/chart-axis/x-axis";
 - `BarChart` uses **`BarXAxis`** / `BarYAxis` (band scale), not `XAxis`.
 
 ### Theming → [theming.md](references/theming.md)
+
 - `var(--color-chart-1)` … `var(--color-chart-5)` for series; `chartCssVars.linePrimary` etc. for roles. Everything else (grid, labels, tooltip, crosshair) uses the base tokens.
 - No `dark:` classes on chart SVG; the tokens switch with the mode.
 
 ### Tooltips → [tooltips.md](references/tooltips.md)
-- `ChartTooltip` `content` receives `({ point, index })`; `rows` returns `{ color, label, value }[]`.
+
+- `ChartTooltip` `content` receives `({ point, index })`; `rows` returns `{ color, label, value }[]`. `point` is a `ChartDatum` (from `chart-utils/chart-data`), so narrow its fields or read numbers with `readNumber(point, key)`.
 - Custom crosshairs and indicators use `useChart()`, never global mouse listeners.
 
 ### Sparklines (`sparkline`)
+
 - `LineSparkline` / `AreaSparkline` / `BarSparkline` are **single elements**: `data` + `dataKey`, no children. Don't build sparklines from `LineChart` with hidden axes.
 - Omit `width` to fill the parent; `height` defaults to 32. `color` (default `var(--color-chart-1)`), `curve`, `strokeWidth`, `endDot`; area `fill="gradient" | "solid"` + `fillOpacity`; bar `barGap`, `barRadius`.
 - **No tooltip by design.** `const hover = useSparklineHover<Row>()`, spread `hover.sparklineProps` (on several sparklines to sync their crosshairs), and render `hover.datum ?? latest` yourself. `crosshair` (`"dashed"` default, `"solid"`, `"gradient"`, `false`), `dot`, `interactive={false}`, `hoverTransition={false}` to snap, `springConfig` to tune, `dataTransitionDuration` (500ms) for data changes.
 - Enter animation is on (`animate`, 900ms) and falls back to a fade under reduced motion.
 
 ### Overlays → [overlays.md](references/overlays.md)
+
 - `ChartMarkers` is a **sibling** of `ChartTooltip`; marker hover content goes inside `ChartTooltip` children.
 - `TrendLine` fits an existing series' `dataKey`; place it after that series.
 - Brush zoom: `ChartBrushLayout` + `ChartBrush` from `chart-brush`.
 
 ### Animation and loading → [animation.md](references/animation.md), [loading.md](references/loading.md)
+
 - Default enter: **1100ms**, ease `cubic-bezier(0.85, 0, 0.15, 1)`; bars stagger across ~40% of that.
 - Replay with `revealSignature` or a new `key`. Don't change `revealSignature` for data updates; data changes morph on their own.
 - `status="loading"` on `LineChart` / `AreaChart` / `BarChart` / `HeatmapChart`: one instance, no component swap.
@@ -121,7 +127,7 @@ Install with `npx time2code add <item>`. For any chart:
 ### Charts
 
 | Item | Use when |
-|---|---|
+| --- | --- |
 | `line-chart` | Time series, multi-line trends, markers, dashed tails, projections, profit/loss lines |
 | `area-chart` | Trends with filled regions, gradient/pattern fills |
 | `sparkline` | Tiny inline line/area/bar trends for table cells, KPI and stat cards, dense grids; no axes, grid or tooltip |
@@ -145,7 +151,7 @@ Install with `npx time2code add <item>`. For any chart:
 ### Add-ons
 
 | Item | What |
-|---|---|
+| --- | --- |
 | `chart-axis` | `XAxis`, `YAxis` for line, area, composed, scatter and candlestick charts |
 | `chart-tooltip` | `ChartTooltip`: crosshair, dots, date pill, panel |
 | `chart-grid` | `Grid` (included with line, area and composed) |

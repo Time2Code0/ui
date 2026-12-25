@@ -1,7 +1,8 @@
 "use client";
 
-import type { MotionValue } from "motion/react";
+import type { MotionStyle, MotionValue } from "motion/react";
 
+import { cn } from "cn";
 import { motion } from "motion/react";
 
 const BASE_ROTATIONS = {
@@ -37,12 +38,17 @@ interface EllipseMaskParams {
   positions?: number[];
 }
 
+function isNumber(value: unknown): value is number {
+  return typeof value === "number";
+}
+
 const inferPositions = (length: number) => {
   if (length < 2) {
     throw new Error("Length must be at least 2");
   }
 
   const positions: number[] = [];
+
   for (let i = 0; i < length; i += 1) {
     positions.push(i / (length - 1));
   }
@@ -51,12 +57,13 @@ const inferPositions = (length: number) => {
 };
 
 const masks = {
-  circle: ({ opacities = [1, 0], positions }: CircleMaskParams): string => {
-    if (!positions || positions.length !== opacities.length) {
-      positions = inferPositions(opacities.length);
-    }
+  circle: ({ opacities = [1, 0], positions }: CircleMaskParams) => {
+    const stopPositions =
+      positions?.length === opacities.length
+        ? positions
+        : inferPositions(opacities.length);
 
-    const stops = positions.map(
+    const stops = stopPositions.map(
       (p, i) => `rgba(255, 255, 255, ${opacities[i]}) ${p * 100}%`
     );
 
@@ -71,18 +78,20 @@ const masks = {
     const baseRotation = BASE_ROTATIONS[direction];
     const positions = Array.from({ length: stops }, (_, i) => i / (stops - 1));
     const opacities = positions.map(opacityFn);
+
     const gradientStops = positions.map(
       (pos, index) => `rgba(255, 255, 255, ${opacities[index]}) ${pos * 100}%`
     );
 
     return `linear-gradient(${baseRotation + rotate}deg, ${gradientStops.join(", ")})`;
   },
-  ellipse: ({ opacities = [1, 0], positions }: EllipseMaskParams): string => {
-    if (!positions || positions.length !== opacities.length) {
-      positions = inferPositions(opacities.length);
-    }
+  ellipse: ({ opacities = [1, 0], positions }: EllipseMaskParams) => {
+    const stopPositions =
+      positions?.length === opacities.length
+        ? positions
+        : inferPositions(opacities.length);
 
-    const stops = positions.map(
+    const stops = stopPositions.map(
       (p, i) => `rgba(255, 255, 255, ${opacities[i]}) ${p * 100}%`
     );
 
@@ -93,17 +102,18 @@ const masks = {
     opacities = [1, 0],
     positions,
     rotate = 0,
-  }: LinearMaskParams): string => {
+  }: LinearMaskParams) => {
     const baseRotation = BASE_ROTATIONS[direction];
 
-    if (!positions || positions.length !== opacities.length) {
-      positions = inferPositions(opacities.length);
-    }
+    const stopPositions =
+      positions?.length === opacities.length
+        ? positions
+        : inferPositions(opacities.length);
 
-    const stops = positions.map(
+    const stops = stopPositions.map(
       (p, i) =>
         `rgba(255, 255, 255, ${opacities[i]}) ${
-          typeof p === "number" ? `${p * 100}%` : p
+          isNumber(p) ? `${p * 100}%` : p
         }`
     );
 
@@ -116,20 +126,23 @@ interface MaskProps extends React.ComponentPropsWithRef<typeof motion.div> {
   size?: string | MotionValue<string>;
 }
 
-function Mask({ image, size, style, ...props }: MaskProps) {
+function Mask({ image, size, className, style, ...props }: MaskProps) {
+  const maskStyle: MotionStyle &
+    Record<`--${string}`, string | MotionValue<string>> = {
+    "--mask-image": image,
+    "--mask-size": size ?? "auto",
+    ...style,
+  };
+
   return (
     <motion.div
-      style={{
-        maskImage: image,
-        maskSize: size,
-        WebkitMaskImage: image,
-        WebkitMaskSize: size,
-        ...style,
-      }}
+      className={cn("mask-(--mask-image) mask-size-(--mask-size)", className)}
+      style={maskStyle}
       {...props}
     />
   );
 }
 
 export type { Direction };
+
 export { Mask, masks };

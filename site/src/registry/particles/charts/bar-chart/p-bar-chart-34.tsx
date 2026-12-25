@@ -5,6 +5,7 @@ import { BarChart } from "@/registry/charts/bar-chart/bar-chart";
 import { BarXAxis } from "@/registry/charts/bar-chart/bar-x-axis";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
+import { readNumber } from "@/registry/charts/chart-utils/chart-data";
 
 const chartData = [
   { month: "Jan", profit: 4500, revenue: 12_000 },
@@ -27,7 +28,7 @@ export function Particle() {
             {
               color: "var(--color-chart-1)",
               label: "Revenue",
-              value: `$${(point.revenue as number)?.toLocaleString()}`,
+              value: `$${readNumber(point, "revenue")?.toLocaleString()}`,
             },
           ]}
         />

@@ -14,7 +14,7 @@ export function Particle() {
   return (
     <Group aria-label="Subscription actions">
       <Button>Subscribe</Button>
-      <GroupSeparator className="bg-foreground/70" />
+      <GroupSeparator variant="solid" />
       <Menu>
         <MenuTrigger
           render={

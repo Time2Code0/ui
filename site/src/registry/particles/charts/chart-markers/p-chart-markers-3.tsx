@@ -1,5 +1,7 @@
 "use client";
 
+import type { ChartValue } from "@/registry/charts/chart-utils/chart-data";
+
 import { Area } from "@/registry/charts/area-chart/area";
 import { AreaChart } from "@/registry/charts/area-chart/area-chart";
 import { XAxis } from "@/registry/charts/chart-axis/x-axis";
@@ -9,6 +11,7 @@ import {
 } from "@/registry/charts/chart-core/chart-context";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
+import { toDate } from "@/registry/charts/chart-utils/chart-data";
 
 const START = new Date(2024, 0, 1).getTime();
 
@@ -30,9 +33,8 @@ interface DiamondMarker {
   title: string;
 }
 
-function isSameDay(a: unknown, b: Date) {
-  const date = a instanceof Date ? a : new Date(a as string | number);
-  return date.toDateString() === b.toDateString();
+function isSameDay(a: ChartValue, b: Date) {
+  return toDate(a).toDateString() === b.toDateString();
 }
 
 function DiamondMarkers({
@@ -41,9 +43,7 @@ function DiamondMarkers({
   y = -12,
 }: {
   items: DiamondMarker[];
-  /** Diamond width/height in px. */
   size?: number;
-  /** Diamond center relative to the top of the plot (negative = above). */
   y?: number;
 }) {
   const { xScale, innerHeight, tooltipData, isLoaded } = useChart();
@@ -51,17 +51,16 @@ function DiamondMarkers({
 
   return (
     <g
-      style={{
-        opacity: isLoaded ? 1 : 0,
-        pointerEvents: "none",
-        transition: "opacity 300ms ease-out",
-      }}
+      className="pointer-events-none transition-opacity duration-300 ease-[ease-out]"
+      opacity={isLoaded ? 1 : 0}
     >
       {items.map((marker) => {
         const x = xScale(marker.date) ?? 0;
+
         const active = tooltipData
           ? isSameDay(tooltipData.point.date, marker.date)
           : false;
+
         return (
           <g key={marker.date.toISOString()} transform={`translate(${x}, 0)`}>
             <line
@@ -95,24 +94,23 @@ const diamondMarkers: DiamondMarker[] = [
 
 function DiamondTooltipContent({ items }: { items: DiamondMarker[] }) {
   const { tooltipData } = useChart();
+
   const active = tooltipData
     ? items.filter((m) => isSameDay(tooltipData.point.date, m.date))
     : [];
+
   if (active.length === 0) {
     return null;
   }
+
   return (
-    <div className="mt-2 space-y-1 border-foreground-muted border-t pt-2">
+    <div className="mt-2 space-y-1 border-t border-foreground-muted pt-2">
       {active.map((m) => (
         <div
-          className="flex items-center gap-2 text-foreground text-sm"
+          className="flex items-center gap-2 text-sm text-foreground"
           key={m.title}
         >
-          <span
-            aria-hidden
-            className="size-2 rotate-45"
-            style={{ background: chartCssVars.foregroundMuted }}
-          />
+          <span aria-hidden className="size-2 rotate-45 bg-foreground-muted" />
           {m.title}
         </div>
       ))}

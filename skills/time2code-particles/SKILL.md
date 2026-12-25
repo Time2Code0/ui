@@ -26,10 +26,12 @@ Don't install a particle with `time2code add p-…` to reuse it; copy and adapt 
 ## Indexes
 
 <!-- particles:start -->
+
 - [references/ui.md](references/ui.md): 372 UI component particles for 58 items: accordion, alert, alert-dialog, autocomplete, avatar, badge, breadcrumb, button, calendar, card, checkbox, checkbox-group, collapsible, color-picker, combobox, command, context-menu, date-picker, dialog, drawer, empty, field, fieldset, form, grid, group, input, input-group, kbd, link, loading, menu, meter, middle-truncate, number-field, otp-field, pagination, popover, portal, preview-card, progress, radio-group, scroll-area, segmented-control, select, separator, sheet, sidebar, skeleton, slider, switch, table, tabs, textarea, toast, toggle, toggle-group, tooltip
 - [references/charts.md](references/charts.md): 310 chart particles for 29 items: area-chart, bar-chart, candlestick-chart, chart-axis, chart-background, chart-band, chart-custom-indicator, chart-date-highlights, chart-grid, chart-legend, chart-markers, chart-reference-area, chart-segment, chart-tooltip, chart-trend-line, choropleth-chart, composed-chart, funnel-chart, gauge-chart, heatmap-chart, line-chart, live-line-chart, pie-chart, radar-chart, ring-chart, sankey-chart, scatter-chart, sparkline, sunburst-chart
 - [references/marketing.md](references/marketing.md): 47 marketing particles for 46 items: animate, animated-border, animated-size-container, arc-text, beam, confetti, counter, fluid-gradient-text, globe, gradient-text, hero-image, highlight-card, highlight-dots, hover-rotate-text, image-comparison, image-zoom, led-matrix, magic-button, magic-text, magic-text-reveal-card, marquee, mask, mouse, noise, northern-lights, orbit, outlined-text, particles, pattern, pill, pixelated-text, progressive-blur, retro-grid, reveal, rotate-interval, scroll, scroll-reveal, shiny-text, spotlight, spotlight-card, sticky-stacked-card, text-marker, text-scroll-reveal, ticker, tilt-card, typewriter
 - [references/hooks.md](references/hooks.md): 8 hook particles for 8 items: use-clock, use-coerce-to-motion-value, use-event-listener, use-interval, use-mouse-position, use-normalize-motion-value, use-resize-observer, use-scroll-accelerated-clock
+
 <!-- particles:end -->
 
 ## Updating this index

@@ -86,12 +86,13 @@ const sunburstDemoData: SunburstNode = {
 
 export function Particle() {
   const { arcs } = useMemo(() => buildArcs(sunburstDemoData), []);
+
   const patternedInnerArcs = arcs.filter(
     (arc) => arc.depth === 1 && arc.categoryIndex % 2 === 0
   );
 
   return (
-    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-[260px]">
+    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-65">
       <SunburstChart data={sunburstDemoData} size={320}>
         {patternedInnerArcs.map((arc) => (
           <PatternLines
@@ -109,6 +110,7 @@ export function Particle() {
             arc.depth === 1 && arc.categoryIndex % 2 === 0
               ? `url(#sb-ex-inner-${arc.arcIndex})`
               : undefined;
+
           return (
             <SunburstSegment fill={fill} index={arc.arcIndex} key={arc.id} />
           );

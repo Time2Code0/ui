@@ -90,7 +90,7 @@ import { Link } from "@/components/ui/link";
 </Link>;
 ```
 
-`Button` takes `variant` (`default`, `secondary`, `outline`, `ghost`, `link`, `animated-link`, `destructive`, `unstyled`), `size` (`xs`, `sm`, `default`, `lg`, `xl`, and `icon-xs` to `icon-xl` for icon-only buttons), `shape` (`default`, `full`, `none`) and `loading`.
+`Button` takes `variant` (`default`, `secondary`, `outline`, `ghost`, `link`, `animated-link`, `destructive`, `unstyled`), `size` (`xs`, `sm`, `default`, `lg`, `xl`, and `icon-xs` to `icon-xl` for icon-only buttons), `radius` (`default`, `full`, `none`) and `loading`.
 
 ### Icons
 

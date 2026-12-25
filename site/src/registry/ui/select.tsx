@@ -1,5 +1,7 @@
 "use client";
 
+import type { VariantProps } from "class-variance-authority";
+
 import { mergeProps } from "@base-ui/react/merge-props";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { useRender } from "@base-ui/react/use-render";
@@ -8,7 +10,7 @@ import {
   ChevronUpIcon,
   UnfoldMoreIcon,
 } from "@hugeicons/core-free-icons";
-import { cva, type VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
 import { cn } from "cn";
 
 import { Icon } from "./icon";
@@ -17,11 +19,11 @@ export const Select: typeof SelectPrimitive.Root = SelectPrimitive.Root;
 
 export const selectTriggerVariants = cva(
   cn(
-    "relative inline-flex min-h-8 w-full min-w-36 select-none items-center justify-between gap-2 rounded-md border bg-background px-[calc(--spacing(3)-1px)] text-left text-foreground text-sm outline-none ring-foreground/30",
-    "focus-visible:border-foreground focus-visible:ring-[3px]",
-    "aria-invalid:border-destructive/30 focus-visible:aria-invalid:border-destructive/60 focus-visible:aria-invalid:ring-destructive-subtel",
+    "relative inline-flex min-h-8 w-full min-w-36 items-center justify-between gap-2 rounded-md border bg-background px-[calc(--spacing(3)-1px)] text-start text-sm text-foreground ring-foreground/30 outline-none select-none",
+    "focus-visible:border-foreground focus-visible:ring-3",
+    "aria-invalid:border-destructive/30 focus-visible:aria-invalid:border-destructive/60 focus-visible:aria-invalid:ring-destructive-subtle",
     "data-disabled:pointer-events-none data-disabled:opacity-50",
-    "[&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
+    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4"
   ),
   {
     defaultVariants: {
@@ -49,7 +51,7 @@ export function SelectButton({
   render,
   children,
   ...props
-}: SelectButtonProps): React.ReactElement {
+}: SelectButtonProps) {
   const typeValue: React.ButtonHTMLAttributes<HTMLButtonElement>["type"] =
     render ? undefined : "button";
 
@@ -79,8 +81,7 @@ export function SelectTrigger({
   size = "default",
   children,
   ...props
-}: SelectPrimitive.Trigger.Props &
-  VariantProps<typeof selectTriggerVariants>): React.ReactElement {
+}: SelectPrimitive.Trigger.Props & VariantProps<typeof selectTriggerVariants>) {
   return (
     <SelectPrimitive.Trigger
       className={cn(selectTriggerVariants({ size }), className)}
@@ -98,7 +99,7 @@ export function SelectTrigger({
 export function SelectValue({
   className,
   ...props
-}: SelectPrimitive.Value.Props): React.ReactElement {
+}: SelectPrimitive.Value.Props) {
   return (
     <SelectPrimitive.Value
       className={cn(
@@ -130,7 +131,7 @@ export function SelectPopup({
   alignOffset?: SelectPrimitive.Positioner.Props["alignOffset"];
   alignItemWithTrigger?: SelectPrimitive.Positioner.Props["alignItemWithTrigger"];
   anchor?: SelectPrimitive.Positioner.Props["anchor"];
-}): React.ReactElement {
+}) {
   return (
     <SelectPrimitive.Portal {...portalProps}>
       <SelectPrimitive.Positioner
@@ -160,7 +161,7 @@ export function SelectPopup({
           {...props}
         >
           <SelectPrimitive.ScrollUpArrow
-            className="top-0 z-50 flex h-6 w-full cursor-default items-center justify-center before:pointer-events-none before:absolute before:inset-x-px before:top-px before:h-[200%] before:rounded-t-[calc(var(--radius-lg)-1px)] before:bg-linear-to-b before:from-50% before:from-background"
+            className="top-0 z-50 flex h-6 w-full cursor-default items-center justify-center before:pointer-events-none before:absolute before:inset-x-px before:top-px before:h-[200%] before:rounded-t-[calc(var(--radius-lg)-1px)] before:bg-linear-to-b before:from-background before:from-50%"
             data-slot="select-scroll-up-arrow"
           >
             <Icon className="relative size-4" icon={ChevronUpIcon} />
@@ -179,7 +180,7 @@ export function SelectPopup({
           </div>
 
           <SelectPrimitive.ScrollDownArrow
-            className="bottom-0 z-50 flex h-6 w-full cursor-default items-center justify-center before:pointer-events-none before:absolute before:inset-x-px before:bottom-px before:h-[200%] before:rounded-b-[calc(var(--radius-lg)-1px)] before:bg-linear-to-t before:from-50% before:from-background"
+            className="bottom-0 z-50 flex h-6 w-full cursor-default items-center justify-center before:pointer-events-none before:absolute before:inset-x-px before:bottom-px before:h-[200%] before:rounded-b-[calc(var(--radius-lg)-1px)] before:bg-linear-to-t before:from-background before:from-50%"
             data-slot="select-scroll-down-arrow"
           >
             <Icon className="relative size-4" icon={ChevronDownIcon} />
@@ -194,13 +195,13 @@ export function SelectItem({
   className,
   children,
   ...props
-}: SelectPrimitive.Item.Props): React.ReactElement {
+}: SelectPrimitive.Item.Props) {
   return (
     <SelectPrimitive.Item
       className={cn(
-        "grid min-h-7 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-default grid-cols-[1rem_1fr] items-center gap-2 rounded-sm py-1 ps-2 pe-4 text-sm outline-none",
-        "data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-foreground data-disabled:opacity-50",
-        "[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "grid min-h-7 cursor-default grid-cols-[1rem_1fr] items-center gap-2 rounded-sm py-1 ps-2 pe-4 text-sm outline-none in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)]",
+        "data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-foreground",
+        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       data-slot="select-item"
@@ -232,7 +233,7 @@ export function SelectItem({
 export function SelectSeparator({
   className,
   ...props
-}: SelectPrimitive.Separator.Props): React.ReactElement {
+}: SelectPrimitive.Separator.Props) {
   return (
     <SelectPrimitive.Separator
       className={cn("mx-2 my-1 h-px bg-foreground/10", className)}
@@ -242,20 +243,18 @@ export function SelectSeparator({
   );
 }
 
-export function SelectGroup(
-  props: SelectPrimitive.Group.Props
-): React.ReactElement {
+export function SelectGroup(props: SelectPrimitive.Group.Props) {
   return <SelectPrimitive.Group data-slot="select-group" {...props} />;
 }
 
 export function SelectLabel({
   className,
   ...props
-}: SelectPrimitive.Label.Props): React.ReactElement {
+}: SelectPrimitive.Label.Props) {
   return (
     <SelectPrimitive.Label
       className={cn(
-        "not-in-data-[slot=field]:mb-2 inline-flex cursor-default items-center gap-2 font-medium text-foreground text-sm/4",
+        "inline-flex cursor-default items-center gap-2 text-sm/4 font-medium text-foreground not-in-data-[slot=field]:mb-2",
         className
       )}
       data-slot="select-label"
@@ -264,12 +263,10 @@ export function SelectLabel({
   );
 }
 
-export function SelectGroupLabel(
-  props: SelectPrimitive.GroupLabel.Props
-): React.ReactElement {
+export function SelectGroupLabel(props: SelectPrimitive.GroupLabel.Props) {
   return (
     <SelectPrimitive.GroupLabel
-      className="px-2 py-1.5 font-medium text-foreground-muted text-xs"
+      className="px-2 py-1.5 text-xs font-medium text-foreground-muted"
       data-slot="select-group-label"
       {...props}
     />

@@ -5,8 +5,10 @@ import { useCallback, useId } from "react";
 import { cn } from "cn";
 import { motion, useMotionValue, useSpring } from "motion/react";
 
-export interface FluidGradientTextProps
-  extends Omit<React.ComponentPropsWithoutRef<"div">, "children"> {
+export interface FluidGradientTextProps extends Omit<
+  React.ComponentPropsWithoutRef<"div">,
+  "children"
+> {
   /**
    * SVG viewBox height used as the base text size.
    * @default 300
@@ -32,6 +34,7 @@ export function FluidGradientText({
 }: FluidGradientTextProps) {
   const gradientId = useId();
   const gradientX1Raw = useMotionValue(svgViewBoxWidth / 2);
+
   const gradientX1 = useSpring(gradientX1Raw, {
     damping: 30,
     mass: 0.5,

@@ -109,4 +109,3 @@ See `p-input-group-1` through `p-input-group-17` and `p-input-group-29` for icon
 - textarea with block addons: `p-input-group-17`
 - disabled / loading: `p-input-group-15`, `p-input-group-16`
 - password visibility toggle with tooltip: `p-input-group-29`
-

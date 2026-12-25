@@ -26,8 +26,8 @@ export function Particle() {
         <AccordionItem value="item-2">
           <AccordionTrigger>How do I get started?</AccordionTrigger>
           <AccordionPanel>
-            Head to the "Quick start" guide in the docs. If you've used unstyled
-            libraries before, you'll feel at home.
+            Head to the “Quick start” guide in the docs. If you’ve used unstyled
+            libraries before, you’ll feel at home.
           </AccordionPanel>
         </AccordionItem>
         <AccordionItem value="item-3">
@@ -40,12 +40,14 @@ export function Particle() {
 
       <div className="flex flex-col items-start gap-4">
         <Button
-          onClick={() => setValue(["item-1", "item-2"])}
+          onClick={() => {
+            setValue(["item-1", "item-2"]);
+          }}
           variant="outline"
         >
           Open First Two
         </Button>
-        <p className="text-foreground-muted text-sm">
+        <p className="text-sm text-foreground-muted">
           Open items: {value.length > 0 ? value.join(", ") : "None"}
         </p>
       </div>

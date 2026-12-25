@@ -25,7 +25,6 @@ interface SparklineGalleryPoint {
   value: number;
 }
 
-/** Plan tier changes — step curve reads as discrete levels. */
 const seats: SparklineGalleryPoint[] = [
   5, 5, 5, 8, 8, 8, 8, 12, 12, 10, 10, 15, 15, 15, 20, 20, 18, 25,
 ].map((value, i) => ({ day: `Week ${i + 1}`, value }));

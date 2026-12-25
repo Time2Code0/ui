@@ -1,6 +1,6 @@
-import { cn } from "cn";
+import type { PatternOrientationType } from "./constants";
 
-import { PatternOrientation, type PatternOrientationType } from "./constants";
+import { PatternOrientation } from "./constants";
 import { Pattern } from "./pattern";
 
 export function pathForOrientation({
@@ -9,21 +9,28 @@ export function pathForOrientation({
 }: {
   height: number;
   orientation: PatternOrientationType;
-}): string {
-  switch (orientation) {
-    case PatternOrientation.horizontal:
-      return `M 0,${height / 2} l ${height},0`;
-    case PatternOrientation.diagonal:
-      return `M 0,${height} l ${height},${-height} M ${-height / 4},${height / 4} l ${height / 2},${-height / 2}
+}) {
+  if (orientation === PatternOrientation.horizontal) {
+    return `M 0,${height / 2} l ${height},0`;
+  }
+
+  if (orientation === PatternOrientation.diagonal) {
+    return `M 0,${height} l ${height},${-height} M ${-height / 4},${height / 4} l ${height / 2},${-height / 2}
              M ${(3 / 4) * height},${(5 / 4) * height} l ${height / 2},${-height / 2}`;
-    case PatternOrientation.diagonalRightToLeft:
-      return `M 0,0 l ${height},${height}
+  }
+
+  if (orientation === PatternOrientation.diagonalRightToLeft) {
+    return `M 0,0 l ${height},${height}
         M ${-height / 4},${(3 / 4) * height} l ${height / 2},${height / 2}
         M ${(3 / 4) * height},${-height / 4} l ${height / 2},${height / 2}`;
-    default:
-      return `M ${height / 2}, 0 l 0, ${height}`;
   }
+
+  return `M ${height / 2}, 0 l 0, ${height}`;
 }
+
+const DEFAULT_ORIENTATION: PatternOrientationType[] = [
+  PatternOrientation.vertical,
+];
 
 export interface PatternLinesProps {
   /** Background color applied behind lines. */
@@ -59,18 +66,17 @@ export function Lines({
   strokeDasharray,
   strokeLinecap = "square",
   shapeRendering = "auto",
-  orientation = ["vertical"],
+  orientation = DEFAULT_ORIENTATION,
   background,
   className,
 }: PatternLinesProps) {
-  const orientations = Array.isArray(orientation)
-    ? orientation
-    : [orientation as PatternOrientationType];
+  const orientations = [orientation].flat();
+
   return (
     <Pattern height={height} id={id} width={width}>
-      {!!background && (
+      {!(background === undefined || background === "") && (
         <rect
-          className={cn("visx-pattern-line-background")}
+          data-slot="pattern-line-background"
           fill={background}
           height={height}
           width={width}
@@ -78,9 +84,9 @@ export function Lines({
       )}
       {orientations.map((o, i) => (
         <path
-          className={cn("visx-pattern-line", className)}
+          className={className}
+          data-slot="pattern-line"
           d={pathForOrientation({ height, orientation: o })}
-          // biome-ignore lint/suspicious/noArrayIndexKey: duplicate orientations are allowed; matches upstream key.
           key={`visx-${id}-line-${o}-${i}`}
           shapeRendering={shapeRendering}
           stroke={stroke}

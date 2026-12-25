@@ -26,7 +26,7 @@ export function Particle() {
                   render={
                     <Button
                       aria-label="Add files"
-                      className="rounded-full"
+                      radius="full"
                       size="icon-sm"
                       variant="ghost"
                     >
@@ -45,13 +45,13 @@ export function Particle() {
             <MenuItem>Deep research</MenuItem>
           </MenuPopup>
         </Menu>
-        <InputGroupText className="ml-auto">78% used</InputGroupText>
+        <InputGroupText className="ms-auto">78% used</InputGroupText>
         <Tooltip>
           <TooltipTrigger
             render={
               <Button
                 aria-label="Send"
-                className="rounded-full"
+                radius="full"
                 size="icon-sm"
                 variant="default"
               >

@@ -3,7 +3,7 @@
 ## Core rules
 
 - Use the semantic tokens below (`text-foreground-muted`, `bg-destructive`), never raw palette classes (`bg-blue-500`) for UI states.
-- Reach for a component's `variant`, `size` and `shape` props before overriding classes.
+- Reach for a component's `variant`, `size` and `radius` props before overriding classes.
 - Let the parent own spacing: `flex flex-col gap-*` or `grid gap-*` instead of `space-y-*`. Negative spacing for intentional overlap is fine.
 - Use logical spacing: `ms-*`/`me-*`/`ps-*`/`pe-*` instead of `ml-*`/`mr-*`/`pl-*`/`pr-*`, including `ms-auto`.
 - Use `size-*` for square sizing.
@@ -66,11 +66,11 @@ There is no border token. Borders are `foreground` at 10% opacity (`border-foreg
 | `destructive` | Solid fills and icons |
 | `destructive-foreground` | Text on a tinted surface, such as alert and badge text |
 | `destructive-background` | Tinted surfaces, such as alerts and destructive menu items |
-| `destructive-subtel` | Stronger tints, such as badges, alert frames and the focus ring of invalid fields |
+| `destructive-subtle` | Stronger tints, such as badges, alert frames and the focus ring of invalid fields |
 
-`subtel` is spelled this way in the token names. Don't correct it to `subtle`, or the class won't exist.
+`subtle` is spelled this way in the token names. Don't correct it to `subtle`, or the class won't exist.
 
-Example: a destructive badge uses `bg-destructive-subtel text-destructive-foreground`.
+Example: a destructive badge uses `bg-destructive-subtle text-destructive-foreground`.
 
 ## Chart tokens
 
@@ -78,15 +78,15 @@ Charts read their series colors from `chart-1` to `chart-5`. Everything else in 
 
 ## Mapping from shadcn/ui
 
-| shadcn/ui | time2code/ui |
-| --- | --- |
-| `bg-card`, `bg-popover` | `bg-background` |
-| `bg-muted` | `bg-background-muted` |
-| `text-muted-foreground` | `text-foreground-muted` |
+| shadcn/ui                               | time2code/ui                       |
+| --------------------------------------- | ---------------------------------- |
+| `bg-card`, `bg-popover`                 | `bg-background`                    |
+| `bg-muted`                              | `bg-background-muted`              |
+| `text-muted-foreground`                 | `text-foreground-muted`            |
 | `bg-primary`, `text-primary-foreground` | `bg-foreground`, `text-background` |
-| `border-border`, `border-input` | `border-foreground/10` |
-| `ring-ring` | `ring-foreground` |
-| `var(--foreground)` | `var(--color-foreground)` |
+| `border-border`, `border-input`         | `border-foreground/10`             |
+| `ring-ring`                             | `ring-foreground`                  |
+| `var(--foreground)`                     | `var(--color-foreground)`          |
 
 shadcn/ui's `primary` is the dark, neutral color of default buttons. In time2code/ui that role belongs to `foreground`, and `primary` is the brand color.
 

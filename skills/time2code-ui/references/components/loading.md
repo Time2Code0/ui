@@ -38,7 +38,7 @@ import {
 - `Spinner`: eight bars rotating in steps. `Button`'s `loading` state uses it.
 - `SpinnerCircle`: a circular arc. `SpinnerCircleFilled`: the arc on a faded track.
 - `SpinnerEllipsis`: three pulsing dots (a `div`; dots are `size-2`).
-- All of them render `role="status"` and `aria-label="Loading"`, inherit `currentColor`, and are sized with `size-*` classes (default `size-4`).
+- All of them render an `<output>` (implicit `status` role) with `aria-label="Loading"`, inherit `currentColor`, and are sized with `size-*` classes (default `size-4`).
 - In an input group, put the spinner in an `InputGroupAddon` (see `p-input-group-16`).
 
 ## Common pitfalls

@@ -1,10 +1,12 @@
-import { cva, type VariantProps } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
+
+import { cva } from "class-variance-authority";
 import { cn } from "cn";
 
 const alertVariants = cva(
   cn(
-    "relative grid w-full items-start gap-x-2 gap-y-0.5 rounded-xl border px-3.5 py-3 text-foreground text-sm [&>svg]:h-lh [&>svg]:w-4",
-    "has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-data-[slot=alert-action]:grid-cols-[1fr_auto] has-[>svg]:gap-x-2"
+    "relative grid w-full items-start gap-x-2 gap-y-0.5 rounded-xl border px-3.5 py-3 text-sm text-foreground [&>svg]:h-lh [&>svg]:w-4",
+    "has-data-[slot=alert-action]:grid-cols-[1fr_auto] has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-2 has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto]"
   ),
   {
     defaultVariants: {
@@ -15,18 +17,22 @@ const alertVariants = cva(
         default: "bg-background [&>svg]:text-foreground-muted",
         error: cn(
           "border-destructive/30 bg-destructive-background text-destructive-foreground **:data-[slot=alert-description]:text-destructive-foreground/80 [&>svg]:text-destructive-foreground",
+          // oxlint-disable-next-line outtrue/no-important -- the page sets its own selection color on every element, so the order of the classes would decide
           "selection:bg-destructive! selection:text-white!"
         ),
         info: cn(
           "border-info/30 bg-info-background text-info-foreground **:data-[slot=alert-description]:text-info-foreground/80 [&>svg]:text-info-foreground",
+          // oxlint-disable-next-line outtrue/no-important -- the page sets its own selection color on every element, so the order of the classes would decide
           "selection:bg-info! selection:text-white!"
         ),
         success: cn(
           "border-success/30 bg-success-background text-success-foreground **:data-[slot=alert-description]:text-success-foreground/80 [&>svg]:text-success-foreground",
+          // oxlint-disable-next-line outtrue/no-important -- the page sets its own selection color on every element, so the order of the classes would decide
           "selection:bg-success! selection:text-white!"
         ),
         warning: cn(
           "border-warning/30 bg-warning-background text-warning-foreground **:data-[slot=alert-description]:text-warning-foreground/80 [&>svg]:text-warning-foreground",
+          // oxlint-disable-next-line outtrue/no-important -- the page sets its own selection color on every element, so the order of the classes would decide
           "selection:bg-warning! selection:text-white!"
         ),
       },
@@ -72,7 +78,7 @@ export function AlertDescription({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2.5 text-foreground-muted leading-relaxed [svg~&]:col-start-2",
+        "flex flex-col gap-2.5 leading-relaxed text-foreground-muted [svg~&]:col-start-2",
         className
       )}
       data-slot="alert-description"
@@ -113,7 +119,7 @@ const alertFrameVariants = cva(
       ribbon: {
         false: null,
         true: cn(
-          "before:mask-l-to-50% before:paused [&:hover:not(:has([data-slot=alert]:hover))]:before:running before:animate-ribbon before:[--ribbon-stripe-size:12px]",
+          "before:animate-ribbon before:mask-l-to-50% before:[--ribbon-stripe-size:12px] before:paused [&:hover:not(:has([data-slot=alert]:hover))]:before:running",
           "before:bg-[repeating-linear-gradient(45deg,var(--ribbon-background)_0_var(--ribbon-stripe-size),var(--ribbon-stripe-color)_var(--ribbon-stripe-size)_calc(var(--ribbon-stripe-size)*2))]"
         ),
       },
@@ -123,24 +129,28 @@ const alertFrameVariants = cva(
           "before:[--ribbon-background:var(--color-background-muted)] before:[--ribbon-stripe-color:color-mix(in_oklab,var(--color-background)_100%,var(--color-foreground)_60%)]"
         ),
         error: cn(
-          "border-destructive/60 bg-destructive-subtel **:data-[slot=alert-frame-description]:text-destructive-foreground **:data-[slot=alert-frame-footer]:[&>svg]:text-destructive-foreground",
+          "border-destructive/60 bg-destructive-subtle **:data-[slot=alert-frame-description]:text-destructive-foreground **:data-[slot=alert-frame-footer]:[&>svg]:text-destructive-foreground",
+          // oxlint-disable-next-line outtrue/no-important -- the page sets its own selection color on every element, so the order of the classes would decide
           "selection:bg-destructive! selection:text-white!",
-          "before:[--ribbon-background:var(--color-destructive-subtel)] before:[--ribbon-stripe-color:--alpha(var(--color-destructive)/30%)]"
+          "before:[--ribbon-background:var(--color-destructive-subtle)] before:[--ribbon-stripe-color:--alpha(var(--color-destructive)/30%)]"
         ),
         info: cn(
-          "border-info/60 bg-info-subtel **:data-[slot=alert-frame-description]:text-info-foreground **:data-[slot=alert-frame-footer]:[&>svg]:text-info-foreground",
+          "border-info/60 bg-info-subtle **:data-[slot=alert-frame-description]:text-info-foreground **:data-[slot=alert-frame-footer]:[&>svg]:text-info-foreground",
+          // oxlint-disable-next-line outtrue/no-important -- the page sets its own selection color on every element, so the order of the classes would decide
           "selection:bg-info! selection:text-white!",
-          "before:[--ribbon-background:var(--color-info-subtel)] before:[--ribbon-stripe-color:--alpha(var(--color-info)/30%)]"
+          "before:[--ribbon-background:var(--color-info-subtle)] before:[--ribbon-stripe-color:--alpha(var(--color-info)/30%)]"
         ),
         success: cn(
-          "border-success/60 bg-success-subtel **:data-[slot=alert-frame-description]:text-success-foreground **:data-[slot=alert-frame-footer]:[&>svg]:text-success-foreground",
+          "border-success/60 bg-success-subtle **:data-[slot=alert-frame-description]:text-success-foreground **:data-[slot=alert-frame-footer]:[&>svg]:text-success-foreground",
+          // oxlint-disable-next-line outtrue/no-important -- the page sets its own selection color on every element, so the order of the classes would decide
           "selection:bg-success! selection:text-white!",
-          "before:[--ribbon-background:var(--color-success-subtel)] before:[--ribbon-stripe-color:--alpha(var(--color-success)/30%)]"
+          "before:[--ribbon-background:var(--color-success-subtle)] before:[--ribbon-stripe-color:--alpha(var(--color-success)/30%)]"
         ),
         warning: cn(
-          "border-warning/60 bg-warning-subtel **:data-[slot=alert-frame-description]:text-warning-foreground **:data-[slot=alert-frame-footer]:[&>svg]:text-warning-foreground",
+          "border-warning/60 bg-warning-subtle **:data-[slot=alert-frame-description]:text-warning-foreground **:data-[slot=alert-frame-footer]:[&>svg]:text-warning-foreground",
+          // oxlint-disable-next-line outtrue/no-important -- the page sets its own selection color on every element, so the order of the classes would decide
           "selection:bg-warning! selection:text-white!",
-          "before:[--ribbon-background:var(--color-warning-subtel)] before:[--ribbon-stripe-color:--alpha(var(--color-warning)/30%)]"
+          "before:[--ribbon-background:var(--color-warning-subtle)] before:[--ribbon-stripe-color:--alpha(var(--color-warning)/30%)]"
         ),
       },
     },
@@ -169,7 +179,7 @@ export function AlertFrameFooter({
   return (
     <div
       className={cn(
-        "grid items-center p-3 py-2.5 text-sm has-[>svg]:has-data-[slot=alert-frame-action]:grid-cols-[--spacing(4)_1fr_auto] has-[>svg]:grid-cols-[--spacing(4)_1fr] has-data-[slot=alert-frame-action]:grid-cols-[1fr_auto] has-[>svg]:gap-x-2 [&>svg]:h-lh [&>svg]:w-4",
+        "grid items-center p-3 py-2.5 text-sm has-data-[slot=alert-frame-action]:grid-cols-[1fr_auto] has-[>svg]:grid-cols-[--spacing(4)_1fr] has-[>svg]:gap-x-2 has-[>svg]:has-data-[slot=alert-frame-action]:grid-cols-[--spacing(4)_1fr_auto] [&>svg]:h-lh [&>svg]:w-4",
         className
       )}
       data-slot="alert-frame-footer"

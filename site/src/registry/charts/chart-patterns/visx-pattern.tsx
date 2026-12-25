@@ -10,6 +10,7 @@ import { Waves as VisxPatternWaves } from "./patterns/waves";
 export function PatternLines(props: ComponentProps<typeof VisxPatternLines>) {
   return <VisxPatternLines {...props} />;
 }
+
 PatternLines.displayName = "PatternLines";
 
 export function PatternCircles(
@@ -17,11 +18,13 @@ export function PatternCircles(
 ) {
   return <VisxPatternCircles {...props} />;
 }
+
 PatternCircles.displayName = "PatternCircles";
 
 export function PatternWaves(props: ComponentProps<typeof VisxPatternWaves>) {
   return <VisxPatternWaves {...props} />;
 }
+
 PatternWaves.displayName = "PatternWaves";
 
 export function PatternHexagons(
@@ -29,4 +32,5 @@ export function PatternHexagons(
 ) {
   return <VisxPatternHexagons {...props} />;
 }
+
 PatternHexagons.displayName = "PatternHexagons";

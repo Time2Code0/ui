@@ -1,8 +1,11 @@
 "use client";
 
 import type { CurveFactory } from "d3-shape";
+import type { ReactNode } from "react";
+import type { PatternPresetId } from "../chart-patterns/pattern-preset";
+import type { BandFadeEdges, BandFadeStop } from "./band-geometry";
 
-import { type ReactNode, useId, useMemo } from "react";
+import { useId, useMemo } from "react";
 
 import { curveLinear, curveNatural } from "d3-shape";
 
@@ -11,13 +14,8 @@ import {
   useChartStable,
   useYScale,
 } from "../chart-core/chart-context";
+import { renderPatternPreset } from "../chart-patterns/pattern-preset";
 import {
-  type PatternPresetId,
-  renderPatternPreset,
-} from "../chart-patterns/pattern-preset";
-import {
-  type BandFadeEdges,
-  type BandFadeStop,
   bandAreaPath,
   bandEdgePath,
   bandFadeStops,
@@ -110,16 +108,18 @@ interface ResolvedBandStroke {
 function resolveEdgeStroke(
   override: BandStrokeProps | false | undefined,
   base: ResolvedBandStroke
-): ResolvedBandStroke | null {
+) {
   if (override === false) {
     return null;
   }
+
   const resolved: ResolvedBandStroke = {
     stroke: override?.stroke ?? base.stroke,
     strokeDasharray: override?.strokeDasharray ?? base.strokeDasharray,
     strokeOpacity: override?.strokeOpacity ?? base.strokeOpacity,
     strokeWidth: override?.strokeWidth ?? base.strokeWidth,
   };
+
   return resolved.strokeWidth > 0 ? resolved : null;
 }
 
@@ -128,208 +128,60 @@ function FadeMaskStops({ stops }: { stops: BandFadeStop[] }) {
     <stop
       key={index}
       offset={stop.offset}
-      style={{ stopColor: "white", stopOpacity: stop.opacity }}
+      stopColor="var(--color-white)"
+      stopOpacity={stop.opacity}
     />
   ));
 }
 
-/** Phases where series strokes are drawn (matches `<Line>`). */
-function isBandVisiblePhase(phase: string): boolean {
+function isBandVisiblePhase(phase: string) {
   return phase === "revealing" || phase === "ready" || phase === "exitingReady";
 }
 
-export function Band({
-  upperKey,
-  lowerKey,
-  yAxisId,
-  // `label` / `showInTooltip` are read from props by the chart shell
-  // (`extractBandConfigs`) for tooltip rows.
-  curve = curveNatural,
-  fill = chartCssVars.linePrimary,
-  fillType = "solid",
-  fillOpacity = 0.15,
-  gradientToOpacity = 0,
-  pattern = "diagonal",
-  patternColor,
-  patternScale,
-  patternStrokeWidth,
-  patternOpacity = 1,
-  stroke,
-  strokeWidth = 1,
-  strokeDasharray,
-  strokeOpacity = 1,
-  upperStroke,
-  lowerStroke,
+function BandEdge({ d, edge }: { d: string; edge: ResolvedBandStroke | null }) {
+  return edge ? (
+    <path
+      d={d}
+      fill="none"
+      stroke={edge.stroke}
+      strokeDasharray={edge.strokeDasharray}
+      strokeLinecap="round"
+      strokeOpacity={edge.strokeOpacity}
+      strokeWidth={edge.strokeWidth}
+    />
+  ) : null;
+}
+
+function BandFade({
+  children,
+  extent,
   fadeEdges = false,
   fadeSize = 0.15,
-  className,
-}: BandProps) {
-  const {
-    renderData,
-    xScale,
-    innerWidth,
-    innerHeight,
-    xAccessor,
-    chartPhase,
-    yDomainTweenDuration,
-  } = useChartStable();
-  const yScale = useYScale(yAxisId);
-
-  // Same tween inputs as `<Line>` (animate + ready phase, yDomainTweenDuration)
-  // so band edges morph in lockstep with lines on data changes.
-  const displayed = useAnimatedBand({
-    chartPhase,
-    curve,
-    durationMs: yDomainTweenDuration,
-    enabled: chartPhase === "ready",
-    innerWidth,
-    lowerKey,
-    renderData,
-    upperKey,
-    xAccessor,
-    xScale,
-    yScale,
-  });
-  const { segments, polyline } = displayed;
-
-  const paths = useMemo(() => {
-    const pathCurve = polyline ? curveLinear : curve;
-    return {
-      area: bandAreaPath(segments, pathCurve),
-      extent: bandPixelExtent(segments),
-      lower: bandEdgePath(segments, "lower", pathCurve),
-      upper: bandEdgePath(segments, "upper", pathCurve),
-    };
-  }, [segments, polyline, curve]);
-
-  const uniqueId = useId().replace(/:/g, "");
-  const gradientId = `chart-band-gradient-${uniqueId}`;
-  const patternId = `chart-band-fill-${uniqueId}`;
-  const hMaskId = `chart-band-fade-x-${uniqueId}`;
-  const vMaskId = `chart-band-fade-y-${uniqueId}`;
-
-  const usesPattern = fillType === "pattern" && pattern !== "none";
-  const patternNode = useMemo<ReactNode>(() => {
-    if (!usesPattern) {
-      return null;
-    }
-    return renderPatternPreset(pattern, patternId, {
-      color: patternColor ?? fill,
-      scale: patternScale,
-      strokeWidth: patternStrokeWidth,
-    });
-  }, [
-    usesPattern,
-    pattern,
-    patternId,
-    patternColor,
-    fill,
-    patternScale,
-    patternStrokeWidth,
-  ]);
-
-  if (!isBandVisiblePhase(chartPhase) || paths.area === "") {
-    return null;
-  }
-
-  const { extent } = paths;
-  const hasExtent = extent != null && extent.bottom - extent.top > 0;
+  id,
+}: Pick<BandProps, "fadeEdges" | "fadeSize"> & {
+  children: ReactNode;
+  extent: ReturnType<typeof bandPixelExtent>;
+  id: string;
+}) {
+  const { innerHeight, innerWidth } = useChartStable();
+  const hMaskId = `chart-band-fade-x-${id}`;
+  const vMaskId = `chart-band-fade-y-${id}`;
   const fadeSides = resolveBandFadeSides(fadeEdges);
   const fadeX = fadeSides.horizontal && innerWidth > 0;
-  const fadeY = fadeSides.vertical && hasExtent;
-  const usesGradient = fillType === "gradient" && hasExtent;
+  const fadeYExtent = fadeSides.vertical ? extent : null;
 
-  let areaFill = fill;
-  let areaOpacity = fillOpacity;
-  if (patternNode) {
-    areaFill = `url(#${patternId})`;
-    areaOpacity = patternOpacity;
-  } else if (usesGradient) {
-    areaFill = `url(#${gradientId})`;
-    areaOpacity = 1;
-  }
-
-  const baseStroke: ResolvedBandStroke = {
-    stroke: stroke ?? fill,
-    strokeDasharray,
-    strokeOpacity,
-    strokeWidth,
-  };
-  const upperEdge = resolveEdgeStroke(upperStroke, baseStroke);
-  const lowerEdge = resolveEdgeStroke(lowerStroke, baseStroke);
-
-  // Generous user-space mask region: series extend past the plot while an
-  // `xDomain` viewport pans; the gradients pad their end stops beyond it.
-  const maskRegion = {
+  const maskRect = {
     height: innerHeight * 3,
-    maskUnits: "userSpaceOnUse" as const,
     width: innerWidth * 3,
     x: -innerWidth,
     y: -innerHeight,
   };
-  const maskRect = {
-    height: maskRegion.height,
-    width: maskRegion.width,
-    x: maskRegion.x,
-    y: maskRegion.y,
-  };
 
-  const content = (
-    <>
-      <path d={paths.area} fill={areaFill} fillOpacity={areaOpacity} />
-      {lowerEdge ? (
-        <path
-          d={paths.lower}
-          fill="none"
-          stroke={lowerEdge.stroke}
-          strokeDasharray={lowerEdge.strokeDasharray}
-          strokeLinecap="round"
-          strokeOpacity={lowerEdge.strokeOpacity}
-          strokeWidth={lowerEdge.strokeWidth}
-        />
-      ) : null}
-      {upperEdge ? (
-        <path
-          d={paths.upper}
-          fill="none"
-          stroke={upperEdge.stroke}
-          strokeDasharray={upperEdge.strokeDasharray}
-          strokeLinecap="round"
-          strokeOpacity={upperEdge.strokeOpacity}
-          strokeWidth={upperEdge.strokeWidth}
-        />
-      ) : null}
-    </>
-  );
+  const maskRegion = { ...maskRect, maskUnits: "userSpaceOnUse" as const };
 
   return (
-    // biome-ignore lint/a11y/noAriaHiddenOnFocusable: decorative band
-    <g
-      aria-hidden="true"
-      className={className ?? "chart-band"}
-      pointerEvents="none"
-    >
+    <>
       <defs>
-        {usesGradient && extent ? (
-          <linearGradient
-            gradientUnits="userSpaceOnUse"
-            id={gradientId}
-            x1={0}
-            x2={0}
-            y1={extent.top}
-            y2={extent.bottom}
-          >
-            <stop
-              offset={0}
-              style={{ stopColor: fill, stopOpacity: fillOpacity }}
-            />
-            <stop
-              offset={1}
-              style={{ stopColor: fill, stopOpacity: gradientToOpacity }}
-            />
-          </linearGradient>
-        ) : null}
-        {patternNode}
         {fadeX ? (
           <>
             <linearGradient
@@ -349,15 +201,15 @@ export function Band({
             </mask>
           </>
         ) : null}
-        {fadeY && extent ? (
+        {fadeYExtent ? (
           <>
             <linearGradient
               gradientUnits="userSpaceOnUse"
               id={`${vMaskId}-gradient`}
               x1={0}
               x2={0}
-              y1={extent.top}
-              y2={extent.bottom}
+              y1={fadeYExtent.top}
+              y2={fadeYExtent.bottom}
             >
               <FadeMaskStops
                 stops={bandFadeStops(fadeSides.top, fadeSides.bottom, fadeSize)}
@@ -370,8 +222,169 @@ export function Band({
         ) : null}
       </defs>
       <g mask={fadeX ? `url(#${hMaskId})` : undefined}>
-        <g mask={fadeY ? `url(#${vMaskId})` : undefined}>{content}</g>
+        <g mask={fadeYExtent ? `url(#${vMaskId})` : undefined}>{children}</g>
       </g>
+    </>
+  );
+}
+
+export function Band({
+  upperKey,
+  lowerKey,
+  yAxisId,
+  curve = curveNatural,
+  fill = chartCssVars.linePrimary,
+  fillType = "solid",
+  fillOpacity = 0.15,
+  gradientToOpacity = 0,
+  pattern = "diagonal",
+  patternColor,
+  patternScale,
+  patternStrokeWidth,
+  patternOpacity = 1,
+  stroke,
+  strokeWidth = 1,
+  strokeDasharray,
+  strokeOpacity = 1,
+  upperStroke,
+  lowerStroke,
+  fadeEdges,
+  fadeSize,
+  className,
+}: BandProps) {
+  const {
+    renderData,
+    xScale,
+    innerWidth,
+    xAccessor,
+    chartPhase,
+    yDomainTweenDuration,
+  } = useChartStable();
+
+  const yScale = useYScale(yAxisId);
+
+  const displayed = useAnimatedBand({
+    chartPhase,
+    curve,
+    durationMs: yDomainTweenDuration,
+    enabled: chartPhase === "ready",
+    innerWidth,
+    lowerKey,
+    renderData,
+    upperKey,
+    xAccessor,
+    xScale,
+    yScale,
+  });
+
+  const { segments, polyline } = displayed;
+
+  const paths = useMemo(() => {
+    const pathCurve = polyline ? curveLinear : curve;
+
+    return {
+      area: bandAreaPath(segments, pathCurve),
+      extent: bandPixelExtent(segments),
+      lower: bandEdgePath(segments, "lower", pathCurve),
+      upper: bandEdgePath(segments, "upper", pathCurve),
+    };
+  }, [segments, polyline, curve]);
+
+  const uniqueId = useId().replaceAll(":", "");
+  const gradientId = `chart-band-gradient-${uniqueId}`;
+  const patternId = `chart-band-fill-${uniqueId}`;
+
+  const usesPattern = fillType === "pattern" && pattern !== "none";
+
+  const patternNode = useMemo<ReactNode>(() => {
+    if (!usesPattern) {
+      return null;
+    }
+
+    return renderPatternPreset(pattern, patternId, {
+      color: patternColor ?? fill,
+      scale: patternScale,
+      strokeWidth: patternStrokeWidth,
+    });
+  }, [
+    usesPattern,
+    pattern,
+    patternId,
+    patternColor,
+    fill,
+    patternScale,
+    patternStrokeWidth,
+  ]);
+
+  if (!isBandVisiblePhase(chartPhase) || paths.area === "") {
+    return null;
+  }
+
+  const extent =
+    paths.extent && paths.extent.bottom > paths.extent.top
+      ? paths.extent
+      : null;
+
+  const usesGradient = fillType === "gradient" && extent !== null;
+
+  const hasPattern = Boolean(patternNode);
+  let areaFill = fill;
+  let areaOpacity = fillOpacity;
+
+  if (hasPattern) {
+    areaFill = `url(#${patternId})`;
+    areaOpacity = patternOpacity;
+  } else if (usesGradient) {
+    areaFill = `url(#${gradientId})`;
+    areaOpacity = 1;
+  }
+
+  const baseStroke: ResolvedBandStroke = {
+    stroke: stroke ?? fill,
+    strokeDasharray,
+    strokeOpacity,
+    strokeWidth,
+  };
+
+  return (
+    <g
+      aria-hidden="true"
+      className={className}
+      data-slot="chart-band"
+      pointerEvents="none"
+    >
+      <defs>
+        {usesGradient ? (
+          <linearGradient
+            gradientUnits="userSpaceOnUse"
+            id={gradientId}
+            x1={0}
+            x2={0}
+            y1={extent.top}
+            y2={extent.bottom}
+          >
+            <stop offset={0} stopColor={fill} stopOpacity={fillOpacity} />
+            <stop offset={1} stopColor={fill} stopOpacity={gradientToOpacity} />
+          </linearGradient>
+        ) : null}
+        {patternNode}
+      </defs>
+      <BandFade
+        extent={extent}
+        fadeEdges={fadeEdges}
+        fadeSize={fadeSize}
+        id={uniqueId}
+      >
+        <path d={paths.area} fill={areaFill} fillOpacity={areaOpacity} />
+        <BandEdge
+          d={paths.lower}
+          edge={resolveEdgeStroke(lowerStroke, baseStroke)}
+        />
+        <BandEdge
+          d={paths.upper}
+          edge={resolveEdgeStroke(upperStroke, baseStroke)}
+        />
+      </BandFade>
     </g>
   );
 }

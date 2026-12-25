@@ -25,6 +25,19 @@ interface Props {
   waitTime?: number;
 }
 
+const CURSOR_BLINK: Props["cursorAnimationVariants"] = {
+  animate: {
+    opacity: 1,
+    transition: {
+      duration: 0.01,
+      repeat: Number.POSITIVE_INFINITY,
+      repeatDelay: 0.4,
+      repeatType: "reverse",
+    },
+  },
+  initial: { opacity: 0 },
+};
+
 export function Typewriter({
   text,
   speed = 50,
@@ -37,18 +50,7 @@ export function Typewriter({
   hideCursorOnType = false,
   cursorChar = "|",
   cursorClassName = "ml-1",
-  cursorAnimationVariants = {
-    animate: {
-      opacity: 1,
-      transition: {
-        duration: 0.01,
-        repeat: Number.POSITIVE_INFINITY,
-        repeatDelay: 0.4,
-        repeatType: "reverse",
-      },
-    },
-    initial: { opacity: 0 },
-  },
+  cursorAnimationVariants = CURSOR_BLINK,
 }: Props) {
   const [displayText, setDisplayText] = useState("");
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -65,20 +67,23 @@ export function Typewriter({
       if (isDeleting) {
         if (displayText === "") {
           setIsDeleting(false);
+
           if (currentTextIndex === texts.length - 1 && !loop) {
             return;
           }
+
           setCurrentTextIndex((prev) => (prev + 1) % texts.length);
           setCurrentIndex(0);
-          timeout = setTimeout(() => {
-            // Update the timeout
-          }, waitTime);
         } else {
           timeout = setTimeout(() => {
             setDisplayText((prev) => prev.slice(0, -1));
           }, deleteSpeed);
         }
-      } else if (currentText && currentIndex < currentText.length) {
+      } else if (
+        currentText !== undefined &&
+        currentText !== "" &&
+        currentIndex < currentText.length
+      ) {
         timeout = setTimeout(() => {
           setDisplayText((prev) => prev + currentText[currentIndex]);
           setCurrentIndex((prev) => prev + 1);
@@ -90,7 +95,6 @@ export function Typewriter({
       }
     };
 
-    // Apply initial delay only at the start
     if (currentIndex === 0 && !isDeleting && displayText === "") {
       timeout = setTimeout(startTyping, initialDelay);
     } else {
@@ -115,7 +119,7 @@ export function Typewriter({
   ]);
 
   return (
-    <p className={cn("inline whitespace-pre-wrap tracking-tight", className)}>
+    <p className={cn("inline tracking-tight whitespace-pre-wrap", className)}>
       <span>{displayText}</span>
       {showCursor ? (
         <motion.span
@@ -123,7 +127,10 @@ export function Typewriter({
           className={cn(
             cursorClassName,
             hideCursorOnType &&
-              ((currentText && currentIndex < currentText.length) || isDeleting)
+              ((currentText !== undefined &&
+                currentText !== "" &&
+                currentIndex < currentText.length) ||
+                isDeleting)
               ? "hidden"
               : ""
           )}

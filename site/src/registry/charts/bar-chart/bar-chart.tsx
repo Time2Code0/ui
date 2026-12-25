@@ -1,30 +1,23 @@
 "use client";
 
 import type { Transition } from "motion/react";
+import type { ReactElement, ReactNode } from "react";
+import type {
+  LineConfig,
+  Margin,
+  TooltipData,
+} from "../chart-core/chart-context";
+import type { ChartPhase, ChartStatus } from "../chart-core/chart-phase";
+import type { ChartDatum } from "../chart-utils/chart-data";
 import type { BarProps } from "./bar";
 
-import {
-  memo,
-  type ReactElement,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-} from "react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 
 import { cn } from "cn";
-import { type ScaleTime, scaleBand, scaleLinear } from "d3-scale";
+import { scaleBand, scaleLinear, scaleTime } from "d3-scale";
 
+import { ChartProvider } from "../chart-core/chart-context";
 import {
-  ChartProvider,
-  type LineConfig,
-  type Margin,
-  type TooltipData,
-} from "../chart-core/chart-context";
-import {
-  type ChartPhase,
-  type ChartStatus,
   DEFAULT_CHART_LIFECYCLE,
   resolveRestingChartPhase,
 } from "../chart-core/chart-phase";
@@ -45,17 +38,22 @@ import { DEFAULT_ANIMATION_EASING } from "../chart-utils/animation";
 import {
   forEachChartChild,
   getChartChildName,
+  hasComponentMarker,
   partitionChartChildren,
   resolveChartChildElement,
 } from "../chart-utils/chart-children";
+import { toChartData } from "../chart-utils/chart-data";
 import { shortDateFmt } from "../chart-utils/formatters";
 import { localPoint } from "../chart-utils/local-point";
 import { ParentSize } from "../chart-utils/parent-size";
+import { isObject, isString } from "../chart-utils/type-guards";
 import { useRevealReplay } from "../chart-utils/use-reveal-replay";
 import { computeStackOffsets } from "../series-bar-layout/series-bar-layout";
-import { topSquareCenterY } from "./bar-squares";
+import {
+  horizontalTooltipPositions,
+  verticalTooltipPositions,
+} from "./bar-tooltip-positions";
 
-/** Skeleton bars to show when `status="loading"` and `data` is empty. */
 const FALLBACK_LOADING_BARS = 12;
 
 export type BarOrientation = "vertical" | "horizontal";
@@ -77,7 +75,7 @@ export interface BarChartProps {
   /** Additional class name for the container */
   className?: string;
   /** Data array - each item should have an x-axis key and numeric values */
-  data: Record<string, unknown>[];
+  data: readonly object[];
   /** Motion enter transition (spring or cubic-bezier tween). */
   enterTransition?: Transition;
   /** Fill color for the loading skeleton. Defaults to the first `<Bar>`'s
@@ -89,7 +87,6 @@ export interface BarChartProps {
   onPhaseChange?: (phase: ChartPhase) => void;
   /** Bar chart orientation. @default "vertical" */
   orientation?: BarOrientation;
-  /** Signature of motion URL state — triggers enter replay when it changes. @internal */
   revealSignature?: string;
   /** When set, tooltip Y positions snap to the top square center (shape variant). */
   squareSnap?: { squareGap: number; groupGap?: number; fit?: boolean };
@@ -104,36 +101,33 @@ export interface BarChartProps {
   xDataKey?: string;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const DEFAULT_MARGIN: Margin = { bottom: 40, left: 40, right: 40, top: 40 };
 
-// Extract bar configs from children synchronously
-function extractBarConfigs(children: ReactNode): LineConfig[] {
+function extractBarConfigs(children: ReactNode) {
   const configs: LineConfig[] = [];
 
-  forEachChartChild(children, (child) => {
-    const childType = child.type as { __isBarDepthLayer?: boolean };
-    // Bar-depth surface layers (BarDepthBack/Front, BarPulse) carry a
-    // `dataKey` to pair with a Bar but are not series themselves — skip them
-    // so they don't inflate the series count and shrink the real bars.
-    if (childType.__isBarDepthLayer) {
+  forEachChartChild<Partial<BarProps>>(children, (child) => {
+    if (hasComponentMarker(child.type, "__isBarDepthLayer")) {
       return;
     }
+
     const componentName = getChartChildName(child);
-    // Trend overlays fit an existing series — not a bar series themselves.
+
     if (componentName === "TrendLine") {
       return;
     }
 
-    const props = child.props as BarProps | undefined;
+    const { props } = child;
+
     const isBarComponent =
       componentName === "Bar" ||
       componentName === "BarSquares" ||
-      (props && typeof props.dataKey === "string" && props.dataKey.length > 0);
+      isString(props.dataKey);
 
-    if (isBarComponent && props?.dataKey) {
-      // Use stroke for tooltip dot color if provided, otherwise fall back to fill
-      // This allows gradient/pattern fills to have a solid dot color
-      const dotColor = props.stroke || props.fill || "var(--color-chart-1)";
+    if (isBarComponent && props.dataKey !== undefined && props.dataKey !== "") {
+      const dotColor = props.stroke ?? props.fill ?? "var(--color-chart-1)";
       configs.push({
         dataKey: props.dataKey,
         stroke: dotColor,
@@ -153,7 +147,7 @@ interface ChartInnerProps {
   barWidthProp?: number;
   children: ReactNode;
   containerRef: React.RefObject<HTMLDivElement | null>;
-  data: Record<string, unknown>[];
+  data: ChartDatum[];
   enterTransition?: Transition;
   height: number;
   loadingFill?: string;
@@ -171,434 +165,357 @@ interface ChartInnerProps {
 
 function ChartInner(props: ChartInnerProps) {
   const { width, height } = props;
+
   if (width < 10 || height < 10) {
     return null;
   }
+
   return <ChartCore {...props} />;
 }
 
-const ChartCore = memo(function ChartCore({
-  width,
-  height,
-  data,
-  xDataKey,
-  margin,
-  animationDuration,
-  animationEasing,
-  enterTransition,
-  revealSignature = "",
-  barGap,
-  barWidthProp,
-  orientation,
-  stacked,
-  stackGap,
-  squareSnap,
-  children,
-  containerRef,
-  onPhaseChange,
-  status,
-  loadingFill,
-}: ChartInnerProps) {
-  const { tooltipData, setTooltipData, scheduleTooltip, clearTooltip } =
-    useScheduledTooltip<TooltipData>();
-  const { isLoaded, revealEpoch } = useRevealReplay({
-    // Bars grow with a stagger of up to 40% of the duration.
-    delayMs:
-      animationDuration + (data.length > 1 ? animationDuration * 0.4 : 0),
-    // While loading, hold the skeleton (no reveal, no interaction); the grow
-    // reveal plays once status flips to "ready".
-    hold: status === "loading",
-    replayKey: [animationDuration, revealSignature, status],
-  });
-  const hoveredBarIndex = tooltipData?.index ?? null;
+function isTrendLine(child: ReactElement) {
+  return getChartChildName(resolveChartChildElement(child)) === "TrendLine";
+}
 
-  const isHorizontal = orientation === "horizontal";
-
-  // Extract bar configs synchronously from children
-  const lines = useMemo(() => extractBarConfigs(children), [children]);
-  const effectiveLoadingFill =
-    loadingFill ?? lines[0]?.stroke ?? "var(--color-foreground)";
-
-  const innerWidth = width - margin.left - margin.right;
-  const innerHeight = height - margin.top - margin.bottom;
-
-  // Category accessor function - returns string for categorical scale
-  const categoryAccessor = useCallback(
-    (d: Record<string, unknown>): string => {
-      const value = d[xDataKey];
-      if (value instanceof Date) {
-        return shortDateFmt.format(value);
-      }
-      return String(value ?? "");
-    },
-    [xDataKey]
-  );
-
-  // For compatibility with ChartContext, provide a Date-based xAccessor
-  const xAccessorDate = useCallback(
-    (d: Record<string, unknown>): Date => {
-      const value = d[xDataKey];
-      if (value instanceof Date) {
-        return value;
-      }
-      return new Date();
-    },
-    [xDataKey]
-  );
-
-  // Category scale (band) - for the categorical axis
-  const categoryScale = useMemo(() => {
-    const domain = data.map((d) => categoryAccessor(d));
-    const range: [number, number] = isHorizontal
-      ? [0, innerHeight]
-      : [0, innerWidth];
-    return scaleBand<string>().domain(domain).range(range).padding(barGap);
-  }, [innerWidth, innerHeight, data, categoryAccessor, barGap, isHorizontal]);
-
-  // Band width for bars - use prop if provided, otherwise use scale's bandwidth
-  const bandWidth = barWidthProp ?? categoryScale.bandwidth();
-
-  const valueExtents = useMemo(
-    () =>
-      collectBarValueExtents(
-        data,
-        lines.map((line) => line.dataKey),
-        stacked
-      ),
-    [data, lines, stacked]
-  );
-
-  // Value scale (linear) - for the value axis. Always includes zero so bars
-  // grow from the zero line in either direction.
-  const valueScale = useMemo(() => {
-    const range = isHorizontal ? [0, innerWidth] : [innerHeight, 0];
-    return scaleLinear()
-      .domain(resolveBarValueDomain(valueExtents))
-      .nice()
-      .range(range);
-  }, [innerWidth, innerHeight, valueExtents, isHorizontal]);
-
-  const yScales = useMemo(() => {
-    if (isHorizontal) {
-      return wrapSingleYScale(valueScale);
-    }
-    return buildYScalesForLines({
-      data,
-      innerHeight,
-      lines,
-      resolveDomain: (dataKeys) =>
-        resolveBarValueDomain(collectBarValueExtents(data, dataKeys, stacked)),
-    });
-  }, [data, innerHeight, isHorizontal, lines, stacked, valueScale]);
-
-  const primaryYScale = getPrimaryYScale(yScales, valueScale);
-
-  const stackOffsets = useMemo(
-    () =>
-      stacked
-        ? computeStackOffsets(
-            data,
-            lines.map((line) => line.dataKey)
-          )
-        : undefined,
-    [data, lines, stacked]
-  );
-
-  // Column width for tooltip indicator
-  const columnWidth = useMemo(() => {
-    if (data.length < 1) {
-      return 0;
-    }
-    return isHorizontal ? innerHeight / data.length : innerWidth / data.length;
-  }, [innerWidth, innerHeight, data.length, isHorizontal]);
-
-  // Pre-compute labels for ticker animation
-  const dateLabels = useMemo(
-    () => data.map((d) => categoryAccessor(d)),
-    [data, categoryAccessor]
-  );
-
-  // Create a fake time scale for compatibility with ChartContext
-  const fakeTimeScale = useMemo(() => {
-    const now = Date.now();
-    const start = now - data.length * 24 * 60 * 60 * 1000;
-    const scale = {
-      ...categoryScale,
-      copy: () => scale,
-      domain: () => [new Date(start), new Date(now)],
-      invert: (x: number) => new Date(start + (x / innerWidth) * (now - start)),
-      range: () => [0, innerWidth] as [number, number],
-    };
-    return scale;
-  }, [categoryScale, innerWidth, data.length]);
-
-  useEffect(() => {
-    onPhaseChange?.(isLoaded ? "ready" : "revealing");
-  }, [isLoaded, onPhaseChange]);
-
-  // Mouse move handler
-  const handleMouseMove = useCallback(
-    (event: React.MouseEvent<SVGGElement>) => {
-      const point = localPoint(event);
-      if (!point) {
-        return;
-      }
-
-      const pos = isHorizontal ? point.y - margin.top : point.x - margin.left;
-
-      // Find which band the mouse is over
-      const bandIndex = Math.floor(pos / columnWidth);
-      const clampedIndex = Math.max(0, Math.min(data.length - 1, bandIndex));
-      const d = data[clampedIndex];
-
-      if (!d) {
-        return;
-      }
-
-      // Calculate positions for each bar
-      const yPositions: Record<string, number> = {};
-      const xPositions: Record<string, number> = {};
-      const barPos = categoryScale(categoryAccessor(d)) ?? 0;
-
-      if (isHorizontal) {
-        // Horizontal bars: dots at end of bar (x = value), centered vertically in band
-        const seriesCount = lines.length;
-        const groupGap = seriesCount > 1 ? 4 : 0;
-        const individualBarHeight =
-          seriesCount > 0
-            ? (bandWidth - groupGap * (seriesCount - 1)) / seriesCount
-            : bandWidth;
-
-        if (stacked) {
-          // Stacked horizontal: all bars same y, x at cumulative end
-          let cumulative = 0;
-          for (const line of lines) {
-            const value = d[line.dataKey];
-            if (typeof value === "number") {
-              cumulative += value;
-              const axisScale =
-                yScales[normalizeYAxisId(line.yAxisId)] ?? valueScale;
-              xPositions[line.dataKey] = axisScale(cumulative) ?? 0;
-              yPositions[line.dataKey] = barPos + bandWidth / 2;
-            }
-          }
-        } else {
-          // Grouped horizontal: each bar at its own y position
-          lines.forEach((line, idx) => {
-            const value = d[line.dataKey];
-            if (typeof value === "number") {
-              const axisScale =
-                yScales[normalizeYAxisId(line.yAxisId)] ?? valueScale;
-              xPositions[line.dataKey] = axisScale(value) ?? 0;
-              yPositions[line.dataKey] =
-                barPos +
-                idx * (individualBarHeight + groupGap) +
-                individualBarHeight / 2;
-            }
-          });
-        }
-      } else if (stacked) {
-        // Vertical stacked bars
-        let cumulative = 0;
-        let seriesIdx = 0;
-        for (const line of lines) {
-          const value = d[line.dataKey];
-          if (typeof value === "number") {
-            cumulative += value;
-            const axisScale =
-              yScales[normalizeYAxisId(line.yAxisId)] ?? primaryYScale;
-            const gapOffset = seriesIdx * stackGap;
-            yPositions[line.dataKey] = (axisScale(cumulative) ?? 0) - gapOffset;
-            seriesIdx++;
-          }
-        }
-      } else {
-        // Vertical grouped bars
-        const seriesCount = lines.length;
-        const groupGap = seriesCount > 1 ? 4 : 0;
-        const individualBarWidth =
-          seriesCount > 0
-            ? (bandWidth - groupGap * (seriesCount - 1)) / seriesCount
-            : bandWidth;
-
-        lines.forEach((line, idx) => {
-          const value = d[line.dataKey];
-          if (typeof value === "number") {
-            const axisScale =
-              yScales[normalizeYAxisId(line.yAxisId)] ?? primaryYScale;
-            const baselineY = axisScale(0) ?? innerHeight;
-            const valueY = axisScale(value) ?? 0;
-            const barLengthPx = baselineY - valueY;
-
-            if (squareSnap && !isHorizontal && value > 0) {
-              yPositions[line.dataKey] = topSquareCenterY({
-                barLengthPx,
-                baselineY,
-                fit: squareSnap.fit,
-                gap: squareSnap.squareGap,
-                squareSize: individualBarWidth,
-              });
-            } else {
-              yPositions[line.dataKey] = valueY;
-            }
-
-            xPositions[line.dataKey] =
-              barPos +
-              idx * (individualBarWidth + groupGap) +
-              individualBarWidth / 2;
-          }
-        });
-      }
-
-      // Tooltip position: for horizontal, position at max bar end; for vertical, center of band
-      let tooltipX: number;
-      if (isHorizontal) {
-        // Position tooltip at the right-most bar edge — the value end for
-        // positive bars, the zero line for negative ones.
-        const maxX = Math.max(...Object.values(xPositions), valueScale(0) ?? 0);
-        tooltipX = maxX;
-      } else {
-        tooltipX = barPos + bandWidth / 2;
-      }
-
-      scheduleTooltip({
-        index: clampedIndex,
-        point: d,
-        x: tooltipX,
-        xPositions: Object.keys(xPositions).length > 0 ? xPositions : undefined,
-        yPositions,
-      });
-    },
-    [
-      categoryScale,
-      valueScale,
-      data,
-      lines,
-      margin.left,
-      margin.top,
-      categoryAccessor,
-      columnWidth,
-      bandWidth,
-      isHorizontal,
-      stacked,
-      stackGap,
-      scheduleTooltip,
-      yScales,
-      primaryYScale,
-      squareSnap,
-      innerHeight,
-    ]
-  );
-
-  const handleMouseLeave = useCallback(() => {
-    clearTooltip();
-  }, [clearTooltip]);
-
-  const canInteract = isLoaded;
-
-  // Separate children into defs, pre-overlay, and post-overlay
-  const layers = partitionChartChildren(children);
-  // Trend lines draw above every bar regardless of child order.
-  const isTrendLine = (child: ReactElement) =>
-    getChartChildName(resolveChartChildElement(child)) === "TrendLine";
-  const bars = layers.series.filter((child) => !isTrendLine(child));
-  const trendLines = layers.series.filter(isTrendLine);
-
-  const referenceAreas = useMemo(
-    () => extractReferenceAreaConfigs(children),
-    [children]
-  );
-
-  const contextValue = {
-    ...DEFAULT_CHART_LIFECYCLE,
+const ChartCore = memo(
+  ({
+    width,
+    height,
+    data,
+    xDataKey,
+    margin,
     animationDuration,
     animationEasing,
-    bandWidth,
-    // Bar-specific properties
-    barScale: categoryScale,
-    barXAccessor: categoryAccessor,
-    chartPhase: resolveRestingChartPhase(status),
-    chartStatus: status,
-    columnWidth,
-    containerRef,
-    data,
-    dateLabels,
     enterTransition,
-    height,
-    hoveredBarIndex,
-    innerHeight,
-    innerWidth,
-    isLoaded,
-    lines,
-    margin,
+    revealSignature = "",
+    barGap,
+    barWidthProp,
     orientation,
-    referenceAreas,
-    renderData: data,
-    revealEpoch,
-    setTooltipData,
-    squareSnap,
     stacked,
-    stackOffsets,
-    tooltipData,
-    width,
-    xAccessor: xAccessorDate,
-    xScale: fakeTimeScale as unknown as ScaleTime<number, number>,
-    yScale: isHorizontal ? valueScale : primaryYScale,
-    yScales,
-  };
+    stackGap,
+    squareSnap,
+    children,
+    containerRef,
+    onPhaseChange,
+    status,
+    loadingFill,
+  }: ChartInnerProps) => {
+    const { tooltipData, setTooltipData, scheduleTooltip, clearTooltip } =
+      useScheduledTooltip<TooltipData>();
 
-  return (
-    <ChartProvider value={contextValue}>
-      <svg
-        aria-hidden="true"
-        className="overflow-visible"
-        height={height}
-        width={width}
-      >
-        {/* Gradient and pattern definitions */}
-        {layers.defs.length > 0 && <defs>{layers.defs}</defs>}
+    const { isLoaded, revealEpoch } = useRevealReplay({
+      delayMs:
+        animationDuration + (data.length > 1 ? animationDuration * 0.4 : 0),
+      hold: status === "loading",
+      replayKey: [animationDuration, revealSignature, status],
+    });
 
-        <rect fill="transparent" height={height} width={width} x={0} y={0} />
+    const hoveredBarIndex = tooltipData?.index ?? null;
 
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: Chart interaction area */}
-        <g
-          onMouseLeave={canInteract ? handleMouseLeave : undefined}
-          onMouseMove={canInteract ? handleMouseMove : undefined}
-          style={{ cursor: canInteract ? "crosshair" : "default" }}
-          transform={`translate(${margin.left},${margin.top})`}
+    const isHorizontal = orientation === "horizontal";
+
+    const lines = useMemo(() => extractBarConfigs(children), [children]);
+
+    const effectiveLoadingFill =
+      loadingFill ?? lines[0]?.stroke ?? "var(--color-foreground)";
+
+    const innerWidth = width - margin.left - margin.right;
+    const innerHeight = height - margin.top - margin.bottom;
+
+    const categoryAccessor = useCallback(
+      (d: ChartDatum) => {
+        const value = d[xDataKey];
+
+        if (value instanceof Date) {
+          return shortDateFmt.format(value);
+        }
+
+        return isObject(value) ? "" : String(value ?? "");
+      },
+      [xDataKey]
+    );
+
+    const xAccessorDate = useCallback(
+      (d: ChartDatum) => {
+        const value = d[xDataKey];
+
+        if (value instanceof Date) {
+          return value;
+        }
+
+        return new Date();
+      },
+      [xDataKey]
+    );
+
+    const categoryScale = useMemo(() => {
+      const domain = data.map((d) => categoryAccessor(d));
+
+      const range: [number, number] = isHorizontal
+        ? [0, innerHeight]
+        : [0, innerWidth];
+
+      return scaleBand().domain(domain).range(range).padding(barGap);
+    }, [innerWidth, innerHeight, data, categoryAccessor, barGap, isHorizontal]);
+
+    const bandWidth = barWidthProp ?? categoryScale.bandwidth();
+
+    const valueExtents = useMemo(
+      () =>
+        collectBarValueExtents(
+          data,
+          lines.map((line) => line.dataKey),
+          stacked
+        ),
+      [data, lines, stacked]
+    );
+
+    const valueScale = useMemo(() => {
+      const range = isHorizontal ? [0, innerWidth] : [innerHeight, 0];
+
+      return scaleLinear()
+        .domain(resolveBarValueDomain(valueExtents))
+        .nice()
+        .range(range);
+    }, [innerWidth, innerHeight, valueExtents, isHorizontal]);
+
+    const yScales = useMemo(() => {
+      if (isHorizontal) {
+        return wrapSingleYScale(valueScale);
+      }
+
+      return buildYScalesForLines({
+        data,
+        innerHeight,
+        lines,
+        resolveDomain: (dataKeys) =>
+          resolveBarValueDomain(
+            collectBarValueExtents(data, dataKeys, stacked)
+          ),
+      });
+    }, [data, innerHeight, isHorizontal, lines, stacked, valueScale]);
+
+    const primaryYScale = getPrimaryYScale(yScales, valueScale);
+
+    const stackOffsets = useMemo(
+      () =>
+        stacked
+          ? computeStackOffsets(
+              data,
+              lines.map((line) => line.dataKey)
+            )
+          : undefined,
+      [data, lines, stacked]
+    );
+
+    const columnWidth = useMemo(() => {
+      if (data.length < 1) {
+        return 0;
+      }
+
+      return isHorizontal
+        ? innerHeight / data.length
+        : innerWidth / data.length;
+    }, [innerWidth, innerHeight, data.length, isHorizontal]);
+
+    const dateLabels = useMemo(
+      () => data.map((d) => categoryAccessor(d)),
+      [data, categoryAccessor]
+    );
+
+    // WARNING: bars have no dates. One day per row keeps `xScale` usable for children that expect the time scale of the other charts.
+    const placeholderTimeScale = useMemo(
+      () =>
+        scaleTime()
+          .domain([new Date(0), new Date(data.length * DAY_MS)])
+          .range([0, innerWidth]),
+      [innerWidth, data.length]
+    );
+
+    useEffect(() => {
+      onPhaseChange?.(isLoaded ? "ready" : "revealing");
+    }, [isLoaded, onPhaseChange]);
+
+    const handleMouseMove = useCallback(
+      (event: React.MouseEvent<SVGGElement>) => {
+        const point = localPoint(event);
+
+        if (!point) {
+          return;
+        }
+
+        const pos = isHorizontal ? point.y - margin.top : point.x - margin.left;
+
+        const bandIndex = Math.floor(pos / columnWidth);
+        const clampedIndex = Math.max(0, Math.min(data.length - 1, bandIndex));
+        const d = data[clampedIndex];
+
+        if (!d) {
+          return;
+        }
+
+        const barPos = categoryScale(categoryAccessor(d)) ?? 0;
+
+        const hover = {
+          bandPos: barPos,
+          bandWidth,
+          datum: d,
+          lines,
+          scaleFor: (line: LineConfig) =>
+            yScales[normalizeYAxisId(line.yAxisId)] ??
+            (isHorizontal ? valueScale : primaryYScale),
+          stacked,
+        };
+
+        const { xPositions, yPositions } = isHorizontal
+          ? horizontalTooltipPositions(hover)
+          : verticalTooltipPositions({
+              ...hover,
+              plotHeight: innerHeight,
+              squareSnap,
+              stackGap,
+            });
+
+        const tooltipX = isHorizontal
+          ? Math.max(...Object.values(xPositions), valueScale(0) ?? 0)
+          : barPos + bandWidth / 2;
+
+        scheduleTooltip({
+          index: clampedIndex,
+          point: d,
+          x: tooltipX,
+          xPositions:
+            Object.keys(xPositions).length > 0 ? xPositions : undefined,
+          yPositions,
+        });
+      },
+      [
+        categoryScale,
+        valueScale,
+        data,
+        lines,
+        margin.left,
+        margin.top,
+        categoryAccessor,
+        columnWidth,
+        bandWidth,
+        isHorizontal,
+        stacked,
+        stackGap,
+        scheduleTooltip,
+        yScales,
+        primaryYScale,
+        squareSnap,
+        innerHeight,
+      ]
+    );
+
+    const handleMouseLeave = useCallback(() => {
+      clearTooltip();
+    }, [clearTooltip]);
+
+    const canInteract = isLoaded;
+
+    const layers = partitionChartChildren(children);
+
+    const bars = layers.series.filter((child) => !isTrendLine(child));
+    const trendLines = layers.series.filter(isTrendLine);
+
+    const referenceAreas = useMemo(
+      () => extractReferenceAreaConfigs(children),
+      [children]
+    );
+
+    const chartPhase: ChartPhase = resolveRestingChartPhase(status);
+
+    const contextValue = {
+      ...DEFAULT_CHART_LIFECYCLE,
+      animationDuration,
+      animationEasing,
+      bandWidth,
+      barScale: categoryScale,
+      barXAccessor: categoryAccessor,
+      chartPhase,
+      chartStatus: status,
+      columnWidth,
+      containerRef,
+      data,
+      dateLabels,
+      enterTransition,
+      height,
+      hoveredBarIndex,
+      innerHeight,
+      innerWidth,
+      isLoaded,
+      lines,
+      margin,
+      orientation,
+      referenceAreas,
+      renderData: data,
+      revealEpoch,
+      setTooltipData,
+      squareSnap,
+      stacked,
+      stackOffsets,
+      tooltipData,
+      width,
+      xAccessor: xAccessorDate,
+      xScale: placeholderTimeScale,
+      yScale: isHorizontal ? valueScale : primaryYScale,
+      yScales,
+    };
+
+    return (
+      <ChartProvider value={contextValue}>
+        <svg
+          aria-hidden="true"
+          className="overflow-visible"
+          height={height}
+          width={width}
         >
-          {/* Background rect for mouse event detection */}
-          <rect
-            fill="transparent"
-            height={innerHeight}
-            width={innerWidth}
-            x={0}
-            y={0}
-          />
+          {layers.defs.length > 0 && <defs>{layers.defs}</defs>}
 
-          {layers.clipExcluded}
-          {layers.underlay}
-          {status === "loading" ? (
-            <BarLoadingSkeleton
-              barCount={data.length || FALLBACK_LOADING_BARS}
-              fill={effectiveLoadingFill}
-              innerHeight={innerHeight}
-              innerWidth={innerWidth}
+          <rect fill="transparent" height={height} width={width} x={0} y={0} />
+
+          <g
+            onMouseLeave={canInteract ? handleMouseLeave : undefined}
+            onMouseMove={canInteract ? handleMouseMove : undefined}
+            className={cn(canInteract ? "cursor-crosshair" : "cursor-default")}
+            transform={`translate(${margin.left},${margin.top})`}
+          >
+            <rect
+              fill="transparent"
+              height={innerHeight}
+              width={innerWidth}
+              x={0}
+              y={0}
             />
-          ) : (
-            <>
-              {bars}
-              {trendLines}
-            </>
-          )}
 
-          {/* Markers rendered last so they're on top for interaction */}
-          {layers.postOverlay}
-        </g>
-      </svg>
-    </ChartProvider>
-  );
-});
+            {layers.clipExcluded}
+            {layers.underlay}
+            {status === "loading" ? (
+              <BarLoadingSkeleton
+                barCount={data.length || FALLBACK_LOADING_BARS}
+                fill={effectiveLoadingFill}
+                innerHeight={innerHeight}
+                innerWidth={innerWidth}
+              />
+            ) : (
+              <>
+                {bars}
+                {trendLines}
+              </>
+            )}
+
+            {layers.postOverlay}
+          </g>
+        </svg>
+      </ChartProvider>
+    );
+  }
+);
+
+ChartCore.displayName = "ChartCore";
 
 export function BarChart({
   data,
@@ -624,11 +541,19 @@ export function BarChart({
   const containerRef = useRef<HTMLDivElement>(null);
   const margin = { ...DEFAULT_MARGIN, ...marginProp };
 
+  const aspectRatioStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-aspect-ratio": aspectRatio,
+  };
+
   return (
     <div
-      className={cn("relative w-full overflow-visible", className)}
+      className={cn(
+        "relative aspect-(--chart-aspect-ratio) w-full overflow-visible",
+        className
+      )}
       ref={containerRef}
-      style={{ aspectRatio }}
+      style={aspectRatioStyle}
     >
       <ParentSize debounceTime={10}>
         {({ width, height }) => (
@@ -638,7 +563,7 @@ export function BarChart({
             barGap={barGap}
             barWidthProp={barWidth}
             containerRef={containerRef}
-            data={data}
+            data={toChartData(data)}
             enterTransition={enterTransition}
             height={height}
             loadingFill={loadingFill}

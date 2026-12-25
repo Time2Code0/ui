@@ -16,7 +16,7 @@ const features = [
 export function Particle() {
   return (
     <div className="h-80 w-full overflow-y-auto rounded-xl border">
-      <div className="flex h-60 items-center justify-center text-foreground-muted text-sm">
+      <div className="flex h-60 items-center justify-center text-sm text-foreground-muted">
         Scroll down
       </div>
       <div className="flex flex-col gap-4 p-4">

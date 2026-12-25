@@ -2,6 +2,8 @@
 
 import { memo } from "react";
 
+import { cn } from "cn";
+
 import { ringOptions } from "./sunburst";
 import { sunburstCssVars, useSunburstStable } from "./sunburst-context";
 
@@ -10,13 +12,12 @@ export interface SunburstCenterProps {
   className?: string;
 }
 
-export const SunburstCenter = memo(function SunburstCenter({
-  className,
-}: SunburstCenterProps) {
+export const SunburstCenter = memo(({ className }: SunburstCenterProps) => {
   const { focus, prevFocus, maxDepth, radius, zoomT, zoomTo, getColor } =
     useSunburstStable();
 
   const { centerR } = ringOptions(focus.depth, maxDepth, radius);
+
   const liveCenterR =
     centerR * zoomT +
     ringOptions(prevFocus.depth, maxDepth, radius).centerR * (1 - zoomT);
@@ -31,17 +32,24 @@ export const SunburstCenter = memo(function SunburstCenter({
       : getColor(focus.categoryIndex);
 
   return (
-    /* biome-ignore lint/a11y/noStaticElementInteractions: Center zoom-out control */
     <circle
-      className={className}
+      className={cn(
+        focus.parentId !== null && focus.parentId !== ""
+          ? "cursor-pointer"
+          : "cursor-default",
+        className
+      )}
       cx={0}
       cy={0}
       fill={centerColor}
-      onClick={() => focus.parentId && zoomTo(focus.parentId)}
+      onClick={() => {
+        if (focus.parentId !== null && focus.parentId !== "") {
+          zoomTo(focus.parentId);
+        }
+      }}
       r={Math.max(liveCenterR - 2, 0)}
       stroke={sunburstCssVars.ring}
       strokeWidth={1}
-      style={{ cursor: focus.parentId ? "pointer" : "default" }}
     />
   );
 });

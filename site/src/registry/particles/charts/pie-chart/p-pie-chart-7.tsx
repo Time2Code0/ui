@@ -19,8 +19,9 @@ const pieData: PieData[] = [
 function PieCustomCenter() {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const total = pieData.reduce((s, d) => s + d.value, 0);
+
   return (
-    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-[260px]">
+    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-65">
       <PieChart
         data={pieData}
         hoveredIndex={hoveredIndex}
@@ -31,22 +32,29 @@ function PieCustomCenter() {
           <PieSlice index={index} key={item.label} />
         ))}
         <PieCenter>
-          {({ value, label, isHovered, data: d }) => (
-            <div className="text-center">
-              <div
-                className="font-bold text-xl"
-                style={{ color: isHovered ? d.color : undefined }}
-              >
-                {value.toLocaleString()}
-              </div>
-              <div className="text-foreground-muted text-xs">{label}</div>
-              {isHovered && (
-                <div className="mt-0.5 text-[10px] text-foreground-muted">
-                  {((d.value / total) * 100).toFixed(1)}%
+          {({ value, label, isHovered, data: d }) => {
+            const valueStyle: React.CSSProperties &
+              Record<`--${string}`, string | number> = {
+              "--value-color": (isHovered ? d.color : undefined) ?? "inherit",
+            };
+
+            return (
+              <div className="text-center">
+                <div
+                  className="text-xl font-bold text-(--value-color)"
+                  style={valueStyle}
+                >
+                  {value.toLocaleString()}
                 </div>
-              )}
-            </div>
-          )}
+                <div className="text-xs text-foreground-muted">{label}</div>
+                {isHovered && (
+                  <div className="mt-0.5 text-[10px] text-foreground-muted">
+                    {((d.value / total) * 100).toFixed(1)}%
+                  </div>
+                )}
+              </div>
+            );
+          }}
         </PieCenter>
       </PieChart>
     </div>
@@ -55,7 +63,7 @@ function PieCustomCenter() {
 
 export function Particle() {
   return (
-    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-[260px]">
+    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-65">
       <PieCustomCenter />
     </div>
   );

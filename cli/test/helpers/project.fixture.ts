@@ -1,3 +1,5 @@
+import type { JsonObject } from "../../src/utils/json";
+
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -8,12 +10,21 @@ const tempDirs: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    tempDirs.splice(0).map((dir) => rm(dir, { force: true, recursive: true }))
+    tempDirs.splice(0).map(async (dir) => {
+      await rm(dir, { force: true, recursive: true });
+    })
   );
 });
 
+/** File contents by path, objects are written as JSON. */
+export type FixtureFiles = Record<string, JsonObject | string>;
+
+function isText(content: JsonObject | string): content is string {
+  return typeof content === "string";
+}
+
 /** A temporary directory with the given files, removed after each test. */
-export async function createFixture(files: Record<string, string | object>) {
+export async function createFixture(files: FixtureFiles) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "time2code-test-"));
   tempDirs.push(dir);
 
@@ -23,7 +34,7 @@ export async function createFixture(files: Record<string, string | object>) {
       await mkdir(path.dirname(filePath), { recursive: true });
       await writeFile(
         filePath,
-        typeof content === "string" ? content : JSON.stringify(content, null, 2)
+        isText(content) ? content : JSON.stringify(content, null, 2)
       );
     })
   );
@@ -35,9 +46,7 @@ export async function createFixture(files: Record<string, string | object>) {
  * A Next.js app like the `next` template. Its dependencies are declared, so
  * adding components never runs a package manager.
  */
-export function nextAppFiles(
-  overrides: Record<string, string | object> = {}
-): Record<string, string | object> {
+export function nextAppFiles(overrides: FixtureFiles = {}) {
   return {
     "next.config.ts": "export default {};\n",
     "package.json": {

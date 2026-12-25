@@ -21,16 +21,15 @@ export function Particle() {
       />
       <PopoverPopup className="w-80">
         <PopoverClose
-          aria-label="Close"
           className="absolute end-2 top-2"
           render={
-            <Button size="icon" variant="ghost">
+            <Button aria-label="Close" size="icon" variant="ghost">
               <Icon icon={XIcon} />
             </Button>
           }
         />
         <div className="mb-2">
-          <PopoverTitle className="text-base">Notifications</PopoverTitle>
+          <PopoverTitle size="sm">Notifications</PopoverTitle>
           <PopoverDescription>
             You are all caught up. Good job!
           </PopoverDescription>

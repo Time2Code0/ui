@@ -20,18 +20,12 @@ function GalleryShell({
   );
 }
 
-interface SparklineGalleryPoint {
-  day: string;
-  value: number;
-}
-
-/** Deterministic wavy series so SSR and client render the same paths. */
 function sparklineGalleryData(
   seed: number,
   length = 24,
   base = 100,
   trend = 1.5
-): SparklineGalleryPoint[] {
+) {
   return Array.from({ length }, (_, i) => ({
     day: `Day ${i + 1}`,
     value: Math.round(

@@ -1,7 +1,5 @@
 "use client";
 
-import type { FormEvent } from "react";
-
 import { useState } from "react";
 
 import { Button } from "@/registry/ui/button";
@@ -12,20 +10,16 @@ import { Switch } from "@/registry/ui/switch";
 export function Particle() {
   const [loading, setLoading] = useState(false);
 
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
+  const handleFormSubmit = ({ marketing }: { marketing: boolean }) => {
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 800));
-    setLoading(false);
-    console.log(formData.get("marketing"));
-
-    const enabled = formData.get("marketing");
-    alert(`Marketing emails: ${enabled}`);
+    setTimeout(() => {
+      setLoading(false);
+      alert(`Marketing emails: ${marketing ? "on" : "off"}`);
+    }, 800);
   };
 
   return (
-    <Form className="flex flex-col gap-4" onSubmit={onSubmit}>
+    <Form className="flex flex-col gap-4" onFormSubmit={handleFormSubmit}>
       <Field name="marketing">
         <FieldLabel>
           <Switch defaultChecked name="marketing" />

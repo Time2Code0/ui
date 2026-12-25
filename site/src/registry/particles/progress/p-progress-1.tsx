@@ -13,7 +13,10 @@ export function Particle() {
         Math.min(100, Math.round(current + Math.random() * 25))
       );
     }, 1000);
-    return () => clearInterval(interval);
+
+    return () => {
+      clearInterval(interval);
+    };
   }, []);
 
   return <Progress suppressHydrationWarning value={value} />;

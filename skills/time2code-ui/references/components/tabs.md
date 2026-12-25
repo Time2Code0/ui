@@ -51,7 +51,7 @@ const [value, setValue] = useState("tab-1")
 </Tabs>
 ```
 
-Variants on `TabsList`: `default` (segmented pill) and `underline`. Sizes (`sm`, `default`, `lg`) are set on `TabsList` and inherited by its tabs. An individual `TabsTab` can override the inherited size.
+Variants on `TabsList`: `default` (segmented pill), `ghost` (no list background) and `underline`. `radius="full"` makes the list, tabs and indicator pill-shaped. Sizes (`sm`, `default`, `lg`) are set on `TabsList` and inherited by its tabs. An individual `TabsTab` can override the inherited size.
 
 ```tsx
 <TabsList size="sm">

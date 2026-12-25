@@ -1,6 +1,6 @@
 "use client";
 
-import type { Container, SingleOrMultiple } from "@tsparticles/engine";
+import type { Container } from "@tsparticles/engine";
 
 import { useEffect, useState } from "react";
 
@@ -33,14 +33,17 @@ export function Particles({
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    initParticlesEngine(async (engine) => {
-      await loadSlim(engine);
-    }).then(() => {
+    const load = async () => {
+      await initParticlesEngine(async (engine) => {
+        await loadSlim(engine);
+      });
       setInit(true);
-    });
+    };
+
+    void load();
   }, []);
 
-  const particlesLoaded = async (container?: Container | undefined) => {
+  const particlesLoaded = async (container?: Container) => {
     if (container) {
       setLoaded(true);
     }
@@ -84,8 +87,7 @@ export function Particles({
                   enable: false,
                   mode: "repulse",
                 },
-                // @ts-expect-error: i have no idea how to fix this
-                resize: true as unknown,
+                resize: { enable: true },
               },
               modes: {
                 push: {
@@ -179,7 +181,6 @@ export function Particles({
                 close: true,
                 fill: true,
                 options: {},
-                type: {} as SingleOrMultiple<string> | undefined,
               },
               groups: {},
               life: {

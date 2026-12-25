@@ -39,12 +39,17 @@ export function Closing() {
     },
   ];
 
+  const marginTopStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--margin-top": `-${((0.375 * wordmarkViewBox.height) / wordmarkViewBox.width) * 100}%`,
+  };
+
   return (
     <section
       className={cn(
         "relative border-t",
-        "before:absolute before:top-[-3.5px] before:left-[-2.5px] before:z-10 before:size-1.5 before:bg-background-muted before:ring-1 before:ring-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-background))] max-md:before:hidden",
-        "after:absolute after:top-[-3.5px] after:right-[-2.5px] after:z-10 after:size-1.5 after:bg-background-muted after:ring-1 after:ring-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-background))] max-md:after:hidden"
+        "before:absolute before:-inset-s-corner-inset before:-top-corner before:z-10 before:size-1.5 before:bg-background-muted before:ring-1 before:ring-border-solid max-md:before:hidden",
+        "after:absolute after:-inset-e-corner-inset after:-top-corner after:z-10 after:size-1.5 after:bg-background-muted after:ring-1 after:ring-border-solid max-md:after:hidden"
       )}
     >
       <div className="relative z-10 px-4 pt-16 pb-8 sm:px-8 sm:pt-24">
@@ -54,7 +59,7 @@ export function Closing() {
         >
           <div className="col-span-3 flex flex-col gap-3 lg:col-span-5">
             <p className="font-redaction text-2xl">{siteConfig.name}</p>
-            <p className="max-w-[22rem] text-pretty text-foreground-muted text-sm leading-relaxed">
+            <p className="max-w-88 text-sm leading-relaxed text-pretty text-foreground-muted">
               React components for production apps and the marketing sites that
               sell them.
             </p>
@@ -64,7 +69,7 @@ export function Closing() {
               className="flex flex-col gap-3 lg:col-span-2"
               key={column.title}
             >
-              <h3 className="text-foreground-muted text-sm">{column.title}</h3>
+              <h3 className="text-sm text-foreground-muted">{column.title}</h3>
               <ul className="flex flex-col gap-2 text-sm">
                 {column.links.map((link) => (
                   <li key={link.label}>
@@ -84,9 +89,8 @@ export function Closing() {
 
       <div
         aria-hidden="true"
-        style={{
-          marginTop: `-${((0.375 * wordmarkViewBox.height) / wordmarkViewBox.width) * 100}%`,
-        }}
+        className="mt-(--margin-top)"
+        style={marginTopStyle}
       >
         <FluidGradientText
           className="font-redaction"

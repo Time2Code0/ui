@@ -20,11 +20,11 @@ function Spinner() {
 export function Particle() {
   return (
     <ScrollContainer className="h-72 w-full rounded-xl border">
-      <div className="sticky top-0 flex h-72 flex-col items-center justify-center gap-6 text-foreground-muted text-sm">
+      <div className="sticky top-0 flex h-72 flex-col items-center justify-center gap-6 text-sm text-foreground-muted">
         <Spinner />
         Scroll up and down
       </div>
-      <div className="h-[1200px]" />
+      <div className="h-300" />
     </ScrollContainer>
   );
 }

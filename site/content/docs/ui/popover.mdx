@@ -50,18 +50,22 @@ Trigger button that opens the popover. Alias for `Popover.Trigger` from Base UI.
 
 Popup container that displays the popover content.
 
-| Prop           | Type                                     | Default    | Description                                      |
-| -------------- | ---------------------------------------- | ---------- | ------------------------------------------------ |
-| `tooltipStyle` | `boolean`                                | `false`    | When true, applies tooltip-like styling (smaller padding, arrow) |
-| `side`         | `"top" \| "bottom" \| "left" \| "right"` | `"bottom"` | Side of the trigger to position the popup        |
-| `align`        | `"start" \| "center" \| "end"`           | `"center"` | Alignment relative to the trigger                |
-| `sideOffset`   | `number`                                 | `4`        | Distance from the trigger in pixels              |
-| `alignOffset`  | `number`                                 | `0`        | Offset along the alignment axis                  |
-| `portalProps`  | `Popover.Portal.Props`                   | -          | Props forwarded to the internal portal (`keepMounted`, `container`, etc.); see Base UI Popover portal API |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `tooltipStyle` | `boolean` | `false` | When true, applies tooltip-like styling (smaller padding, arrow) |
+| `side` | `"top" \| "bottom" \| "left" \| "right"` | `"bottom"` | Side of the trigger to position the popup |
+| `align` | `"start" \| "center" \| "end"` | `"center"` | Alignment relative to the trigger |
+| `sideOffset` | `number` | `4` | Distance from the trigger in pixels |
+| `alignOffset` | `number` | `0` | Offset along the alignment axis |
+| `portalProps` | `Popover.Portal.Props` | - | Props forwarded to the internal portal (`keepMounted`, `container`, etc.); see Base UI Popover portal API |
 
 ### PopoverTitle
 
 Title text for the popover. Styled wrapper for `Popover.Title` from Base UI.
+
+| Prop   | Type                | Default     | Description             |
+| ------ | ------------------- | ----------- | ----------------------- |
+| `size` | `"default" \| "sm"` | `"default"` | Text size of the title. |
 
 ### PopoverDescription
 

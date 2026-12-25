@@ -1,14 +1,10 @@
-/** biome-ignore-all lint/style/noExportedImports: re-exported for custom compositions */
 "use client";
 
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 import { cn } from "cn";
 
-export function RadioGroup({
-  className,
-  ...props
-}: RadioGroupPrimitive.Props): React.ReactElement {
+export function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
   return (
     <RadioGroupPrimitive
       className={cn("flex flex-col gap-3", className)}
@@ -18,15 +14,12 @@ export function RadioGroup({
   );
 }
 
-export function Radio({
-  className,
-  ...props
-}: RadioPrimitive.Root.Props): React.ReactElement {
+export function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
   return (
     <RadioPrimitive.Root
       className={cn(
         "relative inline-flex size-4 shrink-0 items-center justify-center rounded-full border bg-background outline-none",
-        "focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-background aria-invalid:border-destructive/30 focus-visible:aria-invalid:border-destructive/60 focus-visible:aria-invalid:ring-destructive-subtel",
+        "focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-background aria-invalid:border-destructive/30 focus-visible:aria-invalid:border-destructive/60 focus-visible:aria-invalid:ring-destructive-subtle",
         "data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className
       )}
@@ -34,11 +27,13 @@ export function Radio({
       {...props}
     >
       <RadioPrimitive.Indicator
-        className="absolute -inset-px flex size-4 items-center justify-center rounded-full before:size-1.5 before:rounded-full before:bg-background data-unchecked:hidden data-checked:bg-foreground"
+        className="absolute -inset-px flex size-4 items-center justify-center rounded-full before:size-1.5 before:rounded-full before:bg-background data-checked:bg-foreground data-unchecked:hidden"
         data-slot="radio-indicator"
       />
     </RadioPrimitive.Root>
   );
 }
 
-export { RadioGroupPrimitive, RadioPrimitive };
+export { Radio as RadioPrimitive } from "@base-ui/react/radio";
+
+export { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";

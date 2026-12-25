@@ -12,7 +12,6 @@ import { RadarGrid } from "@/registry/charts/radar-chart/radar-grid";
 import { RadarLabels } from "@/registry/charts/radar-chart/radar-labels";
 
 export function Particle() {
-  // Simpler 3-metric example
   const simpleMetrics: RadarMetric[] = [
     { key: "speed", label: "Speed" },
     { key: "power", label: "Power" },

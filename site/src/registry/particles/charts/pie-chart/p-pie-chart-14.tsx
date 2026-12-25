@@ -19,7 +19,6 @@ export function Particle() {
 
   return (
     <PieChart data={patternData} size={280}>
-      {/* Pattern definitions */}
       <PatternLines
         height={6}
         id="pie-pattern-1"
@@ -53,7 +52,6 @@ export function Particle() {
         width={8}
       />
 
-      {/* Slices with pattern fills */}
       <PieSlice fill="url(#pie-pattern-1)" index={0} />
       <PieSlice fill="url(#pie-pattern-2)" index={1} />
       <PieSlice fill="url(#pie-pattern-3)" index={2} />

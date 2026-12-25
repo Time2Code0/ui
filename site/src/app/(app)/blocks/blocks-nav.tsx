@@ -16,6 +16,7 @@ export function BlocksNav({
   items: { href: string; label: string }[];
 }) {
   const pathname = usePathname();
+
   const scrollActiveIntoView = useCallback((node: HTMLAnchorElement | null) => {
     node?.scrollIntoView({
       behavior: "instant",
@@ -29,12 +30,14 @@ export function BlocksNav({
       className="mt-6 snap-x snap-mandatory scroll-px-4 pb-2.5"
       scrollFade
     >
+      {/* oxlint-disable-next-line shadcn/no-restyle, outtrue/layout-only-classname, outtrue/no-reach-in-selectors -- page navigation, larger than the control's own sizes */}
       <SegmentedControl className="p-1 *:data-[slot=segmented-control-indicator]:border">
         {items.map((item) => {
           const isActive = pathname === item.href;
 
           return (
             <SegmentedControlItem
+              // oxlint-disable-next-line shadcn/no-restyle, outtrue/layout-only-classname -- page navigation, larger than the control's own sizes
               className="px-3 py-1.5"
               key={item.href}
               render={

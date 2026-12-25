@@ -3,7 +3,10 @@ title: Choropleth Chart
 description: A composable geographic map chart for visualizing data across regions with interactive tooltips, zoom controls, and pattern support
 ---
 
-<ComponentPreview name="p-choropleth-chart-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-choropleth-chart-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -49,25 +52,41 @@ export function WorldMap() {
 
 The root component that sets up the Mercator projection and provides context to children.
 
-<auto-type-table cwd path="src/registry/charts/choropleth-chart/choropleth-chart.tsx" name="ChoroplethChartProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/choropleth-chart/choropleth-chart.tsx"
+  name="ChoroplethChartProps"
+/>
 
 ### ChoroplethFeatureComponent
 
 Renders the geographic feature paths with hover states and optional patterns.
 
-<auto-type-table cwd path="src/registry/charts/choropleth-chart/choropleth-feature.tsx" name="ChoroplethFeatureProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/choropleth-chart/choropleth-feature.tsx"
+  name="ChoroplethFeatureProps"
+/>
 
 ### ChoroplethGraticule
 
 Renders optional graticule (latitude/longitude grid lines).
 
-<auto-type-table cwd path="src/registry/charts/choropleth-chart/choropleth-graticule.tsx" name="ChoroplethGraticuleProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/choropleth-chart/choropleth-graticule.tsx"
+  name="ChoroplethGraticuleProps"
+/>
 
 ### ChoroplethTooltip
 
 Displays tooltips for features on hover, following the mouse position.
 
-<auto-type-table cwd path="src/registry/charts/choropleth-chart/choropleth-tooltip.tsx" name="ChoroplethTooltipProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/choropleth-chart/choropleth-tooltip.tsx"
+  name="ChoroplethTooltipProps"
+/>
 
 ## Data Format
 

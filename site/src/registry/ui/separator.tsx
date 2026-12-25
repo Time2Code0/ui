@@ -5,7 +5,7 @@ export function Separator({
   className,
   orientation = "horizontal",
   ...props
-}: SeparatorPrimitive.Props): React.ReactElement {
+}: SeparatorPrimitive.Props) {
   return (
     <SeparatorPrimitive
       className={cn(

@@ -47,6 +47,15 @@ Label wrapping a checkbox:
 </Label>
 ```
 
+Selectable card: `variant="card"` gives the label a border and a checked state, so don't rebuild it with classes:
+
+```tsx
+<Label variant="card">
+  <Checkbox />
+  Enable notifications
+</Label>
+```
+
 Prefer `FieldLabel` within `Field` for validation-aware forms.
 
 ### More examples

@@ -1,19 +1,17 @@
+import type { ChartExamplePreviewLayout } from "./chart-example-preview";
+
 import { ComponentRenderer } from "@/components/component-renderer";
 import { ComponentSource } from "@/components/component-source";
 import { siteConfig } from "@/lib/config";
 import { getRegistryItem } from "@/lib/registry";
+import { getMetaText } from "@/lib/registry-component";
 import { Skeleton } from "@/registry/ui/skeleton";
 
 import { ChartExampleFrame } from "./chart-example-frame";
-import {
-  type ChartExamplePreviewLayout,
-  chartExamplePreviewLayouts,
-} from "./chart-example-preview";
+import { chartExamplePreviewLayouts } from "./chart-example-preview";
 
 function isPreviewLayout(value: unknown): value is ChartExamplePreviewLayout {
-  return chartExamplePreviewLayouts.includes(
-    value as ChartExamplePreviewLayout
-  );
+  return chartExamplePreviewLayouts.some((layout) => layout === value);
 }
 
 /** One chart particle: live preview, highlighted source, registry URL. */
@@ -26,7 +24,7 @@ export async function ChartParticleCard({
 }) {
   const registryUrl = `${siteConfig.url}/r/${name}.json`;
   const particle = await getRegistryItem(name);
-  const { footer, hero, previewLayout } = particle.meta ?? {};
+  const { hero, previewLayout } = particle.meta ?? {};
 
   return (
     <ChartExampleFrame
@@ -43,7 +41,7 @@ export async function ChartParticleCard({
         />
       }
       description={particle.description ?? ""}
-      footer={typeof footer === "string" ? footer : undefined}
+      footer={getMetaText(particle.meta, "footer")}
       hero={hero === true}
       previewLayout={isPreviewLayout(previewLayout) ? previewLayout : undefined}
       registryUrl={registryUrl}

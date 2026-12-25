@@ -21,26 +21,33 @@ export interface CategorySlots {
  * labels in context, so read dates from `dateKey` (auto-detected when omitted).
  * Returns `null` on time / linear scales.
  */
-export function useCategorySlots(dateKey?: string): CategorySlots | null {
+export function useCategorySlots(dateKey?: string) {
   const { barScale, barXAccessor, data, orientation } = useChartStable();
 
   return useMemo(() => {
     if (!(barScale && barXAccessor)) {
       return null;
     }
+
     const key = dateKey ?? detectDateKey(data[0]);
-    const dates = data.map((row) => (key ? toValidDate(row[key]) : null));
+
+    const dates = data.map((row) =>
+      key !== null && key !== "" ? toValidDate(row[key]) : null
+    );
+
     const step = barScale.step();
     const gap = step - barScale.bandwidth();
+
     return {
       axis: orientation === "horizontal" ? "y" : "x",
       dates,
       slotStart: (index: number) => {
         const row = data[index];
         const start = row ? barScale(barXAccessor(row)) : undefined;
+
         return (start ?? 0) - gap / 2;
       },
       step,
-    };
+    } satisfies CategorySlots;
   }, [barScale, barXAccessor, data, orientation, dateKey]);
 }

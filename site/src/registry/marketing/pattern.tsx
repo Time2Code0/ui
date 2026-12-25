@@ -11,12 +11,14 @@ interface SquarePatternProps extends React.ComponentPropsWithoutRef<"svg"> {
   y?: number;
 }
 
+const NO_SQUARES: [x: number, y: number][] = [];
+
 function Square({
   width = 40,
   height = 40,
   x = -1,
   y = -1,
-  squares = [],
+  squares = NO_SQUARES,
   strokeDasharray = "0",
   className,
   ...props
@@ -208,14 +210,17 @@ interface LineProps extends React.ComponentPropsWithoutRef<"div"> {
 }
 
 function Line({ className, style, radius = 315, ...props }: LineProps) {
+  const cssVars: React.CSSProperties & Record<`--${string}`, string | number> =
+    { "--radius": `${radius}deg`, ...style };
+
   return (
     <div
       className={cn(
         "pointer-events-none absolute inset-0 size-full",
-        "bg-[image:repeating-linear-gradient(var(--radius),_--alpha(var(--color-foreground)/0.05)_0,_--alpha(var(--color-foreground)/0.05)_1px,_transparent_0,_transparent_50%)] bg-[size:10px_10px] bg-fixed",
+        "[background-image:repeating-linear-gradient(var(--radius),--alpha(var(--color-foreground)/5%)_0,--alpha(var(--color-foreground)/5%)_1px,transparent_0,transparent_50%)] [background-size:10px_10px] bg-fixed",
         className
       )}
-      style={{ "--radius": `${radius}deg`, ...style } as React.CSSProperties}
+      style={cssVars}
       {...props}
     />
   );

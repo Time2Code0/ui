@@ -9,7 +9,7 @@ export function Particle() {
           [139, 92, 246],
         ]}
       />
-      <div className="absolute inset-0 flex items-center justify-center font-semibold text-3xl tracking-tight">
+      <div className="absolute inset-0 flex items-center justify-center text-3xl font-semibold tracking-tight">
         LED Matrix
       </div>
     </div>

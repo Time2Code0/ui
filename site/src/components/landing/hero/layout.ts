@@ -1,3 +1,5 @@
+import { isString } from "@/lib/type-guards";
+
 export type DemoId =
   | "sign-up"
   | "verify"
@@ -34,7 +36,6 @@ export const demoSizes: Record<DemoId, { height: number; wide?: boolean }> = {
 type TileSpec = DemoId | { demo: DemoId; live: true };
 
 interface Lane {
-  /** Bottom-align a short lane with its taller neighbour. */
   align?: "end";
   stack: TileSpec[];
 }
@@ -42,7 +43,6 @@ interface Lane {
 type Band =
   | {
       lanes: Lane[];
-      /** Which lane sets the band height. Defaults to the tallest. */
       advance?: number;
     }
   | { wide: TileSpec };
@@ -55,11 +55,7 @@ interface Column {
 
 const live = (demo: DemoId) => ({ demo, live: true }) as const;
 
-/*
- * Five columns: a single-lane spine (b) with a two-lane column on each side,
- * and filler columns at the far edges so the backdrop never runs out.
- */
-const columns: Record<string, Column> = {
+const columns = {
   a: {
     bands: [
       {
@@ -154,7 +150,7 @@ const columns: Record<string, Column> = {
     top: -260,
     x: -(WIDE + GAP),
   },
-};
+} satisfies Record<string, Column>;
 
 export interface Tile {
   demo: DemoId;
@@ -166,19 +162,18 @@ export interface Tile {
   y: number;
 }
 
-const specDemo = (spec: TileSpec) =>
-  typeof spec === "string" ? spec : spec.demo;
-const specLive = (spec: TileSpec) => typeof spec !== "string";
+const specDemo = (spec: TileSpec) => (isString(spec) ? spec : spec.demo);
 
-/*
- * Every lane is topped up with filler past these edges, so even the outermost
- * demos sit in an endless field. They cover the widest, tallest stage the
- * camera can show around the highest and lowest live tiles.
- */
+const specLive = (spec: TileSpec) => !isString(spec);
+
+interface LaneEnds {
+  first: Tile | null;
+  last: Tile | null;
+}
+
 const WORLD_TOP = -360;
 const WORLD_BOTTOM = 3140;
 
-/** Narrow demos to top lanes up with, cycled from a different start per lane. */
 const filler: DemoId[] = [
   "plans",
   "verify",
@@ -190,7 +185,7 @@ const filler: DemoId[] = [
   "sign-up",
 ];
 
-function layoutColumn(name: string, column: Column, order: number): Tile[] {
+function layoutColumn(name: string, column: Column, order: number) {
   const tiles: Tile[] = [];
   const counts = new Map<DemoId, number>();
   let y = column.top;
@@ -198,13 +193,12 @@ function layoutColumn(name: string, column: Column, order: number): Tile[] {
   const laneCount = Math.max(
     ...column.bands.map((band) => ("wide" in band ? 2 : band.lanes.length))
   );
-  /** The first and last tile in each lane, where the filler attaches. */
-  const ends = Array.from({ length: laneCount }, () => ({
-    first: null as Tile | null,
-    last: null as Tile | null,
+
+  const ends = Array.from<unknown, LaneEnds>({ length: laneCount }, () => ({
+    first: null,
+    last: null,
   }));
 
-  // Bands run top to bottom, so a lane's tiles always arrive in order.
   const push = (
     spec: TileSpec,
     x: number,
@@ -215,6 +209,7 @@ function layoutColumn(name: string, column: Column, order: number): Tile[] {
     const demo = specDemo(spec);
     const n = counts.get(demo) ?? 0;
     counts.set(demo, n + 1);
+
     const tile = {
       demo,
       height: demoSizes[demo].height,
@@ -224,11 +219,16 @@ function layoutColumn(name: string, column: Column, order: number): Tile[] {
       x,
       y: top,
     };
+
     tiles.push(tile);
-    for (const lane of lanes) {
-      ends[lane].first ??= tile;
-      ends[lane].last = tile;
+
+    for (const [lane, end] of ends.entries()) {
+      if (lanes.includes(lane)) {
+        end.first ??= tile;
+        end.last = tile;
+      }
     }
+
     return tile;
   };
 
@@ -245,48 +245,63 @@ function layoutColumn(name: string, column: Column, order: number): Tile[] {
         -GAP
       )
     );
+
     const tallest = Math.max(...heights);
 
-    band.lanes.forEach(({ align, stack }, index) => {
-      let top = y + (align === "end" ? tallest - heights[index] : 0);
+    for (const [index, { align, stack }] of band.lanes.entries()) {
+      let top =
+        y + (align === "end" ? tallest - (heights[index] ?? tallest) : 0);
+
       for (const spec of stack) {
         push(spec, column.x + index * (LANE + GAP), top, LANE, [index]);
         top += demoSizes[specDemo(spec)].height + GAP;
       }
-    });
+    }
 
-    y += (band.advance === undefined ? tallest : heights[band.advance]) + GAP;
+    y +=
+      (band.advance === undefined
+        ? tallest
+        : (heights[band.advance] ?? tallest)) + GAP;
   }
 
-  ends.forEach(({ first, last }, lane) => {
-    if (!(first && last)) {
-      return;
-    }
+  const fillLane = (lane: number, first: Tile, last: Tile) => {
     const x = column.x + lane * (LANE + GAP);
     let cursor = order * 3 + lane * 5;
-    // Skip the demo the new tile would touch, so no lane repeats itself.
-    const next = (neighbour: DemoId) => {
-      let demo = filler[cursor % filler.length];
+
+    const pickFiller = (neighbour: DemoId) => {
+      const candidate = filler[cursor % filler.length];
       cursor += 1;
-      if (demo === neighbour) {
-        demo = filler[cursor % filler.length];
-        cursor += 1;
+
+      if (candidate && candidate !== neighbour) {
+        return candidate;
       }
-      return demo;
+
+      const following = filler[cursor % filler.length];
+      cursor += 1;
+
+      return following ?? neighbour;
     };
 
     let above = first;
+
     while (above.y > WORLD_TOP) {
-      const demo = next(above.demo);
+      const demo = pickFiller(above.demo);
       above = push(demo, x, above.y - GAP - demoSizes[demo].height, LANE, []);
     }
 
     let below = last;
+
     while (below.y + below.height < WORLD_BOTTOM) {
-      const demo = next(below.demo);
+      const demo = pickFiller(below.demo);
       below = push(demo, x, below.y + below.height + GAP, LANE, []);
     }
-  });
+  };
+
+  for (const [lane, { first, last }] of ends.entries()) {
+    if (first && last) {
+      fillLane(lane, first, last);
+    }
+  }
 
   return tiles;
 }
@@ -297,10 +312,6 @@ const laidOut = Object.entries(columns).flatMap(([name, column], index) =>
 
 export const liveTiles = laidOut.filter((tile) => tile.live);
 
-/*
- * How far the camera can see from a live tile's centre: half the widest stage
- * across, and half a phone stage zoomed out to fit a wide tile down.
- */
 const REACH_X = 720;
 const REACH_Y = 640;
 
@@ -310,14 +321,16 @@ export const tiles: Tile[] = laidOut.filter((tile) =>
     const dx = Math.abs(
       tile.x + tile.width / 2 - (target.x + target.width / 2)
     );
+
     const dy = Math.abs(
       tile.y + tile.height / 2 - (target.y + target.height / 2)
     );
+
     return dx < REACH_X + tile.width / 2 && dy < REACH_Y + tile.height / 2;
   })
 );
 
-export const targets = Object.fromEntries(
+const targets = new Map(
   liveTiles.map((tile) => [
     tile.demo,
     {
@@ -327,4 +340,15 @@ export const targets = Object.fromEntries(
       y: tile.y + tile.height / 2,
     },
   ])
-) as Record<DemoId, { height: number; width: number; x: number; y: number }>;
+);
+
+/** Where the camera looks to show a live demo. */
+export function targetOf(demo: DemoId) {
+  const target = targets.get(demo);
+
+  if (!target) {
+    throw new Error(`The backdrop has no live "${demo}" tile`);
+  }
+
+  return target;
+}

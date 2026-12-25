@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useRef, useState } from "react";
+import { createContext, use, useMemo, useRef, useState } from "react";
 
 import { cn } from "cn";
 import { useMotionValueEvent, useScroll } from "motion/react";
@@ -9,7 +9,7 @@ import { Portal } from "@/registry/ui/portal";
 
 interface StickyScrollRevealContextValue {
   activeChildIndex: number;
-  reactorRef: React.RefObject<HTMLDivElement | null>;
+  reactor: HTMLDivElement | null;
 }
 
 const StickyScrollRevealContext = createContext<
@@ -36,7 +36,7 @@ function Root({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reactorRef = useRef<HTMLDivElement>(null);
+  const [reactor, setReactor] = useState<HTMLDivElement | null>(null);
 
   const [activeItemIndex, setActiveItemIndex] = useState(0);
 
@@ -48,18 +48,22 @@ function Root({
   });
 
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    const itemsBreakpoints = items.map((_, index) => index / items.length);
-    itemsBreakpoints.forEach((breakpoint, index) => {
+    for (const index of items.keys()) {
+      const breakpoint = index / items.length;
+
       if (latest > breakpoint - 0.2 && latest <= breakpoint) {
         setActiveItemIndex(index);
       }
-    });
+    }
   });
 
+  const context = useMemo(
+    () => ({ activeChildIndex: activeItemIndex, reactor }),
+    [activeItemIndex, reactor]
+  );
+
   return (
-    <StickyScrollRevealContext.Provider
-      value={{ activeChildIndex: activeItemIndex, reactorRef }}
-    >
+    <StickyScrollRevealContext.Provider value={context}>
       <div
         className={cn("relative flex justify-center gap-10 p-10", className)}
         ref={ref}
@@ -69,7 +73,7 @@ function Root({
           <div className="h-40" />
         </div>
 
-        <div ref={reactorRef} />
+        <div ref={setReactor} />
       </div>
     </StickyScrollRevealContext.Provider>
   );
@@ -98,9 +102,9 @@ function Trigger({
 }
 
 function Reactor({ children }: { children: React.ReactNode }) {
-  const { reactorRef } = useStickyScrollReveal();
+  const { reactor } = useStickyScrollReveal();
 
-  return <Portal container={reactorRef.current}>{children}</Portal>;
+  return reactor && <Portal container={reactor}>{children}</Portal>;
 }
 
 export { Item, Reactor, Root, Trigger };

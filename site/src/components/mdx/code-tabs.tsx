@@ -17,7 +17,10 @@ export function CodeTabs({ children }: React.ComponentProps<typeof Tabs>) {
 
   const handleValueChange = useCallback(
     (value: TabsTab.Value) => {
-      setConfig({ ...config, installationType: value as "cli" | "manual" });
+      setConfig({
+        ...config,
+        installationType: value === "manual" ? "manual" : "cli",
+      });
     },
     [config, setConfig]
   );

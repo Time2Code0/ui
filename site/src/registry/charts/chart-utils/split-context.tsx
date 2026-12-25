@@ -1,29 +1,30 @@
 "use client";
 
-import { createContext, type ReactNode, use, useState } from "react";
+import type { ReactNode } from "react";
 
-function shallowEqual(a: object, b: object): boolean {
-  const aKeys = Object.keys(a);
-  if (aKeys.length !== Object.keys(b).length) {
-    return false;
-  }
-  return aKeys.every((key) =>
-    Object.is(a[key as keyof typeof a], b[key as keyof typeof b])
+import { createContext, use, useState } from "react";
+
+function shallowEqual<Slice extends object>(a: Slice, b: Slice) {
+  const aEntries = Object.entries(a);
+  const bFields = new Map(Object.entries(b));
+
+  return (
+    aEntries.length === bFields.size &&
+    aEntries.every(
+      ([key, field]) => bFields.has(key) && Object.is(field, bFields.get(key))
+    )
   );
 }
 
-/**
- * Returns the previously rendered object while all of its fields are
- * identical, so a context value only changes identity when a field changes.
- * Stored in state ("store previous props in state") rather than a ref so
- * nothing reads a ref during render.
- */
-function useShallowStable<T extends object>(value: T): T {
+function useShallowStable<T extends object>(value: T) {
   const [cached, setCached] = useState(value);
+
   if (cached !== value && !shallowEqual(cached, value)) {
     setCached(value);
+
     return value;
   }
+
   return cached;
 }
 
@@ -56,16 +57,21 @@ export function createSplitContext<
     children: ReactNode;
     value: Stable & Hover;
   }) {
-    const stableSlice: Record<string, unknown> = {};
-    const hoverSlice: Record<string, unknown> = {};
-    for (const [key, field] of Object.entries(value)) {
-      if (Object.hasOwn(hoverKeys, key)) {
-        hoverSlice[key] = field;
-      } else {
-        stableSlice[key] = field;
-      }
-    }
+    const fields = Object.entries(value);
+
+    const stableSlice = Object.fromEntries(
+      fields.filter(([key]) => !Object.hasOwn(hoverKeys, key))
+    );
+
+    const hoverSlice = Object.fromEntries(
+      fields.filter(([key]) => Object.hasOwn(hoverKeys, key))
+    );
+
+    // SAFETY: `hoverKeys` lists every key of `Hover`, so the other keys of `value` form `Stable`.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript can't type an object that is split by key
     const stable = useShallowStable(stableSlice) as Stable;
+    // SAFETY: `hoverKeys` lists every key of `Hover`, and `value` holds them all.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript can't type an object that is split by key
     const hover = useShallowStable(hoverSlice) as Hover;
 
     return (
@@ -77,24 +83,24 @@ export function createSplitContext<
 
   Provider.displayName = `${name}Provider`;
 
-  function useRequired<T>(context: React.Context<T | null>, hook: string): T {
+  function useRequired<T>(context: React.Context<T | null>, hook: string) {
     const value = use(context);
-    if (!value) {
+
+    if (value === null) {
       throw new Error(
         `${hook} must be used within a ${name}Provider. ` +
           `Make sure your component is wrapped in ${wrappers}.`
       );
     }
+
     return value;
   }
 
-  /** Stable slice — subscribers skip re-renders on hover. */
-  function useStable(): Stable {
+  function useStable() {
     return useRequired(StableContext, `use${name}Stable`);
   }
 
-  /** Hover slice — subscribers re-render on every pointer move. */
-  function useHover(): Hover {
+  function useHover() {
     return useRequired(HoverContext, `use${name}Hover`);
   }
 

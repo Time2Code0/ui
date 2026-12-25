@@ -21,17 +21,16 @@ export function useDelayedTooltipData<T>(
   tooltipData: T | null,
   showDelay = 0,
   hideDelay = TOOLTIP_HIDE_DELAY_MS
-): T | null {
+) {
   const [displayData, setDisplayData] = useState<T | null>(null);
   const [prevTooltipData, setPrevTooltipData] = useState<T | null>(null);
 
-  // The tooltip counts as showing while it has data on screen (including
-  // while a hide is pending).
   const isShowing = displayData !== null;
 
   if (prevTooltipData !== tooltipData) {
     setPrevTooltipData(tooltipData);
-    if (tooltipData) {
+
+    if (tooltipData !== null) {
       if (isShowing || showDelay === 0) {
         setDisplayData(tooltipData);
       }
@@ -41,23 +40,19 @@ export function useDelayedTooltipData<T>(
   }
 
   useEffect(() => {
-    if (tooltipData) {
-      if (displayData === tooltipData) {
-        return;
-      }
-      const showTimer = setTimeout(() => {
-        setDisplayData(tooltipData);
-      }, showDelay);
-      return () => clearTimeout(showTimer);
-    }
+    const timer =
+      displayData === tooltipData
+        ? undefined
+        : setTimeout(
+            () => {
+              setDisplayData(tooltipData);
+            },
+            tooltipData === null ? hideDelay : showDelay
+          );
 
-    if (displayData === null) {
-      return;
-    }
-    const hideTimer = setTimeout(() => {
-      setDisplayData(null);
-    }, hideDelay);
-    return () => clearTimeout(hideTimer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [tooltipData, displayData, showDelay, hideDelay]);
 
   return displayData;

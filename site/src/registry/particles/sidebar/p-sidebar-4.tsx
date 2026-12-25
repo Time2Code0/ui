@@ -13,7 +13,7 @@ import {
 
 export function Particle() {
   return (
-    <div className="h-80 w-full overflow-hidden rounded-xl border [transform:translateZ(0)]">
+    <div className="h-80 w-full [transform:translateZ(0)] overflow-hidden rounded-xl border">
       <SidebarProvider className="h-full min-h-0">
         <Sidebar className="h-full">
           <SidebarContent>
@@ -22,7 +22,6 @@ export function Particle() {
               <SidebarGroupContent>
                 <SidebarMenu>
                   {Array.from({ length: 5 }, (_, index) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder list
                     <SidebarMenuItem key={index}>
                       <SidebarMenuSkeleton showIcon />
                     </SidebarMenuItem>

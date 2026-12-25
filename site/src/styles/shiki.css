@@ -65,7 +65,7 @@
 
   .highlighted-word {
     padding: 1px;
-    @apply border -my-px border-primary/30 bg-primary/10 rounded-md font-medium;
+    @apply -my-px rounded-md border border-primary/30 bg-primary/10 font-medium;
   }
 
   &[data-line-numbers] .twoslash-meta-line {

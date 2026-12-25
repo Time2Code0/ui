@@ -8,20 +8,23 @@ import { Spinner } from "./loading";
 
 export const buttonVariants = cva(
   cn(
-    "group relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap border font-medium text-sm outline-none transition-all",
+    "group relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border text-sm font-medium whitespace-nowrap transition-all outline-none select-none",
     "pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11",
     "focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-    "data-disabled:pointer-events-none data-loading:select-none data-loading:text-transparent data-disabled:opacity-50",
-    "[&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0"
+    "data-disabled:pointer-events-none data-disabled:opacity-50 data-loading:text-transparent",
+    "**:data-[slot=spinner]:-mx-0.5 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4"
   ),
   {
+    compoundVariants: [
+      { className: "rounded-md", radius: "default", size: ["icon-xs", "xs"] },
+    ],
     defaultVariants: {
-      shape: "default",
+      radius: "default",
       size: "default",
       variant: "default",
     },
     variants: {
-      shape: {
+      radius: {
         default: "rounded-lg",
         full: "rounded-full",
         none: "rounded-none",
@@ -33,11 +36,11 @@ export const buttonVariants = cva(
         "icon-sm": "size-7",
         "icon-xl": "size-10 [&_svg:not([class*='size-'])]:size-4.5",
         "icon-xs":
-          "size-6 rounded-md not-in-data-[slot=input-group]:[&_svg:not([class*='size-'])]:size-3.5",
+          "size-6 not-in-data-[slot=input-group]:[&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-9 px-[calc(--spacing(3.5)-1px)]",
         sm: "h-7 gap-1.5 px-[calc(--spacing(2.5)-1px)]",
         xl: "h-10 px-[calc(--spacing(4)-1px)] text-base [&_svg:not([class*='size-'])]:size-4.5",
-        xs: "h-6 gap-1 rounded-md px-[calc(--spacing(2)-1px)] text-xs [&_svg:not([class*='size-'])]:size-3.5",
+        xs: "h-6 gap-1 px-[calc(--spacing(2)-1px)] text-xs [&_svg:not([class*='size-'])]:size-3.5",
       },
       variant: {
         "animated-link":
@@ -65,7 +68,7 @@ export type ButtonProps = ButtonPrimitive.Props &
 export function Button({
   className,
   variant,
-  shape,
+  radius,
   size,
   children,
   loading = false,
@@ -75,7 +78,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <ButtonPrimitive
-      className={cn(buttonVariants({ shape, size, variant }), className)}
+      className={cn(buttonVariants({ radius, size, variant }), className)}
       data-slot="button"
       {...props}
       data-loading={loading ? "" : undefined}

@@ -32,7 +32,7 @@ export function Particle() {
     >
       <SelectTrigger>
         <SelectValue>
-          {(item) => (
+          {(item: (typeof items)[number]) => (
             <span className="flex items-center gap-2">
               <Icon icon={item.icon} />
               <span className="truncate">{item.label}</span>

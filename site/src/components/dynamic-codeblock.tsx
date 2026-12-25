@@ -1,9 +1,12 @@
+import type { HighlightOptions } from "fumadocs-core/highlight";
+import type { CodeBlockProps } from "./codeblock";
+
 import { cacheLife } from "next/cache";
 
 import { cn } from "cn";
-import { type HighlightOptions, highlight } from "fumadocs-core/highlight";
+import { highlight } from "fumadocs-core/highlight";
 
-import { CodeBlock, type CodeBlockProps, Pre } from "./codeblock";
+import { CodeBlock, Pre } from "./codeblock";
 
 export type DynamicCodeBlockProps = HighlightOptions & {
   code: string;
@@ -22,8 +25,7 @@ export async function DynamicCodeBlock({
   lang,
   ...options
 }: DynamicCodeBlockProps) {
-  // Shiki reads the current time while highlighting, so the output is cached
-  // to keep it in the prerendered page.
+  // WARNING: Shiki reads the current time while highlighting; without the cache the page can't be prerendered.
   "use cache";
   cacheLife("max");
 

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { notFound } from "next/navigation";
 
-// Next.js takes the title from this file, even though app/not-found.tsx renders the page.
 export const metadata: Metadata = {
   title: "Page not found",
 };

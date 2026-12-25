@@ -4,8 +4,8 @@ export function Particle() {
   return (
     <div className="max-w-72">
       <div className="flex flex-col gap-1">
-        <h4 className="font-medium text-sm">time2code design</h4>
-        <p className="text-foreground-muted text-sm">
+        <h4 className="text-sm font-medium">time2code design</h4>
+        <p className="text-sm text-pretty text-foreground-muted">
           Unstyled, accessible primitives for fast product UI and design
           systems.
         </p>

@@ -1,4 +1,4 @@
-import { Children, isValidElement } from "react";
+import { isValidElement } from "react";
 
 import { asMarkdown, md } from "fumadocs-core/server";
 import { llms } from "fumadocs-core/source";
@@ -7,23 +7,18 @@ import { ComponentSource } from "@/components/component-source";
 
 import { source } from "./source";
 
-export const docsLlms = llms(source, {
-  renderPage: async (
-    page
-  ) => `# ${page.data.title} ${page.data.description ? `- ${page.data.description}` : ""}
-URL: ${page.url}
-Source: https://raw.githubusercontent.com/time2code0/ui/refs/heads/main/content/docs/${page.path}
-
-${await page.data.getText("processed", { components: { CodeBlockTabs: MarkdownCodeBlockTabs, ComponentSource } })}`,
-});
-
-function MarkdownCodeBlockTabs({ children }: { children?: React.ReactNode }) {
+async function MarkdownCodeBlockTabs({
+  children,
+}: {
+  children?: React.ReactNode;
+}) {
   if (!asMarkdown()) {
     return null;
   }
 
-  // Find CodeBlockTab with value "npm" to extract the children containg the install command
-  const selectedTab = Children.toArray(children).find(
+  const tabs: unknown[] = Array.isArray(children) ? children : [children];
+
+  const selectedTab = tabs.find(
     (child) =>
       isValidElement<{ value?: string }>(child) && child.props.value === "npm"
   );
@@ -32,5 +27,15 @@ function MarkdownCodeBlockTabs({ children }: { children?: React.ReactNode }) {
     return null;
   }
 
-  return md`${selectedTab.props.children}`;
+  return await md`${selectedTab.props.children}`;
 }
+
+export const docsLlms = llms(source, {
+  renderPage: async (
+    page
+  ) => `# ${page.data.title} ${page.data.description !== undefined && page.data.description !== "" ? `- ${page.data.description}` : ""}
+URL: ${page.url}
+Source: https://raw.githubusercontent.com/time2code0/ui/refs/heads/main/content/docs/${page.path}
+
+${await page.data.getText("processed", { components: { CodeBlockTabs: MarkdownCodeBlockTabs, ComponentSource } })}`,
+});

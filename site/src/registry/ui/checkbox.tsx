@@ -6,20 +6,20 @@ import { cn } from "cn";
 export function Checkbox({
   className,
   ...props
-}: CheckboxPrimitive.Root.Props): React.ReactElement {
+}: CheckboxPrimitive.Root.Props) {
   return (
     <CheckboxPrimitive.Root
       className={cn(
-        "relative inline-flex size-4 shrink-0 items-center justify-center rounded-sm border bg-background outline-none ring-foreground/30 data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        "relative inline-flex size-4 shrink-0 items-center justify-center rounded-sm border bg-background ring-foreground/30 outline-none data-disabled:cursor-not-allowed data-disabled:opacity-50",
         "focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-        "aria-invalid:border-destructive/30 focus-visible:aria-invalid:border-destructive/60 focus-visible:aria-invalid:ring-destructive-subtel",
+        "aria-invalid:border-destructive/30 focus-visible:aria-invalid:border-destructive/60 focus-visible:aria-invalid:ring-destructive-subtle",
         className
       )}
       data-slot="checkbox"
       {...props}
     >
       <CheckboxPrimitive.Indicator
-        className="absolute -inset-px flex items-center justify-center rounded-sm text-background data-unchecked:hidden data-checked:bg-foreground data-indeterminate:text-foreground"
+        className="absolute -inset-px flex items-center justify-center rounded-sm text-background data-checked:bg-foreground data-indeterminate:text-foreground data-unchecked:hidden"
         data-slot="checkbox-indicator"
         render={(
           indicatorProps: React.ComponentProps<"span">,

@@ -8,9 +8,6 @@ export function Particle() {
         <FieldLabel htmlFor="accent-color" id="accent-color-label">
           Accent color
         </FieldLabel>
-        {/* With no children the picker renders its own trigger and popover.
-            `aria-labelledby` keeps the value in the trigger's name, so it
-            reads "Accent color #0EA5E9" rather than the label alone. */}
         <ColorPicker
           aria-describedby="accent-color-description"
           aria-labelledby="accent-color-label"

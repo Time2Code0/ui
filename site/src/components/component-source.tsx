@@ -12,12 +12,9 @@ import { getRegistryItem } from "@/lib/registry";
 
 import { DynamicCodeBlock } from "./dynamic-codeblock";
 
-const REGISTRY_PREFIX_REGEX = /^src\/registry\//;
-const ROOT_DIRECTORY_REGEX = /^(hooks|lib)\//;
+const REGISTRY_PREFIX_REGEX = /^src\/registry\//u;
+const ROOT_DIRECTORY_REGEX = /^(?:hooks|lib)\//u;
 
-// Maps a registry source path to where the file lives in a consumer project:
-// `src/registry/ui/accordion.tsx` -> `components/ui/accordion.tsx`,
-// `src/registry/hooks/use-clock.ts` -> `hooks/use-clock.ts`.
 function normalizeFilePath(filePath: string) {
   const relativePath = filePath.replace(REGISTRY_PREFIX_REGEX, "");
 
@@ -35,6 +32,20 @@ async function readSourceFile(src: string) {
   return await fs.readFile(path.join(process.cwd(), src), "utf-8");
 }
 
+async function readRegistryFile(name: string, filePath: string | undefined) {
+  const { files = [] } = await getRegistryItem(name);
+
+  const file =
+    filePath === undefined
+      ? files[0]
+      : files.find((candidate) => candidate.path === filePath);
+
+  return {
+    code: file?.content,
+    fileTitle: file ? normalizeFilePath(file.path) : undefined,
+  };
+}
+
 export type ComponentSourceProps = {
   language?: string;
   title?: string;
@@ -49,6 +60,12 @@ export type ComponentSourceProps = {
   | { name?: never; file?: never; src: string }
 );
 
+async function toMarkdown(code: string, lang: string) {
+  const codeBlock = `\`\`\`${lang}\n${code}\n\`\`\``;
+
+  return await md`${codeBlock}`;
+}
+
 export async function ComponentSource({
   name,
   file: filePath,
@@ -58,28 +75,12 @@ export async function ComponentSource({
   className,
   codeblock,
 }: ComponentSourceProps) {
-  if (!(name || src)) {
-    return null;
-  }
+  const { code, fileTitle } =
+    name === undefined
+      ? { code: await readSourceFile(src), fileTitle: undefined }
+      : await readRegistryFile(name, filePath);
 
-  let code: string | undefined;
-  let fileTitle: string | undefined;
-
-  if (name) {
-    const item = await getRegistryItem(name);
-    const file = filePath
-      ? item.files?.find((candidate) => candidate.path === filePath)
-      : item.files?.[0];
-
-    code = file?.content;
-    fileTitle = file?.path ? normalizeFilePath(file.path) : undefined;
-  }
-
-  if (src) {
-    code = await readSourceFile(src);
-  }
-
-  if (!code) {
+  if (code === undefined || code === "") {
     return null;
   }
 
@@ -87,7 +88,7 @@ export async function ComponentSource({
   const lang = language ?? title?.split(".").pop() ?? "tsx";
 
   if (asMarkdown()) {
-    return md`\`\`\`${lang}\n${code}\n\`\`\``;
+    return await toMarkdown(code, lang);
   }
 
   return (

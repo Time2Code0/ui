@@ -3,7 +3,10 @@ title: Grid
 description: A customizable grid component for charts with horizontal and vertical lines, edge fade, edge line hiding, and dashed styling
 ---
 
-<ComponentPreview name="p-chart-grid-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-grid-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -28,7 +31,11 @@ import { ChartTooltip } from "@/components/charts/chart-tooltip/chart-tooltip"
 
 ## API Reference
 
-<auto-type-table cwd path="src/registry/charts/chart-grid/grid.tsx" name="GridProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-grid/grid.tsx"
+  name="GridProps"
+/>
 
 ## Examples
 
@@ -36,43 +43,64 @@ import { ChartTooltip } from "@/components/charts/chart-tooltip/chart-tooltip"
 
 The most common configuration with horizontal reference lines.
 
-<ComponentPreview name="p-chart-grid-3" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-grid-3"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Vertical Only
 
 Use vertical grid lines to emphasize time intervals.
 
-<ComponentPreview name="p-chart-grid-2" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-grid-2"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Both Horizontal and Vertical
 
 Display a full grid for detailed reference. Turn off `fadeHorizontal` so the rows run edge to edge like the columns (vertical lines don't fade by default).
 
-<ComponentPreview name="p-chart-grid-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-grid-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Solid Lines
 
 Remove the dash pattern for solid grid lines.
 
-<ComponentPreview name="p-chart-grid-4" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-grid-4"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Without Edge Fade
 
 Disable the edge fade effect for sharp line endings.
 
-<ComponentPreview name="p-chart-grid-5" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-grid-5"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Hide edge lines
 
 Omit the outermost horizontal or vertical grid lines — useful when the chart border already provides a frame.
 
-<ComponentPreview name="p-chart-grid-6" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-grid-6"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Dense Grid
 
 Increase the number of grid lines for more granular reference.
 
-<ComponentPreview name="p-chart-grid-7" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-grid-7"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Custom Styling
 

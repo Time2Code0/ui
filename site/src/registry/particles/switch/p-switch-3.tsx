@@ -11,7 +11,7 @@ export function Particle() {
       <Switch defaultChecked id={id} />
       <div className="flex flex-col gap-1">
         <Label htmlFor={id}>Marketing emails</Label>
-        <p className="text-foreground-muted text-xs">
+        <p className="text-xs text-pretty text-foreground-muted">
           By enabling marketing emails, you agree to receive emails.
         </p>
       </div>

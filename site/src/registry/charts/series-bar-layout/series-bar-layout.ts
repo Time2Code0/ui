@@ -1,3 +1,7 @@
+import type { ChartDatum } from "../chart-utils/chart-data";
+
+import { isNumber } from "../chart-utils/type-guards";
+
 export function computeSeriesBarWidth(input: {
   innerWidth: number;
   dataLength: number;
@@ -7,7 +11,7 @@ export function computeSeriesBarWidth(input: {
   composedMaxBarSize?: number;
   composedBarGap?: number;
   stacked?: boolean;
-}): number {
+}) {
   const {
     innerWidth,
     dataLength,
@@ -22,6 +26,7 @@ export function computeSeriesBarWidth(input: {
   const gap = composedBarGap;
   const groupCount = stacked ? 1 : Math.max(1, seriesCount);
   let slot = columnWidth;
+
   if (slot <= 0) {
     slot = dataLength < 2 ? innerWidth : innerWidth / (dataLength - 1);
   }
@@ -29,12 +34,15 @@ export function computeSeriesBarWidth(input: {
   let width =
     composedBarSize ??
     Math.min(slot * 0.88, composedMaxBarSize ?? Number.POSITIVE_INFINITY);
-  if (composedMaxBarSize != null) {
+
+  if (composedMaxBarSize !== undefined) {
     width = Math.min(width, composedMaxBarSize);
   }
+
   if (groupCount > 1) {
     const maxGroup = slot * 0.92;
     const needed = groupCount * width + (groupCount - 1) * gap;
+
     if (needed > maxGroup && maxGroup > 0) {
       width = Math.max(4, (maxGroup - (groupCount - 1) * gap) / groupCount);
     }
@@ -49,7 +57,7 @@ export function computeSeriesBarRevealClipPadding(input: {
   seriesCount: number;
   gap?: number;
   stacked?: boolean;
-}): number {
+}) {
   const { barWidth, seriesCount, gap = 4, stacked = false } = input;
 
   if (stacked || seriesCount <= 1) {
@@ -57,6 +65,7 @@ export function computeSeriesBarRevealClipPadding(input: {
   }
 
   const groupWidth = seriesCount * barWidth + (seriesCount - 1) * gap;
+
   return Math.ceil(groupWidth / 2);
 }
 
@@ -64,22 +73,24 @@ export function computeSeriesBarRevealClipPadding(input: {
  * Stacked bar baselines: data index → dataKey → sum of the numeric values of
  * the keys stacked below it (keys stack in the given order).
  */
-export function computeStackOffsets(
-  data: Record<string, unknown>[],
-  dataKeys: string[]
-): Map<number, Map<string, number>> {
+export function computeStackOffsets(data: ChartDatum[], dataKeys: string[]) {
   const offsets = new Map<number, Map<string, number>>();
+
   for (const [index, d] of data.entries()) {
     const pointOffsets = new Map<string, number>();
     let cumulative = 0;
+
     for (const key of dataKeys) {
       pointOffsets.set(key, cumulative);
       const value = d[key];
-      if (typeof value === "number") {
+
+      if (isNumber(value)) {
         cumulative += value;
       }
     }
+
     offsets.set(index, pointOffsets);
   }
+
   return offsets;
 }

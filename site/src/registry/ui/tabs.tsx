@@ -1,27 +1,28 @@
 "use client";
 
+import type { SegmentedControlSize } from "./segmented-control";
+
 import { createContext, use } from "react";
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { cn } from "cn";
 
 import {
-  type SegmentedControlSize,
   segmentedControlIndicatorSurfaceClassName,
   segmentedControlItemLayoutClassName,
   segmentedControlItemSizeClassNames,
 } from "./segmented-control";
 
-type TabsVariant = "default" | "underline";
+type TabsVariant = "default" | "ghost" | "underline";
+
+type TabsRadius = "default" | "full";
+
 type TabsSize = SegmentedControlSize;
 
 const TabsListContext: React.Context<TabsSize> =
   createContext<TabsSize>("default");
 
-export function Tabs({
-  className,
-  ...props
-}: TabsPrimitive.Root.Props): React.ReactElement {
+export function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
   return (
     <TabsPrimitive.Root
       className={cn(
@@ -37,21 +38,25 @@ export function Tabs({
 export function TabsList({
   variant = "default",
   size = "default",
+  radius = "default",
   className,
   children,
   ...props
 }: TabsPrimitive.List.Props & {
+  radius?: TabsRadius;
   size?: TabsSize;
   variant?: TabsVariant;
-}): React.ReactElement {
+}) {
   return (
     <TabsPrimitive.List
       className={cn(
         "relative z-0 flex w-fit items-center justify-center gap-x-0.5 text-foreground-muted",
         "data-[orientation=vertical]:flex-col",
-        variant === "default"
-          ? "rounded-lg bg-background-muted p-0.5 text-foreground-muted"
-          : "data-[orientation=vertical]:px-1 data-[orientation=horizontal]:py-1 *:data-[slot=tabs-tab]:hover:bg-accent",
+        variant === "default" && "rounded-lg bg-background-muted p-0.5",
+        variant === "ghost" && "rounded-lg",
+        variant === "underline" &&
+          "data-[orientation=horizontal]:py-1 data-[orientation=vertical]:px-1 *:data-[slot=tabs-tab]:hover:bg-accent",
+        radius === "full" && "rounded-full *:data-[slot=tabs-tab]:rounded-full",
         className
       )}
       data-size={size}
@@ -65,8 +70,13 @@ export function TabsList({
         className={cn(
           "absolute bottom-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-(--active-tab-bottom) transition-[width,translate] duration-200 ease-in-out motion-reduce:transition-none",
           variant === "underline"
-            ? "z-10 bg-foreground data-[orientation=horizontal]:h-0.5 data-[orientation=vertical]:w-0.5 data-[orientation=vertical]:-translate-x-px data-[orientation=horizontal]:translate-y-px"
-            : cn("-z-1", segmentedControlIndicatorSurfaceClassName)
+            ? "z-10 bg-foreground data-[orientation=horizontal]:h-0.5 data-[orientation=horizontal]:translate-y-px data-[orientation=vertical]:w-0.5 data-[orientation=vertical]:-translate-x-px"
+            : cn(
+                "-z-1",
+                segmentedControlIndicatorSurfaceClassName,
+                variant === "ghost" && size !== "sm" && "rounded-lg",
+                radius === "full" && "rounded-full"
+              )
         )}
         data-slot="tab-indicator"
       />
@@ -80,14 +90,14 @@ export function TabsTab({
   ...props
 }: TabsPrimitive.Tab.Props & {
   size?: TabsSize;
-}): React.ReactElement {
+}) {
   const contextSize: TabsSize = use(TabsListContext);
   const resolvedSize: TabsSize = size ?? contextSize;
 
   return (
     <TabsPrimitive.Tab
       className={cn(
-        "relative flex shrink-0 grow cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium text-sm outline-none transition-[color,background-color,box-shadow]",
+        "relative flex shrink-0 grow cursor-pointer items-center justify-center rounded-md border border-transparent text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow] outline-none",
         "hover:text-foreground-muted data-active:text-foreground",
         "data-disabled:pointer-events-none data-disabled:opacity-50",
         "data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start",
@@ -103,10 +113,7 @@ export function TabsTab({
   );
 }
 
-export function TabsPanel({
-  className,
-  ...props
-}: TabsPrimitive.Panel.Props): React.ReactElement {
+export function TabsPanel({ className, ...props }: TabsPrimitive.Panel.Props) {
   return (
     <TabsPrimitive.Panel
       className={cn("flex-1 outline-none", className)}

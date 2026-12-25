@@ -50,7 +50,7 @@ const palettes = [
 export function Particle() {
   return (
     <fieldset className="w-full space-y-3">
-      <legend className="font-medium text-sm">Color palette</legend>
+      <legend className="text-sm font-medium">Color palette</legend>
       <TooltipProvider>
         <RadioGroup
           aria-label="Color palette"
@@ -69,13 +69,20 @@ export function Particle() {
                 }
               >
                 <span aria-hidden="true" className="flex shrink-0 -space-x-1">
-                  {palette.colors.map((color) => (
-                    <span
-                      className="size-4 rounded-full ring-1 ring-background"
-                      key={color}
-                      style={{ backgroundColor: color }}
-                    />
-                  ))}
+                  {palette.colors.map((color) => {
+                    const colorStyle: React.CSSProperties &
+                      Record<`--${string}`, string | number> = {
+                      "--background-color": color,
+                    };
+
+                    return (
+                      <span
+                        className="size-4 rounded-full bg-(--background-color) ring-1 ring-background"
+                        key={color}
+                        style={colorStyle}
+                      />
+                    );
+                  })}
                 </span>
               </TooltipTrigger>
               <TooltipPopup>{palette.label}</TooltipPopup>

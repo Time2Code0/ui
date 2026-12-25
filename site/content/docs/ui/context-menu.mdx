@@ -71,13 +71,13 @@ An area that opens the menu on right click or long press. Renders a `<div>` elem
 
 Popup container that displays the menu content at the pointer.
 
-| Prop          | Type                                           | Default    | Description                                      |
-| ------------- | ---------------------------------------------- | ---------- | ------------------------------------------------ |
-| `side`        | `"top" \| "bottom" \| "left" \| "right"`       | `"bottom"` | Side of the anchor to position the popup         |
-| `align`       | `"start" \| "center" \| "end"`                 | `"center"` | Alignment relative to the anchor                   |
-| `sideOffset`  | `number`                                       | `4`        | Distance from the anchor in pixels               |
-| `alignOffset` | `number`                                       | -          | Offset along the alignment axis                  |
-| `portalProps` | `ContextMenu.Portal.Props`                     | -          | Props forwarded to the internal portal (`keepMounted`, `container`, etc.); see Base UI Context Menu portal API |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `side` | `"top" \| "bottom" \| "left" \| "right"` | `"bottom"` | Side of the anchor to position the popup |
+| `align` | `"start" \| "center" \| "end"` | `"center"` | Alignment relative to the anchor |
+| `sideOffset` | `number` | `4` | Distance from the anchor in pixels |
+| `alignOffset` | `number` | - | Offset along the alignment axis |
+| `portalProps` | `ContextMenu.Portal.Props` | - | Props forwarded to the internal portal (`keepMounted`, `container`, etc.); see Base UI Context Menu portal API |
 
 ### ContextMenuGroup
 
@@ -87,10 +87,10 @@ Groups related menu items. Alias for `ContextMenu.Group` from Base UI.
 
 Individual menu item.
 
-| Prop      | Type                          | Default     | Description                                      |
-| --------- | ----------------------------- | ----------- | ------------------------------------------------ |
-| `inset`   | `boolean`                     | -           | Adds left padding to align with items that have icons |
-| `variant` | `"default" \| "destructive"`  | `"default"` | Controls the item styling                        |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inset` | `boolean` | - | Adds left padding to align with items that have icons |
+| `variant` | `"default" \| "destructive"` | `"default"` | Controls the item styling |
 
 **Using `inset`:** When mixing items with and without icons, use `inset` on icon-less items to maintain alignment:
 
@@ -103,11 +103,11 @@ Individual menu item.
 
 Link menu item for navigation. **`LinkItem`** renders a native **`<a>`** when you pass **`href`**. Styled like **`ContextMenuItem`**.
 
-| Prop           | Type                          | Default     | Description                                      |
-| -------------- | ----------------------------- | ----------- | ------------------------------------------------ |
-| `inset`        | `boolean`                     | -           | Adds left padding to align with items that have icons |
-| `variant`      | `"default" \| "destructive"`  | `"default"` | Controls the item styling                        |
-| `closeOnClick` | `boolean`                     | `true`      | Whether the menu closes when the link is clicked |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inset` | `boolean` | - | Adds left padding to align with items that have icons |
+| `variant` | `"default" \| "destructive"` | `"default"` | Controls the item styling |
+| `closeOnClick` | `boolean` | `true` | Whether the menu closes when the link is clicked |
 
 If you were using **`ContextMenuItem render={<Link href="..." />}`**, migrate to **`ContextMenuLinkItem`** but **keep `render`** — do not replace it with **`href`** alone when using a router **`Link`**.
 
@@ -125,9 +125,9 @@ Use **`href`** only for plain anchor links:
 
 Checkbox menu item.
 
-| Prop      | Type                       | Default     | Description                                      |
-| --------- | -------------------------- | ----------- | ------------------------------------------------ |
-| `variant` | `"default" \| "switch"`    | `"default"` | Display style - `switch` shows a toggle switch indicator |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `variant` | `"default" \| "switch"` | `"default"` | Display style - `switch` shows a toggle switch indicator |
 
 ### ContextMenuRadioGroup
 
@@ -141,9 +141,9 @@ Radio menu item. Styled wrapper for `ContextMenu.RadioItem` from Base UI.
 
 Label for a menu group.
 
-| Prop    | Type      | Default | Description                                      |
-| ------- | --------- | ------- | ------------------------------------------------ |
-| `inset` | `boolean` | -       | Adds left padding to align with items that have icons |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inset` | `boolean` | - | Adds left padding to align with items that have icons |
 
 ### ContextMenuSeparator
 
@@ -161,19 +161,19 @@ Submenu container. Alias for `ContextMenu.SubmenuRoot` from Base UI.
 
 Trigger for opening a submenu.
 
-| Prop    | Type      | Default | Description                                      |
-| ------- | --------- | ------- | ------------------------------------------------ |
-| `inset` | `boolean` | -       | Adds left padding to align with items that have icons |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `inset` | `boolean` | - | Adds left padding to align with items that have icons |
 
 ### ContextMenuSubPopup
 
 Popup for submenu content.
 
-| Prop          | Type                           | Default   | Description                                      |
-| ------------- | ------------------------------ | --------- | ------------------------------------------------ |
-| `align`       | `"start" \| "center" \| "end"` | `"start"` | Alignment relative to the trigger                |
-| `sideOffset`  | `number`                       | `0`       | Distance from the trigger in pixels              |
-| `alignOffset` | `number`                       | `-5`      | Offset along the alignment axis. Defaults to `-5` when `align` is not `"center"` |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `align` | `"start" \| "center" \| "end"` | `"start"` | Alignment relative to the trigger |
+| `sideOffset` | `number` | `0` | Distance from the trigger in pixels |
+| `alignOffset` | `number` | `-5` | Offset along the alignment axis. Defaults to `-5` when `align` is not `"center"` |
 
 ## Examples
 

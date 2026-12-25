@@ -1,18 +1,20 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { ChartStatFlowFormat } from "../chart-center/chart-stat-flow";
 
 import { cn } from "cn";
 
 import {
-  ChartStatFlow,
-  type ChartStatFlowFormat,
   chartCenterContainerClassName,
   chartCenterLabelClassName,
   chartCenterValueClassName,
+  ChartStatFlow,
   defaultChartStatFlowFormat,
 } from "../chart-center/chart-stat-flow";
+
 export type GaugeLabelPlacement = "top" | "bottom" | "left" | "right";
+
 export type GaugeLabelAlign = "start" | "center" | "end";
 
 export interface GaugeLabelShellProps {
@@ -93,7 +95,9 @@ export function GaugeLabelLayout({
   children: ReactNode;
   className?: string;
 }) {
-  if (!label) {
+  const hasLabel = Boolean(label);
+
+  if (!hasLabel) {
     return <div className={cn("w-full min-w-0", className)}>{children}</div>;
   }
 

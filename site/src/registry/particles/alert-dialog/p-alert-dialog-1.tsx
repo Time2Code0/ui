@@ -15,8 +15,8 @@ export function Particle() {
     <AlertDialog>
       <AlertDialogTrigger
         render={
-          <Button className="text-destructive-foreground" variant="outline">
-            Delete Account
+          <Button variant="outline">
+            <span className="text-destructive-foreground">Delete Account</span>
           </Button>
         }
       />

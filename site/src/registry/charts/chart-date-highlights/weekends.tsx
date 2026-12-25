@@ -1,22 +1,21 @@
 "use client";
 
+import type { ScaleTime } from "d3-scale";
+import type { PatternPresetId } from "../chart-patterns/pattern-preset";
+import type { DateRangeAlign } from "./date-ranges";
+import type { CategorySlots } from "./use-category-slots";
+
 import { useId, useMemo } from "react";
 
-import { motion } from "motion/react";
-
+import { AnnotationLayer } from "../chart-core/annotation-layer";
 import { chartCssVars, useChartStable } from "../chart-core/chart-context";
-import { isReferenceAreaVisiblePhase } from "../chart-core/y-domain-utils";
-import {
-  type PatternPresetId,
-  renderPatternPreset,
-} from "../chart-patterns/pattern-preset";
+import { renderPatternPreset } from "../chart-patterns/pattern-preset";
 import {
   computeWeekendIndexRuns,
   computeWeekendRanges,
-  type DateRangeAlign,
   DEFAULT_WEEKEND_DAYS,
 } from "./date-ranges";
-import { type CategorySlots, useCategorySlots } from "./use-category-slots";
+import { useCategorySlots } from "./use-category-slots";
 
 export type WeekendsFillType = "pattern" | "solid";
 
@@ -68,19 +67,19 @@ interface WeekendRect {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const ENTER_FADE_MS = 420;
 
-/** Center bands on midnight-anchored columns; noon-anchored columns already sit mid-day. */
 function resolveAutoAlign(
   hasColumns: boolean,
   firstX: Date | undefined,
   utc: boolean
-): DateRangeAlign {
+) {
   if (!(hasColumns && firstX) || Number.isNaN(firstX.getTime())) {
     return "calendar";
   }
+
   const hours = utc ? firstX.getUTCHours() : firstX.getHours();
   const minutes = utc ? firstX.getUTCMinutes() : firstX.getMinutes();
+
   return hours === 0 && minutes === 0 ? "centered" : "calendar";
 }
 
@@ -95,18 +94,22 @@ function bandScaleWeekendRects(
   utc: boolean,
   minDayWidth: number,
   { innerWidth, innerHeight }: PlotSize
-): WeekendRect[] {
+) {
   if (slots.step < minDayWidth) {
     return [];
   }
+
   const extent = slots.axis === "x" ? innerWidth : innerHeight;
+
   return computeWeekendIndexRuns(slots.dates, { utc, weekendDays }).flatMap(
     ([first, last]) => {
       const start = Math.max(0, slots.slotStart(first));
       const end = Math.min(extent, slots.slotStart(last) + slots.step);
+
       if (end <= start) {
         return [];
       }
+
       return slots.axis === "x"
         ? [{ height: innerHeight, width: end - start, x: start, y: 0 }]
         : [{ height: end - start, width: innerWidth, x: 0, y: start }];
@@ -115,27 +118,32 @@ function bandScaleWeekendRects(
 }
 
 function timeScaleWeekendRects(
-  xScale: (value: Date) => number,
+  xScale: ScaleTime<number, number>,
   weekendDays: number[],
   utc: boolean,
   align: DateRangeAlign,
   minDayWidth: number,
   { innerWidth, innerHeight }: PlotSize
-): WeekendRect[] {
-  const [d0, d1] = (xScale as unknown as { domain: () => Date[] }).domain();
+) {
+  const [d0, d1] = xScale.domain();
+
   if (!(d0 && d1)) {
     return [];
   }
+
   const spanMs = Math.abs(d1.getTime() - d0.getTime());
+
   if (spanMs <= 0 || (innerWidth * DAY_MS) / spanMs < minDayWidth) {
     return [];
   }
+
   return computeWeekendRanges(d0, d1, { align, utc, weekendDays }).flatMap(
     ({ start, end }) => {
       const a = xScale(start);
       const b = xScale(end);
       const x0 = Math.max(0, Math.min(a, b));
       const x1 = Math.min(innerWidth, Math.max(a, b));
+
       return x1 > x0
         ? [{ height: innerHeight, width: x1 - x0, x: x0, y: 0 }]
         : [];
@@ -170,13 +178,13 @@ export function Weekends({
     composedBarDataKeys,
     data,
     xAccessor,
-    chartPhase,
-    enterTransition,
   } = useChartStable();
-  const slots = useCategorySlots(dateKey);
-  const patternId = `chart-weekends-pattern-${useId().replace(/:/g, "")}`;
 
-  const firstRow = data[0];
+  const slots = useCategorySlots(dateKey);
+  const patternId = `chart-weekends-pattern-${useId().replaceAll(":", "")}`;
+
+  const [firstRow] = data;
+
   const resolvedAlign: DateRangeAlign =
     align === "auto"
       ? resolveAutoAlign(
@@ -185,23 +193,27 @@ export function Weekends({
           utc
         )
       : align;
+
   const weekendKey = weekendDays.join(",");
 
   const rects = useMemo<WeekendRect[]>(() => {
     const days = weekendKey ? weekendKey.split(",").map(Number) : [];
+
     if (innerWidth <= 0 || innerHeight <= 0) {
       return [];
     }
+
     if (slots) {
       return bandScaleWeekendRects(slots, days, utc, minDayWidth, {
         innerHeight,
         innerWidth,
       });
     }
+
     if (barScale) {
-      // Band scale without parseable dates — nothing to shade.
       return [];
     }
+
     return timeScaleWeekendRects(
       xScale,
       days,
@@ -226,6 +238,7 @@ export function Weekends({
   ]);
 
   const usesPattern = fillType === "pattern" && pattern !== "none";
+
   const patternNode = useMemo(
     () =>
       usesPattern
@@ -244,20 +257,9 @@ export function Weekends({
 
   const opacity = fillOpacity ?? (usesPattern ? 0.45 : 0.08);
   const rectFill = patternNode ? `url(#${patternId})` : fill;
-  const visible = isReferenceAreaVisiblePhase(chartPhase);
-  const fadeTransition =
-    enterTransition && typeof enterTransition === "object"
-      ? enterTransition
-      : { duration: ENTER_FADE_MS / 1000, ease: "easeOut" as const };
 
   return (
-    <motion.g
-      animate={{ opacity: visible ? 1 : 0 }}
-      aria-hidden="true"
-      className={className ?? "chart-weekends"}
-      initial={{ opacity: 0 }}
-      transition={fadeTransition}
-    >
+    <AnnotationLayer className={className} slot="chart-weekends">
       {patternNode}
       <g fill={rectFill} opacity={opacity}>
         {rects.map((rect) => (
@@ -270,7 +272,7 @@ export function Weekends({
           />
         ))}
       </g>
-    </motion.g>
+    </AnnotationLayer>
   );
 }
 

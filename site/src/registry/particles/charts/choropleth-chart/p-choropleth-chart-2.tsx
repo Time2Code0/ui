@@ -8,9 +8,9 @@ import { useWorldDataStandalone } from "@/registry/charts/choropleth-chart/use-w
 
 function ChoroplethLoading() {
   return (
-    <div className="flex h-[200px] items-center justify-center">
-      <div className="animate-pulse text-foreground-muted text-sm">
-        Loading map...
+    <div className="flex h-50 items-center justify-center">
+      <div className="animate-pulse text-sm text-foreground-muted">
+        Loading map…
       </div>
     </div>
   );
@@ -18,9 +18,11 @@ function ChoroplethLoading() {
 
 export function Particle() {
   const { worldData, isLoading } = useWorldDataStandalone();
+
   if (isLoading || !worldData) {
     return <ChoroplethLoading />;
   }
+
   return (
     <ChoroplethChart
       aspectRatio="16 / 9"

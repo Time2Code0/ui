@@ -14,13 +14,12 @@ interface SparklineGalleryPoint {
   value: number;
 }
 
-/** Deterministic wavy series so SSR and client render the same paths. */
 function sparklineGalleryData(
   seed: number,
   length = 24,
   base = 100,
   trend = 1.5
-): SparklineGalleryPoint[] {
+) {
   return Array.from({ length }, (_, i) => ({
     day: `Day ${i + 1}`,
     value: Math.round(
@@ -57,6 +56,7 @@ const compact = new Intl.NumberFormat("en", {
 
 export function Particle() {
   const hover = useSparklineHover<SparklineGalleryPoint>();
+
   const series = [
     { color: "var(--color-chart-1)", data: revenue, label: "Revenue" },
     { color: "var(--color-chart-2)", data: visitors, label: "Visitors" },
@@ -66,6 +66,7 @@ export function Particle() {
       label: "Orders",
     },
   ];
+
   return (
     <GalleryShell className="flex max-w-md flex-col gap-3">
       {series.map((s) => (
@@ -73,7 +74,7 @@ export function Particle() {
           className="grid grid-cols-[5rem_1fr_4rem] items-center gap-3"
           key={s.label}
         >
-          <span className="text-foreground-muted text-xs">{s.label}</span>
+          <span className="text-xs text-foreground-muted">{s.label}</span>
           <LineSparkline
             color={s.color}
             data={s.data}
@@ -81,7 +82,7 @@ export function Particle() {
             height={28}
             {...hover.sparklineProps}
           />
-          <span className="text-right text-sm tabular-nums">
+          <span className="text-end text-sm tabular-nums">
             {compact.format(
               s.data[hover.index ?? s.data.length - 1]?.value ?? 0
             )}

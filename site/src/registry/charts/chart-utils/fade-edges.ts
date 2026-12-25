@@ -9,16 +9,19 @@ export interface FadeSides {
   right: boolean;
 }
 
-export function resolveFadeSides(fade: FadeEdges): FadeSides {
+export function resolveFadeSides(fade: FadeEdges) {
   if (fade === false) {
     return { any: false, left: false, right: false };
   }
+
   if (fade === "left") {
     return { any: true, left: true, right: false };
   }
+
   if (fade === "right") {
     return { any: true, left: false, right: true };
   }
+
   return { any: true, left: true, right: true };
 }
 
@@ -31,7 +34,7 @@ export interface FadeGradientStop {
  * Stops for a horizontal fade gradient with opacity 0 at the faded side(s)
  * and opacity 1 in the middle. Matches the historic 0/15/85/100 pattern.
  */
-export function fadeGradientStops(sides: FadeSides): FadeGradientStop[] {
+export function fadeGradientStops(sides: FadeSides) {
   return [
     { offset: "0%", opacity: sides.left ? 0 : 1 },
     { offset: "15%", opacity: 1 },

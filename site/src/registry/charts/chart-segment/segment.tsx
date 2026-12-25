@@ -8,13 +8,13 @@ import { chartCssVars, useChart } from "../chart-core/chart-context";
 
 function useSegmentVisibility() {
   const { selection, innerHeight } = useChart();
+
   const isVisible =
     selection?.active === true &&
     Math.abs(selection.endX - selection.startX) > 5;
+
   return { innerHeight, isVisible, selection };
 }
-
-// --- SegmentBackground ---
 
 export interface SegmentBackgroundProps {
   /** Fill color for the selected region. @default color-mix(in oklab, var(--color-foreground-muted) 10%, transparent) */
@@ -47,8 +47,6 @@ export function SegmentBackground({
 
 SegmentBackground.displayName = "SegmentBackground";
 
-// --- Shared SegmentLine ---
-
 export type SegmentLineVariant = "dashed" | "solid" | "gradient";
 
 export interface SegmentLineProps {
@@ -72,9 +70,7 @@ function SegmentLine({
   visible: boolean;
   innerHeight: number;
 }) {
-  // useId instead of a module counter: stable across SSR/hydration and no
-  // mutation of module state during render.
-  const gradientId = `segment-line-grad-${useId().replace(/:/g, "")}`;
+  const gradientId = `segment-line-grad-${useId().replaceAll(":", "")}`;
 
   if (!visible) {
     return null;
@@ -85,10 +81,10 @@ function SegmentLine({
       <g>
         <defs>
           <linearGradient id={gradientId} x1="0%" x2="0%" y1="0%" y2="100%">
-            <stop offset="0%" style={{ stopColor: stroke, stopOpacity: 0 }} />
-            <stop offset="10%" style={{ stopColor: stroke, stopOpacity: 1 }} />
-            <stop offset="90%" style={{ stopColor: stroke, stopOpacity: 1 }} />
-            <stop offset="100%" style={{ stopColor: stroke, stopOpacity: 0 }} />
+            <stop offset="0%" stopColor={stroke} stopOpacity={0} />
+            <stop offset="10%" stopColor={stroke} stopOpacity={1} />
+            <stop offset="90%" stopColor={stroke} stopOpacity={1} />
+            <stop offset="100%" stopColor={stroke} stopOpacity={0} />
           </linearGradient>
         </defs>
         <line
@@ -116,8 +112,6 @@ function SegmentLine({
   );
 }
 
-// --- SegmentLineFrom ---
-
 export function SegmentLineFrom(props: SegmentLineProps) {
   const { selection, innerHeight, isVisible } = useSegmentVisibility();
 
@@ -132,8 +126,6 @@ export function SegmentLineFrom(props: SegmentLineProps) {
 }
 
 SegmentLineFrom.displayName = "SegmentLineFrom";
-
-// --- SegmentLineTo ---
 
 export function SegmentLineTo(props: SegmentLineProps) {
   const { selection, innerHeight, isVisible } = useSegmentVisibility();

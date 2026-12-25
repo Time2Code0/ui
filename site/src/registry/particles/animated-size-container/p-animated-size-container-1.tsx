@@ -15,15 +15,17 @@ export function Particle() {
           A single line of content.
         </TabsPanel>
         <TabsPanel className="flex flex-col gap-3 p-4 text-sm" value="long">
-          <p>
+          <p className="text-pretty">
             Switching tabs changes the height of the content. Instead of
             jumping, the container animates to the new size.
           </p>
-          <p>
+          <p className="text-pretty">
             It measures its content with a ResizeObserver, so it also reacts to
             content that grows or shrinks for any other reason.
           </p>
-          <p>Wrap anything whose size changes over time.</p>
+          <p className="text-pretty">
+            Wrap anything whose size changes over time.
+          </p>
         </TabsPanel>
       </AnimatedSizeContainer>
     </Tabs>

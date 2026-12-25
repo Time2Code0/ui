@@ -53,21 +53,21 @@ Set `reverse` to send the light from `toRef` to `fromRef`.
 
 Accepts every `svg` prop.
 
-| Prop                 | Type                               | Default                    | Description                                       |
-| -------------------- | ---------------------------------- | -------------------------- | ------------------------------------------------- |
-| `containerRef`       | `RefObject<HTMLElement \| null>`   |                            | Element the beam is positioned in                 |
-| `fromRef`            | `RefObject<HTMLElement \| null>`   |                            | Start element                                     |
-| `toRef`              | `RefObject<HTMLElement \| null>`   |                            | End element                                       |
-| `curvature`          | `number`                           | `0`                        | Bend of the path in pixels                        |
-| `reverse`            | `boolean`                          | `false`                    | Runs the light in the opposite direction          |
-| `duration`           | `number`                           | random between 4 and 7     | Seconds for one pass                              |
-| `delay`              | `number`                           | `0`                        | Delay before the first pass in seconds            |
-| `pathColor`          | `string`                           | `"var(--color-foreground)"` | Color of the static path                         |
-| `pathWidth`          | `number`                           | `2`                        | Stroke width                                      |
-| `pathOpacity`        | `number`                           | `0.1`                      | Opacity of the static path                        |
-| `gradientStartColor` | `string`                           | `"var(--color-primary)"`   | Leading color of the beam                         |
-| `gradientStopColor`  | `string`                           | `"var(--color-secondary)"` | Trailing color of the beam                        |
-| `startXOffset`       | `number`                           | `0`                        | Horizontal offset of the start point              |
-| `startYOffset`       | `number`                           | `0`                        | Vertical offset of the start point                |
-| `endXOffset`         | `number`                           | `0`                        | Horizontal offset of the end point                |
-| `endYOffset`         | `number`                           | `0`                        | Vertical offset of the end point                  |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `containerRef` | `RefObject<HTMLElement \| null>` |  | Element the beam is positioned in |
+| `fromRef` | `RefObject<HTMLElement \| null>` |  | Start element |
+| `toRef` | `RefObject<HTMLElement \| null>` |  | End element |
+| `curvature` | `number` | `0` | Bend of the path in pixels |
+| `reverse` | `boolean` | `false` | Runs the light in the opposite direction |
+| `duration` | `number` | random between 4 and 7 | Seconds for one pass |
+| `delay` | `number` | `0` | Delay before the first pass in seconds |
+| `pathColor` | `string` | `"var(--color-foreground)"` | Color of the static path |
+| `pathWidth` | `number` | `2` | Stroke width |
+| `pathOpacity` | `number` | `0.1` | Opacity of the static path |
+| `gradientStartColor` | `string` | `"var(--color-primary)"` | Leading color of the beam |
+| `gradientStopColor` | `string` | `"var(--color-secondary)"` | Trailing color of the beam |
+| `startXOffset` | `number` | `0` | Horizontal offset of the start point |
+| `startYOffset` | `number` | `0` | Vertical offset of the start point |
+| `endXOffset` | `number` | `0` | Horizontal offset of the end point |
+| `endYOffset` | `number` | `0` | Vertical offset of the end point |

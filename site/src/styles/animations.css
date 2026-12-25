@@ -1,11 +1,24 @@
 @theme inline {
-  --animate-marquee: marquee var(--duration) linear infinite;
-  --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
+  --shadow-spotlight:
+    rgba(var(--light-blub-color), 0.19) 0px 13.4368px 8.0621px -0.34375px,
+    rgba(var(--light-blub-color), 0.19) 0px 31.8477px 19.1086px -0.6875px,
+    rgba(var(--light-blub-color), 0.19) 0px 58.0934px 34.8561px -1.03125px,
+    rgba(var(--light-blub-color), 0.19) 0px 96.5803px 57.9481px -1.375px,
+    rgba(var(--light-blub-color), 0.18) 0px 155.969px 93.5815px -1.71875px,
+    rgba(var(--light-blub-color), 0.18) 0px 255.306px 153.184px -2.0625px,
+    rgba(var(--light-blub-color), 0.17) 0px 439.62px 263.772px -2.40625px,
+    rgba(var(--light-blub-color), 0.15) 0px 800px 480px -2.75px;
+
+  --animate-marquee: marquee var(--duration) linear infinite
+    var(--marquee-direction, normal) var(--marquee-play-state, running);
+  --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite
+    var(--marquee-direction, normal) var(--marquee-play-state, running);
   --animate-retro-grid: retro-grid var(--duration) linear infinite;
   --animate-pill-gradient-background: pill-gradient-background 8s linear
     infinite;
   --animate-gradient-text: gradient-text 8s linear infinite;
-  --animate-border-beam: border-beam var(--duration) linear infinite;
+  --animate-border-beam: border-beam var(--duration) linear var(--delay, 0s)
+    infinite;
   --animate-border-shiny: border-shiny var(--duration) linear infinite;
   --animate-border-full: border-full var(--duration) linear infinite;
   --animate-shiny-text: shiny-text var(--duration) infinite;
@@ -13,8 +26,13 @@
     linear infinite;
   --animate-magic-button-border-turn-with-translate: magic-button-border-turn-with-translate
     var(--duration) linear infinite;
+  --animate-northern-lights: northern-lights var(--duration)
+    cubic-bezier(0.15, 0, 0.85, 1) infinite alternate;
   --animate-shake: shake 0.1s 2;
   --animate-ribbon: ribbon 1s linear infinite;
+  --animate-spinner: spin 0.8s steps(8, end) infinite;
+  --animate-spinner-circle: spinner-circle 1s linear infinite;
+  --animate-spinner-ellipsis: spinner-ellipsis 1s ease-in-out infinite;
 
   @keyframes marquee {
     from {
@@ -95,6 +113,14 @@
       transform: translate(-50%, -50%) rotate(360deg);
     }
   }
+  @keyframes northern-lights {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
   @keyframes shake {
     25% {
       transform: translate(-1%, 0);
@@ -109,6 +135,26 @@
     }
     to {
       background-position: calc(var(--ribbon-stripe-size) * 2 * sqrt(2)) 0;
+    }
+  }
+  @keyframes spinner-circle {
+    from {
+      transform: rotate(-90deg);
+    }
+    to {
+      transform: rotate(270deg);
+    }
+  }
+  @keyframes spinner-ellipsis {
+    0%,
+    80%,
+    100% {
+      transform: scale(0.5);
+      opacity: 0.3;
+    }
+    40% {
+      transform: scale(1);
+      opacity: 1;
     }
   }
 }

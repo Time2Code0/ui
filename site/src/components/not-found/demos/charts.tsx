@@ -4,6 +4,8 @@ import type { OHLCDataPoint } from "@/registry/charts/candlestick-chart/candlest
 import type { HeatmapColumn } from "@/registry/charts/heatmap-chart/heatmap-context";
 import type { SunburstNode } from "@/registry/charts/sunburst-chart/sunburst";
 
+import { createElement } from "react";
+
 import { useReducedMotion } from "motion/react";
 
 import { Area } from "@/registry/charts/area-chart/area";
@@ -43,7 +45,6 @@ import { SunburstCenter } from "@/registry/charts/sunburst-chart/sunburst-center
 import { SunburstChart } from "@/registry/charts/sunburst-chart/sunburst-chart";
 import { SunburstSegment } from "@/registry/charts/sunburst-chart/sunburst-segment";
 
-/** These charts draw themselves with their own springs, which `MotionConfig` doesn't reach. */
 const instantEnter = { enterStaggerScale: 0, enterTransition: { duration: 0 } };
 
 const color = (index: number) => `var(--color-chart-${index})`;
@@ -70,18 +71,20 @@ const visits = [186, 305, 237, 130, 209, 264].map((desktop, month) => ({
   desktop,
 }));
 
-const candles: OHLCDataPoint[] = [
-  [100, 108, 96, 104],
-  [104, 112, 101, 109],
-  [109, 115, 105, 108],
-  [108, 114, 102, 110],
-  [110, 118, 108, 115],
-  [115, 120, 111, 113],
-  [113, 119, 110, 117],
-  [117, 124, 115, 121],
-  [121, 126, 118, 120],
-  [120, 128, 117, 125],
-].map(([open, high, low, close], index) => ({
+const candles: OHLCDataPoint[] = (
+  [
+    [100, 108, 96, 104],
+    [104, 112, 101, 109],
+    [109, 115, 105, 108],
+    [108, 114, 102, 110],
+    [110, 118, 108, 115],
+    [115, 120, 111, 113],
+    [113, 119, 110, 117],
+    [117, 124, 115, 121],
+    [121, 126, 118, 120],
+    [120, 128, 117, 125],
+  ] satisfies [number, number, number, number][]
+).map(([open, high, low, close], index) => ({
   close,
   date: new Date(2026, 0, 1 + index),
   high,
@@ -140,7 +143,6 @@ const activity: HeatmapColumn[] = Array.from({ length: WEEKS }, (_, week) => ({
   bin: week,
   bins: Array.from({ length: 7 }, (_day, day) => ({
     bin: day,
-    // Any fixed scramble that looks like commit history does.
     count: Math.max(0, ((week * 13 + day * 29 + week * day * 7) % 9) - 4),
     date: new Date(2026, 0, 4 + week * 7 + day),
   })),
@@ -205,7 +207,7 @@ function BarChartDemo() {
 
 function CandlestickChartDemo() {
   return (
-    <CandlestickChart data={candles} margin={margin} style={{ height: 192 }}>
+    <CandlestickChart data={candles} margin={margin} className="h-48">
       <Candlestick />
       <XAxis />
     </CandlestickChart>
@@ -238,8 +240,8 @@ function FunnelChartDemo() {
       data={funnel}
       layers={3}
       orientation="horizontal"
-      style={{ aspectRatio: "564 / 192" }}
-      {...(reducedMotion && {
+      className="aspect-564/192"
+      {...(reducedMotion === true && {
         enterTransition: instantEnter.enterTransition,
         staggerDelay: 0,
       })}
@@ -303,7 +305,7 @@ function PieChartDemo() {
       innerRadius={52}
       padAngle={0.03}
       size={184}
-      {...(reducedMotion && instantEnter)}
+      {...(reducedMotion === true && instantEnter)}
     >
       {channels.map(({ label }, index) => (
         <PieSlice index={index} key={label} />
@@ -321,7 +323,7 @@ function RadarChartDemo() {
       margin={44}
       metrics={metrics}
       size={300}
-      {...(reducedMotion && instantEnter)}
+      {...(reducedMotion === true && instantEnter)}
     >
       <RadarGrid />
       <RadarAxis />
@@ -343,7 +345,7 @@ function RingChartDemo() {
       ringGap={4}
       size={192}
       strokeWidth={8}
-      {...(reducedMotion && instantEnter)}
+      {...(reducedMotion === true && instantEnter)}
     >
       {channels.map(({ label }, index) => (
         <Ring index={index} key={label} />
@@ -372,8 +374,8 @@ function SparklineDemo() {
   return (
     <div className="flex w-full items-center gap-6">
       <div className="flex shrink-0 flex-col">
-        <span className="text-foreground-muted text-xs">Signups</span>
-        <span className="font-semibold text-2xl tabular-nums">1,284</span>
+        <span className="text-xs text-foreground-muted">Signups</span>
+        <span className="text-2xl font-semibold tabular-nums">1,284</span>
       </div>
       <div className="min-w-0 flex-1">
         <AreaSparkline data={trend} dataKey="value" height={48} />
@@ -393,29 +395,31 @@ function SunburstChartDemo() {
   );
 }
 
-const demos: Record<string, React.ComponentType> = {
-  "area-chart": AreaChartDemo,
-  "bar-chart": BarChartDemo,
-  "candlestick-chart": CandlestickChartDemo,
-  "composed-chart": ComposedChartDemo,
-  "funnel-chart": FunnelChartDemo,
-  "gauge-chart": GaugeDemo,
-  "heatmap-chart": HeatmapChartDemo,
-  "line-chart": LineChartDemo,
-  "pie-chart": PieChartDemo,
-  "radar-chart": RadarChartDemo,
-  "ring-chart": RingChartDemo,
-  "scatter-chart": ScatterChartDemo,
-  sparkline: SparklineDemo,
-  "sunburst-chart": SunburstChartDemo,
-};
+const demos = new Map<string, React.ComponentType>(
+  Object.entries({
+    "area-chart": AreaChartDemo,
+    "bar-chart": BarChartDemo,
+    "candlestick-chart": CandlestickChartDemo,
+    "composed-chart": ComposedChartDemo,
+    "funnel-chart": FunnelChartDemo,
+    "gauge-chart": GaugeDemo,
+    "heatmap-chart": HeatmapChartDemo,
+    "line-chart": LineChartDemo,
+    "pie-chart": PieChartDemo,
+    "radar-chart": RadarChartDemo,
+    "ring-chart": RingChartDemo,
+    "scatter-chart": ScatterChartDemo,
+    sparkline: SparklineDemo,
+    "sunburst-chart": SunburstChartDemo,
+  })
+);
 
 export function ChartDemo({ slug }: { slug: string }) {
-  const Demo = demos[slug];
+  const Demo = demos.get(slug);
 
   return Demo ? (
     <div className="flex w-full min-w-0 items-center justify-center *:max-w-full">
-      <Demo />
+      {createElement(Demo)}
     </div>
   ) : null;
 }

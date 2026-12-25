@@ -25,13 +25,12 @@ interface SparklineGalleryPoint {
   value: number;
 }
 
-/** Deterministic wavy series so SSR and client render the same paths. */
 function sparklineGalleryData(
   seed: number,
   length = 24,
   base = 100,
   trend = 1.5
-): SparklineGalleryPoint[] {
+) {
   return Array.from({ length }, (_, i) => ({
     day: `Day ${i + 1}`,
     value: Math.round(
@@ -52,6 +51,7 @@ const tableRows = [
 
 function percentChange(data: SparklineGalleryPoint[], value: number) {
   const first = data[0]?.value ?? 0;
+
   return first === 0 ? 0 : ((value - first) / first) * 100;
 }
 
@@ -80,21 +80,22 @@ export function Particle() {
     <GalleryShell className="max-w-lg">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b text-left text-foreground-muted text-xs">
+          <tr className="border-b text-start text-xs text-foreground-muted">
             <th className="pb-2 font-medium">Plan</th>
             <th className="pb-2 font-medium">Last 16 weeks</th>
-            <th className="pb-2 text-right font-medium">MRR</th>
-            <th className="pb-2 text-right font-medium">Change</th>
+            <th className="pb-2 text-end font-medium">MRR</th>
+            <th className="pb-2 text-end font-medium">Change</th>
           </tr>
         </thead>
         <tbody>
           {tableRows.map((row) => {
             const last = row.data.at(-1)?.value ?? 0;
             const change = percentChange(row.data, last);
+
             return (
               <tr className="border-b last:border-0" key={row.name}>
-                <td className="py-2 pr-3">{row.name}</td>
-                <td className="py-2 pr-3">
+                <td className="py-2 pe-3">{row.name}</td>
+                <td className="py-2 pe-3">
                   <LineSparkline
                     color={
                       change >= 0
@@ -108,10 +109,10 @@ export function Particle() {
                     width={120}
                   />
                 </td>
-                <td className="py-2 text-right tabular-nums">
+                <td className="py-2 text-end tabular-nums">
                   ${compact.format(last)}
                 </td>
-                <td className="py-2 text-right">
+                <td className="py-2 text-end">
                   <ChangeBadge change={change} />
                 </td>
               </tr>

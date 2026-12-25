@@ -5,13 +5,11 @@ import type { RefObject } from "react";
 
 import { createSplitContext } from "../chart-utils/split-context";
 
-// CSS variable references for ring chart theming
 export const ringCssVars = {
   background: "var(--color-background)",
   foreground: "var(--color-foreground)",
   foregroundMuted: "var(--color-foreground-muted)",
   label: "var(--color-foreground-muted)",
-  // Default ring colors from chart palette
   ring1: "var(--color-chart-1)",
   ring2: "var(--color-chart-2)",
   ring3: "var(--color-chart-3)",
@@ -21,8 +19,7 @@ export const ringCssVars = {
     "color-mix(in oklab, var(--color-foreground) 10%, transparent)",
 };
 
-// Default ring color palette
-export const defaultRingColors = [
+export const defaultRingColors: [string, ...string[]] = [
   ringCssVars.ring1,
   ringCssVars.ring2,
   ringCssVars.ring3,
@@ -54,9 +51,10 @@ export function getRingHitRadii(
   baseInnerRadius: number,
   strokeWidth: number,
   ringGap: number
-): { innerRadius: number; outerRadius: number } {
+) {
   const halfGap = Math.max(0, ringGap) / 2;
   const bandInner = baseInnerRadius + index * (strokeWidth + ringGap);
+
   return {
     innerRadius: Math.max(0, bandInner - halfGap),
     outerRadius: bandInner + strokeWidth + halfGap,
@@ -69,14 +67,11 @@ export interface RingHoverContextValue {
 }
 
 export interface RingStableContextValue {
-  // Animation state
   animationKey: number;
   baseInnerRadius: number;
   center: number;
 
-  // Container ref for portals
   containerRef: RefObject<HTMLDivElement | null>;
-  // Data
   data: RingData[];
   endAngle: number;
   enterStaggerScale: number;
@@ -88,22 +83,17 @@ export interface RingStableContextValue {
    */
   geometryScrubbing: boolean;
 
-  // Get color for a ring index
   getColor: (index: number) => string;
 
-  // Get ring radii for an index
   getRingRadii: (index: number) => { innerRadius: number; outerRadius: number };
   isLoaded: boolean;
   ringGap: number;
 
-  // Dimensions
   size: number;
 
-  // Arc angle range
   startAngle: number;
   strokeWidth: number;
 
-  // Computed values
   totalValue: number;
 }
 
@@ -122,6 +112,6 @@ export const {
   wrappers: "<RingChart>",
 });
 
-export function useRing(): RingContextValue {
+export function useRing() {
   return { ...useRingStable(), ...useRingHover() };
 }

@@ -11,7 +11,6 @@ import {
   getItemKind,
   getRegistryTemplate,
   ITEM_KINDS,
-  type ItemKind,
   REGISTRY_NAMESPACE,
   searchItems,
 } from "../utils/registry";
@@ -20,35 +19,37 @@ const DEFAULT_LIMIT = 50;
 const MAX_EXAMPLES = 5;
 
 const kindsField = z
-  .array(z.enum(ITEM_KINDS as [ItemKind, ...ItemKind[]]))
+  .array(z.enum(ITEM_KINDS))
   .optional()
   .describe(
     "Filter by kind: ui (primitives), component (charts, marketing), hook, block, style, example (usage examples)."
   );
+
 const limitField = z
   .number()
   .optional()
   .describe(`Maximum number of items to return (defaults to ${DEFAULT_LIMIT})`);
+
 const offsetField = z
   .number()
   .optional()
   .describe("Number of items to skip for pagination");
 
-function textResult(text: string): CallToolResult {
-  return { content: [{ text, type: "text" }] };
+function textResult(text: string) {
+  return { content: [{ text, type: "text" }] } satisfies CallToolResult;
 }
 
-/** Turns a thrown error into an `isError` result the agent can read. */
-function tool<Args>(callback: (args: Args) => Promise<string>) {
-  return async (args: Args): Promise<CallToolResult> => {
+function tool<Args>(run: (args: Args) => Promise<string> | string) {
+  return async (args: Args) => {
     try {
-      return textResult(await callback(args));
+      return textResult(await run(args));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+
       return {
         content: [{ text: `Error: ${message}`, type: "text" }],
         isError: true,
-      };
+      } satisfies CallToolResult;
     }
   };
 }
@@ -64,18 +65,23 @@ function formatList(
   options: { limit?: number; offset?: number; query?: string }
 ) {
   const offset = options.offset ?? 0;
-  const limit = options.limit || DEFAULT_LIMIT;
+  const limit = options.limit ?? DEFAULT_LIMIT;
   const page = items.slice(offset, offset + limit);
-  const header = `Found ${items.length} items${options.query ? ` matching "${options.query}"` : ""}.`;
+  const header = `Found ${items.length} items${options.query !== undefined && options.query !== "" ? ` matching "${options.query}"` : ""}.`;
 
   if (page.length === 0) {
     return header;
   }
 
   const lines = page.map((item) => {
-    const description = item.description ? ` - ${item.description}` : "";
+    const description =
+      item.description !== undefined && item.description !== ""
+        ? ` - ${item.description}`
+        : "";
+
     return `- ${item.name} (${getItemKind(item)})${description}`;
   });
+
   const more =
     offset + limit < items.length
       ? `\n\nMore items available. Use offset: ${offset + limit} to see the next page.`
@@ -89,13 +95,14 @@ function formatItem(item: RegistryItem) {
     `## ${item.name}`,
     item.description,
     `**Kind:** ${getItemKind(item)}`,
-    item.files?.length
+    item.files !== undefined && item.files.length > 0
       ? `**Files:**\n${item.files.map((file) => `- ${file.target ?? file.path}`).join("\n")}`
       : "",
-    item.dependencies?.length
+    item.dependencies !== undefined && item.dependencies.length > 0
       ? `**Dependencies:** ${item.dependencies.join(", ")}`
       : "",
-    item.registryDependencies?.length
+    item.registryDependencies !== undefined &&
+    item.registryDependencies.length > 0
       ? `**Registry dependencies:** ${item.registryDependencies.map((dependency) => dependency.replace(`${REGISTRY_NAMESPACE}/`, "")).join(", ")}`
       : "",
     `**Add command:** \`${getAddCommand([item.name])}\``,
@@ -106,7 +113,7 @@ function formatItem(item: RegistryItem) {
 
 function formatExample(item: RegistryItem) {
   const code = (item.files ?? [])
-    .filter((file) => file.content)
+    .filter((file) => file.content !== undefined && file.content !== "")
     .map((file) => `\`\`\`tsx\n${file.content}\n\`\`\``)
     .join("\n\n");
 
@@ -136,6 +143,7 @@ export function createServer() {
     },
     tool(async ({ kinds, limit, offset }) => {
       const index = await fetchRegistryIndex(getRegistryTemplate());
+
       return formatList(searchItems(index, { kinds }), { limit, offset });
     })
   );
@@ -154,6 +162,7 @@ export function createServer() {
     },
     tool(async ({ kinds, limit, offset, query }) => {
       const index = await fetchRegistryIndex(getRegistryTemplate());
+
       return formatList(searchItems(index, { kinds, query }), {
         limit,
         offset,
@@ -176,9 +185,11 @@ export function createServer() {
     },
     tool(async ({ items }) => {
       const index = await fetchRegistryIndex(getRegistryTemplate());
+
       return items
         .map((name) => {
           const item = index.find((candidate) => candidate.name === name);
+
           return item ? formatItem(item) : `## ${name}\n\nNot found.`;
         })
         .join("\n\n---\n\n");
@@ -199,11 +210,12 @@ export function createServer() {
     tool(async ({ query }) => {
       const registryTemplate = getRegistryTemplate();
       const index = await fetchRegistryIndex(registryTemplate);
+
       const examples = index
         .filter(
           (item) =>
             getItemKind(item) === "example" &&
-            (item.categories?.includes(query) ||
+            (item.categories?.includes(query) === true ||
               item.name.startsWith(`p-${query}-`))
         )
         .slice(0, MAX_EXAMPLES);
@@ -213,8 +225,11 @@ export function createServer() {
       }
 
       const items = await Promise.all(
-        examples.map((item) => fetchRegistryItem(item.name, registryTemplate))
+        examples.map(
+          async (item) => await fetchRegistryItem(item.name, registryTemplate)
+        )
       );
+
       return `# Examples for ${query}\n\n${items.map(formatExample).join("\n\n---\n\n")}`;
     })
   );
@@ -231,7 +246,7 @@ export function createServer() {
           .describe("Item names, e.g. ['button']"),
       }),
     },
-    tool(async ({ items }) => getAddCommand(items))
+    tool(({ items }) => getAddCommand(items))
   );
 
   server.registerTool(
@@ -241,14 +256,14 @@ export function createServer() {
         "A checklist to verify components after adding them or generating code with them.",
       inputSchema: z.object({}),
     },
-    tool(async () =>
+    tool(() =>
       [
         "## Component Audit Checklist",
         "",
         "- [ ] Imports are correct, e.g. named vs default imports",
         "- [ ] All dependencies are installed",
         '- [ ] The global CSS file imports Tailwind CSS (`@import "tailwindcss";`) and defines the color tokens',
-        "- [ ] There are no lint errors (`biome check`)",
+        "- [ ] There are no lint errors (run the lint script of the project)",
         "- [ ] There are no TypeScript errors",
       ].join("\n")
     )

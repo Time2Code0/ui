@@ -16,10 +16,9 @@ export function CopyRegistryButton({
 }: React.ComponentProps<typeof Button> & { value: string }) {
   const { copied, copyToClipboard } = useCopyToClipboard();
 
-  const handleCopy = useCallback(
-    () => copyToClipboard(value),
-    [copyToClipboard, value]
-  );
+  const handleCopy = useCallback(() => {
+    void copyToClipboard(value);
+  }, [copyToClipboard, value]);
 
   return (
     <Tooltip>

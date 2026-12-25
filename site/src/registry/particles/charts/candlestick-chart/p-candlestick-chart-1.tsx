@@ -1,12 +1,13 @@
 "use client";
 
+import type { OHLCDataPoint } from "@/registry/charts/candlestick-chart/candlestick-chart";
+import type { ChartDatum } from "@/registry/charts/chart-utils/chart-data";
+
 import { Candlestick } from "@/registry/charts/candlestick-chart/candlestick";
-import {
-  CandlestickChart,
-  type OHLCDataPoint,
-} from "@/registry/charts/candlestick-chart/candlestick-chart";
+import { CandlestickChart } from "@/registry/charts/candlestick-chart/candlestick-chart";
 import { XAxis } from "@/registry/charts/chart-axis/x-axis";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
+import { readNumber, toDate } from "@/registry/charts/chart-utils/chart-data";
 
 const chartData: OHLCDataPoint[] = [
   { close: 104, date: new Date(2024, 0, 1), high: 108, low: 96, open: 100 },
@@ -28,18 +29,18 @@ function formatUsd(v: number) {
 function CandlestickTooltipDemo({
   point,
 }: {
-  point: Record<string, unknown>;
+  point: ChartDatum;
   index: number;
 }) {
-  const date = point.date instanceof Date ? point.date : new Date();
-  const open = (point.open as number) ?? 0;
-  const high = (point.high as number) ?? 0;
-  const low = (point.low as number) ?? 0;
-  const close = (point.close as number) ?? 0;
+  const date = toDate(point.date);
+  const open = readNumber(point, "open") ?? 0;
+  const high = readNumber(point, "high") ?? 0;
+  const low = readNumber(point, "low") ?? 0;
+  const close = readNumber(point, "close") ?? 0;
 
   return (
     <div className="px-3 py-2.5">
-      <div className="mb-1.5 font-medium text-foreground text-xs opacity-60">
+      <div className="mb-1.5 text-xs font-medium text-foreground opacity-60">
         {date.toLocaleDateString("en-US", {
           day: "numeric",
           month: "short",
@@ -70,7 +71,7 @@ export function Particle() {
       <CandlestickChart
         data={chartData}
         margin={{ bottom: 40, left: 16, right: 16, top: 16 }}
-        style={{ height: 320 }}
+        className="h-80"
       >
         <Candlestick fadedOpacity={0.25} />
         <ChartTooltip content={CandlestickTooltipDemo} />

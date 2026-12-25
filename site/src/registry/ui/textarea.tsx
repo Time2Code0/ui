@@ -16,15 +16,15 @@ export function Textarea({
   unstyled = false,
   ref,
   ...props
-}: TextareaProps): React.ReactElement {
+}: TextareaProps) {
   return (
     <span
       className={
         cn(
           !unstyled &&
             cn(
-              "relative inline-flex w-full rounded-lg border bg-background text-foreground text-sm ring-foreground/30 has-disabled:opacity-50 has-focus-visible:ring-[3px]",
-              "has-focus-visible:has-aria-invalid:border-destructive/60 has-focus-visible:has-aria-invalid:ring-destructive-subtel has-aria-invalid:border-destructive/30 has-focus-visible:border-foreground"
+              "relative inline-flex w-full rounded-lg border bg-background text-sm text-foreground ring-foreground/30 has-focus-visible:ring-3 has-disabled:opacity-50",
+              "has-focus-visible:border-foreground has-aria-invalid:border-destructive/30 has-focus-visible:has-aria-invalid:border-destructive/60 has-focus-visible:has-aria-invalid:ring-destructive-subtle"
             ),
           className
         ) || undefined

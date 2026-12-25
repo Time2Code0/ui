@@ -29,7 +29,6 @@ const chartData = Array.from({ length: 14 }, (_, i) => ({
   ),
 }));
 
-/** Rich markers — two share a date, so hovering fans them out radially. */
 const richMarkers: ChartMarker[] = [
   {
     date: dayAt(3),
@@ -72,9 +71,11 @@ interface MarkerContentDemoProps {
 
 function MarkerContentDemo({ markers }: MarkerContentDemoProps) {
   const activeMarkers = useActiveMarkers(markers);
+
   if (activeMarkers.length === 0) {
     return null;
   }
+
   return <MarkerTooltipContent markers={activeMarkers} />;
 }
 

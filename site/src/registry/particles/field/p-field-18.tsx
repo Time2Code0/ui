@@ -1,7 +1,5 @@
 "use client";
 
-import type { FormEvent } from "react";
-
 import { useState } from "react";
 
 import { Button } from "@/registry/ui/button";
@@ -22,28 +20,36 @@ import {
   SelectValue,
 } from "@/registry/ui/select";
 
+interface ProfileValues {
+  email: string;
+  fullName: string;
+  newsletter: boolean;
+  role: string | null;
+}
+
 export function Particle() {
   const [loading, setLoading] = useState(false);
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
+
+  const handleFormSubmit = ({
+    email,
+    fullName,
+    newsletter,
+    role,
+  }: ProfileValues) => {
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 800));
-    setLoading(false);
-    const data = {
-      email: formData.get("email"),
-      fullName: formData.get("fullName"),
-      newsletter: formData.get("newsletter"),
-      role: formData.get("role"),
-    };
-    alert(
-      `Full name: ${data.fullName || ""}\nEmail: ${data.email || ""}\nRole: ${
-        data.role || ""
-      }\nNewsletter: ${data.newsletter}`
-    );
+    setTimeout(() => {
+      setLoading(false);
+      alert(
+        `Full name: ${fullName}\nEmail: ${email}\nRole: ${role ?? "none"}\nNewsletter: ${newsletter ? "yes" : "no"}`
+      );
+    }, 800);
   };
+
   return (
-    <Form className="flex w-full flex-col gap-4" onSubmit={onSubmit}>
+    <Form
+      className="flex w-full flex-col gap-4"
+      onFormSubmit={handleFormSubmit}
+    >
       <Field name="fullName">
         <FieldLabel>
           Full Name <span className="text-destructive">*</span>
@@ -87,8 +93,8 @@ export function Particle() {
       <Field name="newsletter">
         <div className="flex items-center gap-2">
           <Checkbox />
-          <FieldLabel className="cursor-pointer">
-            Subscribe to newsletter
+          <FieldLabel>
+            <span className="cursor-pointer">Subscribe to newsletter</span>
           </FieldLabel>
         </div>
       </Field>

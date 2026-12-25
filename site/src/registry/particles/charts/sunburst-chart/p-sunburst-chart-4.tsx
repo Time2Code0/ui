@@ -2,7 +2,7 @@
 
 import type { SunburstNode } from "@/registry/charts/sunburst-chart/sunburst";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { buildArcs } from "@/registry/charts/sunburst-chart/sunburst";
 import {
@@ -110,11 +110,16 @@ function SunburstDrillBreadcrumb() {
             ) : (
               <BreadcrumbLink
                 render={
-                  <button onClick={() => zoomTo(item.id)} type="button" />
+                  <button
+                    onClick={() => {
+                      zoomTo(item.id);
+                    }}
+                    type="button"
+                  >
+                    {item.label}
+                  </button>
                 }
-              >
-                {item.label}
-              </BreadcrumbLink>
+              />
             )}
           </BreadcrumbItem>
         </span>
@@ -127,12 +132,8 @@ export function Particle() {
   const { arcs, rootId } = useMemo(() => buildArcs(sunburstDemoData), []);
   const [focusId, setFocusId] = useState(rootId);
 
-  useEffect(() => {
-    setFocusId(rootId);
-  }, [rootId]);
-
   return (
-    <div className="mx-auto aspect-square w-full max-w-[min(100%,480px)] sm:max-w-[440px]">
+    <div className="mx-auto aspect-square w-full max-w-[min(100%,480px)] sm:max-w-110">
       <SunburstChart
         data={sunburstDemoData}
         focusId={focusId}

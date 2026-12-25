@@ -1,20 +1,20 @@
 "use client";
 
 import type { Transition } from "motion/react";
+import type { ReactNode } from "react";
+import type {
+  RadarContextValue,
+  RadarData,
+  RadarMetric,
+} from "./radar-context";
 
-import { type ReactNode, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { cn } from "cn";
 import { scaleLinear } from "d3-scale";
 
 import { ParentSize } from "../chart-utils/parent-size";
-import {
-  defaultRadarColors,
-  type RadarContextValue,
-  type RadarData,
-  type RadarMetric,
-  RadarProvider,
-} from "./radar-context";
+import { defaultRadarColors, RadarProvider } from "./radar-context";
 
 export interface RadarChartProps {
   /** Enable animations. @default true */
@@ -37,7 +37,6 @@ export interface RadarChartProps {
   margin?: number;
   /** Metrics to display on the radar */
   metrics: RadarMetric[];
-  /** Changes when motion settings change — replays enter animations. @internal */
   motionReplayKey?: string;
   /** Callback when hover state changes */
   onHoverChange?: (index: number | null) => void;
@@ -84,9 +83,9 @@ function RadarChartInner({
     number | null
   >(null);
 
-  // Use controlled or uncontrolled hover state
   const isControlled = hoveredIndexProp !== undefined;
   const hoveredIndex = isControlled ? hoveredIndexProp : internalHoveredIndex;
+
   const setHoveredIndex = useCallback(
     (index: number | null) => {
       if (isControlled) {
@@ -98,34 +97,33 @@ function RadarChartInner({
     [isControlled, onHoverChange]
   );
 
-  // Use the smaller dimension
   const size = Math.min(width, height);
   const radius = (size - margin * 2) / 2;
 
-  // Scale for converting values (0-100) to radius
   const yScale = useCallback(
     (value: number) => {
-      const scale = scaleLinear<number>().domain([0, 100]).range([0, radius]);
+      const scale = scaleLinear().domain([0, 100]).range([0, radius]);
+
       return scale(value) ?? 0;
     },
     [radius]
   );
 
-  // Get angle for a metric index (rotated so first metric is at top)
   const getAngle = useCallback(
     (metricIndex: number) => {
       const step = (Math.PI * 2) / metrics.length;
-      const angleOffset = -Math.PI / 2; // Rotate so first axis is at top
+      const angleOffset = -Math.PI / 2;
+
       return metricIndex * step + angleOffset;
     },
     [metrics.length]
   );
 
-  // Get x,y position for a metric at a given value
   const getPointPosition = useCallback(
     (metricIndex: number, value: number) => {
       const angle = getAngle(metricIndex);
       const r = yScale(value);
+
       return {
         x: r * Math.cos(angle),
         y: r * Math.sin(angle),
@@ -134,19 +132,22 @@ function RadarChartInner({
     [getAngle, yScale]
   );
 
-  // Get color for a data index
   const getColor = useCallback(
     (index: number) => {
       const item = data[index];
-      if (item?.color) {
+
+      if (item?.color !== undefined && item.color !== "") {
         return item.color;
       }
-      return defaultRadarColors[index % defaultRadarColors.length] as string;
+
+      return (
+        defaultRadarColors[index % defaultRadarColors.length] ??
+        defaultRadarColors[0]
+      );
     },
     [data]
   );
 
-  // Early return if dimensions not ready
   if (size < 10) {
     return null;
   }
@@ -175,7 +176,7 @@ function RadarChartInner({
       <svg
         aria-hidden="true"
         height={size}
-        style={{ overflow: "visible" }}
+        className="overflow-visible"
         width={size}
       >
         <g transform={`translate(${size / 2}, ${size / 2})`}>{children}</g>
@@ -200,12 +201,20 @@ export function RadarChart({
   onHoverChange,
   children,
 }: RadarChartProps) {
-  // If fixed size is provided, use it directly
-  if (fixedSize) {
+  if (fixedSize !== undefined && fixedSize !== 0) {
+    const sizeStyle: React.CSSProperties &
+      Record<`--${string}`, string | number> = {
+      "--chart-height": `${fixedSize}px`,
+      "--chart-width": `${fixedSize}px`,
+    };
+
     return (
       <div
-        className={cn("relative flex items-center justify-center", className)}
-        style={{ height: fixedSize, width: fixedSize }}
+        className={cn(
+          "relative flex h-(--chart-height) w-(--chart-width) items-center justify-center",
+          className
+        )}
+        style={sizeStyle}
       >
         <RadarChartInner
           animate={animate}
@@ -228,7 +237,6 @@ export function RadarChart({
     );
   }
 
-  // Otherwise use ParentSize for responsive sizing
   return (
     <div className={cn("relative aspect-square w-full", className)}>
       <ParentSize debounceTime={10}>

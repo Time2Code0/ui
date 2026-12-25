@@ -4,19 +4,18 @@ import { Slider } from "@/registry/ui/slider";
 
 const max = 12;
 const skipInterval = 2;
-const ticks = [...Array(max + 1)].map((_, i) => i);
+const ticks = Array.from({ length: max + 1 }, (_, i) => i);
 
 export function Particle() {
   return (
     <div>
       <Slider aria-label="Value selector" defaultValue={5} max={max} />
-      <div
+      <ul
         aria-label="Value scale from 0 to 12"
-        className="mt-3 flex w-full items-center justify-between gap-1 px-2.5 font-medium text-foreground-muted text-xs"
-        role="group"
+        className="mt-3 flex w-full items-center justify-between gap-1 px-2.5 text-xs font-medium text-foreground-muted"
       >
         {ticks.map((_, i) => (
-          <span
+          <li
             className="flex w-0 flex-col items-center justify-center gap-2"
             key={String(i)}
           >
@@ -29,9 +28,9 @@ export function Particle() {
             <span className={cn(i % skipInterval !== 0 && "opacity-0")}>
               {i}
             </span>
-          </span>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

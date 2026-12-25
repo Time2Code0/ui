@@ -50,6 +50,7 @@ export function getAddCommand(
     const names = items.map(
       (item) => `${siteConfig.registryNamespace}/${item}`
     );
+
     return `${run} shadcn@latest add ${names.join(" ")}`;
   }
 
@@ -58,20 +59,20 @@ export function getAddCommand(
 
 const configAtom = atomWithStorage<Config>("config", defaultConfig);
 
-// The atom already re-renders on change, so there is nothing to subscribe to.
-const subscribe = () => () => undefined;
+// oxlint-disable-next-line eslint/no-empty-function -- hydration is the only change, and React tracks that itself
+const noop = () => {};
+
+const subscribe = () => noop;
 
 export function useConfig() {
   const [storedConfig, setConfig] = useAtom(configAtom);
-  // Configs stored before a field existed lack it.
+
   const config = useMemo(
     () => ({ ...defaultConfig, ...storedConfig }),
     [storedConfig]
   );
 
-  // Suspense boundaries hydrate independently, so the stored config may already
-  // be loaded by the time a later boundary hydrates. Render the server default
-  // until this component has hydrated to keep its markup matching the server.
+  // WARNING: Suspense boundaries hydrate on their own schedule; render the server default until this one has, or its markup won't match.
   const hydratedConfig = useSyncExternalStore(
     subscribe,
     () => config,

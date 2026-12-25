@@ -39,6 +39,22 @@ const users = [
   },
 ];
 
+function UserCardSkeleton() {
+  return (
+    <>
+      <Skeleton className="size-10 rounded-full" />
+      <div className="flex flex-1 flex-col">
+        <Skeleton className="my-0.5 h-4 max-w-54" />
+        <div className="flex max-w-54 items-center gap-1">
+          <Skeleton className="my-0.5 h-4 w-1/2" />
+          <Skeleton className="my-0.5 h-4 w-1/2" />
+        </div>
+      </div>
+      <Skeleton className="h-7 w-19 sm:h-6 sm:w-17" />
+    </>
+  );
+}
+
 function UserCard({ delay, user }: { delay: number; user: (typeof users)[0] }) {
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -47,7 +63,9 @@ function UserCard({ delay, user }: { delay: number; user: (typeof users)[0] }) {
       setIsLoaded(true);
     }, delay);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [delay]);
 
   if (!isLoaded) {
@@ -61,8 +79,8 @@ function UserCard({ delay, user }: { delay: number; user: (typeof users)[0] }) {
         <AvatarFallback>{user.fallback}</AvatarFallback>
       </Avatar>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h4 className="line-clamp-1 font-medium text-sm">{user.name}</h4>
-        <div className="flex items-center gap-3 text-foreground-muted text-xs">
+        <h4 className="line-clamp-1 text-sm font-medium">{user.name}</h4>
+        <div className="flex items-center gap-3 text-xs text-foreground-muted">
           <span className="truncate">{user.role}</span>
           <div className="flex min-w-0 items-center gap-1">
             <Icon className="size-3 shrink-0" icon={UsersRoundIcon} />
@@ -77,22 +95,6 @@ function UserCard({ delay, user }: { delay: number; user: (typeof users)[0] }) {
         <Icon icon={UserRoundPlusIcon} />
         Follow
       </Button>
-    </>
-  );
-}
-
-function UserCardSkeleton() {
-  return (
-    <>
-      <Skeleton className="size-10 rounded-full" />
-      <div className="flex flex-1 flex-col">
-        <Skeleton className="my-0.5 h-4 max-w-54" />
-        <div className="flex max-w-54 items-center gap-1">
-          <Skeleton className="my-0.5 h-4 w-1/2" />
-          <Skeleton className="my-0.5 h-4 w-1/2" />
-        </div>
-      </div>
-      <Skeleton className="h-7 w-19 sm:h-6 sm:w-17" />
     </>
   );
 }

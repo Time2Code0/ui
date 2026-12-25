@@ -1,13 +1,17 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 import { motion, useSpring } from "motion/react";
 
 import { Bar } from "@/registry/charts/bar-chart/bar";
 import { BarChart } from "@/registry/charts/bar-chart/bar-chart";
 import { BarXAxis } from "@/registry/charts/bar-chart/bar-x-axis";
-import { useChart } from "@/registry/charts/chart-core/chart-context";
+import {
+  useChart,
+  useChartPortalContainer,
+} from "@/registry/charts/chart-core/chart-context";
 import { LinearGradient } from "@/registry/charts/chart-gradients/gradients";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
@@ -21,7 +25,6 @@ const chartData = [
   { month: "Jun", profit: 8800, revenue: 21_200 },
 ];
 
-// Individual animated line for a single bar
 function AnimatedBarLine({
   barX,
   barTopY,
@@ -57,7 +60,6 @@ function AnimatedBarLine({
   );
 }
 
-// Custom horizontal line indicator - each bar has its own line that rises on hover
 function BarHorizontalLineIndicator({ data }: { data: typeof chartData }) {
   const {
     barScale,
@@ -68,18 +70,12 @@ function BarHorizontalLineIndicator({ data }: { data: typeof chartData }) {
     hoveredBarIndex,
     yScale,
   } = useChart();
-  const [mounted, setMounted] = React.useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const container = useChartPortalContainer(containerRef);
 
-  const container = containerRef.current;
-  if (!(mounted && container && bandWidth && barScale)) {
+  if (!(container && bandWidth !== undefined && bandWidth !== 0 && barScale)) {
     return null;
   }
-
-  const { createPortal } = require("react-dom") as typeof import("react-dom");
 
   return createPortal(
     <svg

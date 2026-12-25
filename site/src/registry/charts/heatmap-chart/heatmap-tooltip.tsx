@@ -1,11 +1,10 @@
 "use client";
 
+import type { SpringConfig } from "../chart-core/chart-config-context";
+
 import { memo, useMemo } from "react";
 
-import {
-  resolveTooltipBoxMotion,
-  type SpringConfig,
-} from "../chart-core/chart-config-context";
+import { resolveTooltipBoxMotion } from "../chart-core/chart-config-context";
 import { TooltipBox } from "../chart-tooltip/tooltip-box";
 import { TooltipHeader } from "../chart-tooltip/tooltip-content";
 import {
@@ -58,67 +57,71 @@ export interface HeatmapTooltipProps {
   springConfig?: SpringConfig;
 }
 
-export const HeatmapTooltip = memo(function HeatmapTooltip({
-  formatLabel = formatHeatmapContributionLabel,
-  className = "",
-  panelStyle,
-  backgroundColor,
-  showDelay = 0,
-  hideDelay = TOOLTIP_HIDE_DELAY_MS,
-  instant = false,
-  damping,
-  springConfig,
-}: HeatmapTooltipProps) {
-  const { containerRef, width, height } = useHeatmap();
-  const { tooltipData } = useHeatmapInteraction();
-  const displayData = useDelayedTooltipData(tooltipData, showDelay, hideDelay);
+export const HeatmapTooltip = memo(
+  ({
+    formatLabel = formatHeatmapContributionLabel,
+    className = "",
+    panelStyle,
+    backgroundColor,
+    showDelay = 0,
+    hideDelay = TOOLTIP_HIDE_DELAY_MS,
+    instant = false,
+    damping,
+    springConfig,
+  }: HeatmapTooltipProps) => {
+    const { containerRef, width, height } = useHeatmap();
+    const { tooltipData } = useHeatmapInteraction();
 
-  // Same follow spring as `ChartTooltip`'s panel. Without `damping` /
-  // `springConfig`, `TooltipBox` falls back to `ChartConfigProvider`'s
-  // `tooltipBoxSpring`.
-  const boxMotion = useMemo(() => {
-    if (springConfig) {
-      return { animate: true, springConfig };
-    }
-    if (damping === undefined) {
-      return { animate: true, springConfig: undefined };
-    }
-    return resolveTooltipBoxMotion(damping);
-  }, [damping, springConfig]);
+    const displayData = useDelayedTooltipData(
+      tooltipData,
+      showDelay,
+      hideDelay
+    );
 
-  // Always render `TooltipBox` so it can play its exit fade; while hidden it
-  // keeps the last panel mounted inside `AnimatePresence`.
-  return (
-    <TooltipBox
-      animate={!instant && boxMotion.animate}
-      backgroundColor={backgroundColor}
-      className={className}
-      containerHeight={height}
-      containerRef={containerRef}
-      containerWidth={width}
-      entrance={!instant}
-      exit={!instant}
-      panelStyle={panelStyle}
-      springConfig={boxMotion.springConfig}
-      visible={displayData !== null}
-      x={displayData?.x ?? 0}
-      y={displayData?.y ?? 0}
-    >
-      {displayData && (
-        <>
-          <TooltipHeader>
-            {formatHeatmapTooltipDate(displayData.date)}
-            <div className="mt-0.5 font-normal text-foreground-muted text-xs">
-              {formatHeatmapTooltipWeekday(displayData.date)}
+    const boxMotion = useMemo(() => {
+      if (springConfig) {
+        return { animate: true, springConfig };
+      }
+
+      if (damping === undefined) {
+        return { animate: true, springConfig: undefined };
+      }
+
+      return resolveTooltipBoxMotion(damping);
+    }, [damping, springConfig]);
+
+    return (
+      <TooltipBox
+        animate={!instant && boxMotion.animate}
+        backgroundColor={backgroundColor}
+        className={className}
+        containerHeight={height}
+        containerRef={containerRef}
+        containerWidth={width}
+        entrance={!instant}
+        exit={!instant}
+        panelStyle={panelStyle}
+        springConfig={boxMotion.springConfig}
+        visible={displayData !== null}
+        x={displayData?.x ?? 0}
+        y={displayData?.y ?? 0}
+      >
+        {displayData && (
+          <>
+            <TooltipHeader>
+              {formatHeatmapTooltipDate(displayData.date)}
+              <div className="mt-0.5 text-xs font-normal text-foreground-muted">
+                {formatHeatmapTooltipWeekday(displayData.date)}
+              </div>
+            </TooltipHeader>
+            <div className="px-3.5 py-3 text-start text-sm text-foreground">
+              {formatLabel(displayData.count, displayData.date)}
             </div>
-          </TooltipHeader>
-          <div className="px-3.5 py-3 text-left text-foreground text-sm">
-            {formatLabel(displayData.count, displayData.date)}
-          </div>
-        </>
-      )}
-    </TooltipBox>
-  );
-});
+          </>
+        )}
+      </TooltipBox>
+    );
+  }
+);
 
 HeatmapTooltip.displayName = "HeatmapTooltip";

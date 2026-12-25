@@ -17,24 +17,27 @@ export interface ChoroplethGraticuleProps {
 
 function graticule(step?: [number, number]) {
   const generator = geoGraticule();
+
   return step ? generator.step(step) : generator;
 }
 
-export const ChoroplethGraticule = memo(function ChoroplethGraticule({
-  stroke = "rgba(255,255,255,0.1)",
-  strokeWidth = 0.5,
-  step,
-}: ChoroplethGraticuleProps) {
-  const { rawPathGenerator } = useChoroplethStable();
+export const ChoroplethGraticule = memo(
+  ({
+    stroke = "rgba(255,255,255,0.1)",
+    strokeWidth = 0.5,
+    step,
+  }: ChoroplethGraticuleProps) => {
+    const { rawPathGenerator } = useChoroplethStable();
 
-  return (
-    <path
-      d={rawPathGenerator(graticule(step)()) ?? ""}
-      fill="none"
-      stroke={stroke}
-      strokeWidth={strokeWidth}
-    />
-  );
-});
+    return (
+      <path
+        d={rawPathGenerator(graticule(step)()) ?? ""}
+        fill="none"
+        stroke={stroke}
+        strokeWidth={strokeWidth}
+      />
+    );
+  }
+);
 
 ChoroplethGraticule.displayName = "ChoroplethGraticule";

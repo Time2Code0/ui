@@ -72,12 +72,15 @@ export function Particle() {
     const down = (e: KeyboardEvent) => {
       if (e.key === "j" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setOpen((open) => !open);
+        setOpen((isOpen) => !isOpen);
       }
     };
 
     document.addEventListener("keydown", down);
-    return () => document.removeEventListener("keydown", down);
+
+    return () => {
+      document.removeEventListener("keydown", down);
+    };
   }, []);
 
   return (
@@ -95,7 +98,7 @@ export function Particle() {
       />
       <CommandDialogPopup>
         <Command items={groupedItems}>
-          <CommandInput placeholder="Search for apps and commands..." />
+          <CommandInput placeholder="Search for apps and commands…" />
           <CommandPanel>
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandList>
@@ -107,13 +110,16 @@ export function Particle() {
                       {(item: Item) => (
                         <CommandItem
                           key={item.value}
-                          onClick={() => handleItemClick(item)}
+                          onClick={() => {
+                            handleItemClick(item);
+                          }}
                           value={item.value}
                         >
                           <span className="flex-1">{item.label}</span>
-                          {item.shortcut && (
-                            <CommandShortcut>{item.shortcut}</CommandShortcut>
-                          )}
+                          {item.shortcut !== undefined &&
+                            item.shortcut !== "" && (
+                              <CommandShortcut>{item.shortcut}</CommandShortcut>
+                            )}
                         </CommandItem>
                       )}
                     </CommandCollection>

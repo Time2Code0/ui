@@ -1,7 +1,5 @@
 "use client";
 
-import type { FormEvent } from "react";
-
 import { useState } from "react";
 
 import { Button } from "@/registry/ui/button";
@@ -28,17 +26,20 @@ const items = [
 
 export function Particle() {
   const [loading, setLoading] = useState(false);
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
+
+  const handleFormSubmit = ({ framework }: { framework: string }) => {
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 800));
-    setLoading(false);
-    alert(`Framework: ${formData.get("framework") || ""}`);
+    setTimeout(() => {
+      setLoading(false);
+      alert(`Framework: ${framework}`);
+    }, 800);
   };
 
   return (
-    <Form className="flex w-full max-w-64 flex-col gap-4" onSubmit={onSubmit}>
+    <Form
+      className="flex w-full max-w-64 flex-col gap-4"
+      onFormSubmit={handleFormSubmit}
+    >
       <Field>
         <FieldLabel>Framework</FieldLabel>
         <Select

@@ -1,5 +1,3 @@
-import { cn } from "cn";
-
 import { Pattern } from "./pattern";
 
 export interface PatternPathProps {
@@ -45,9 +43,12 @@ export function Path({
 }: PatternPathProps) {
   return (
     <Pattern height={height} id={id} width={width}>
-      {!!background && <rect fill={background} height={height} width={width} />}
+      {!(background === undefined || background === "") && (
+        <rect fill={background} height={height} width={width} />
+      )}
       <path
-        className={cn("visx-pattern-path", className)}
+        className={className}
+        data-slot="pattern-path"
         d={path}
         fill={fill}
         shapeRendering={shapeRendering}

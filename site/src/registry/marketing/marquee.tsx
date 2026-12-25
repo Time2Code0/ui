@@ -20,7 +20,7 @@ export function Marquee({
   return (
     <div
       className={cn(
-        "group flex gap-[var(--gap)] overflow-hidden p-2 [--duration:20s] [--gap:1rem]",
+        "group flex gap-(--gap) overflow-hidden p-2 [--duration:20s] [--gap:1rem]",
         vertical ? "flex-col" : "flex-row",
         className
       )}
@@ -28,12 +28,12 @@ export function Marquee({
       {Array.from({ length: repeat }, (_, index) => index).map((index) => (
         <div
           className={cn(
-            "flex shrink-0 justify-around gap-[var(--gap)]",
+            "flex shrink-0 justify-around gap-(--gap)",
             vertical
               ? "animate-marquee-vertical flex-col"
               : "animate-marquee flex-row",
-            pauseOnHover && "group-hover:[animation-play-state:paused]",
-            reverse && "[animation-direction:reverse]"
+            pauseOnHover && "group-hover:[--marquee-play-state:paused]",
+            reverse && "[--marquee-direction:reverse]"
           )}
           key={index}
         >

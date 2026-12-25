@@ -16,7 +16,6 @@ const barStackedData = [
   { desktop: 5500, mobile: 3800, month: "Jun" },
 ];
 
-/** Room for Y-axis tick labels on the left; default right margin. */
 const chartMarginLeftYAxis = {
   bottom: 40,
   left: 56,

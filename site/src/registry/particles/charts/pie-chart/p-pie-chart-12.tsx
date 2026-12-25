@@ -8,7 +8,6 @@ import { PieCenter } from "@/registry/charts/pie-chart/pie-center";
 import { PieChart } from "@/registry/charts/pie-chart/pie-chart";
 import { PieSlice } from "@/registry/charts/pie-chart/pie-slice";
 
-// Sample data for pie charts
 const salesData: PieData[] = [
   { color: "#0ea5e9", label: "Electronics", value: 4250 },
   { color: "#a855f7", label: "Clothing", value: 3120 },

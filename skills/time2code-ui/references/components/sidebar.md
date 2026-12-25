@@ -109,6 +109,7 @@ Sidebar with grouped navigation and footer:
 ```
 
 Key composition rules:
+
 - Wrap app with `SidebarProvider` at the layout level.
 - Use `SidebarContent` (not "SidebarPanel") as the scrollable body between header/footer. It uses `ScrollArea` with `fill` so flex children (e.g. `mt-auto` footers) can pin to the bottom.
 - Navigation items use `SidebarMenu` > `SidebarMenuItem` > `SidebarMenuButton`.
@@ -117,6 +118,7 @@ Key composition rules:
 - Use `SidebarInset` for the main content area next to the sidebar.
 - `SidebarRail` adds a slim hover-to-expand rail in collapsed state.
 - `Sidebar` takes `side` (`left`, `right`), `variant` (`sidebar`, `floating`, `inset`) and `collapsible` (`offcanvas`, `icon`, `none`). With `collapsible="icon"`, give each `SidebarMenuButton` an icon and a `tooltip` so the collapsed rail stays usable.
+- `SidebarMenuButton` takes `variant` (`default`, `outline`, `ghost`) and `SidebarMenuSubButton` takes `default` or `ghost`. `ghost` only changes the text color on hover and when active.
 - `SidebarProvider` stores the open state in a cookie and takes `defaultOpen`, or `open` + `onOpenChange`. `useSidebar()` exposes `state`, `open`, `isMobile`, `openMobile` and `toggleSidebar`.
 - Nested items: `SidebarMenuSub` > `SidebarMenuSubItem` > `SidebarMenuSubButton`. Row extras: `SidebarMenuAction`, `SidebarMenuBadge`. Loading rows: `SidebarMenuSkeleton`.
 

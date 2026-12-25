@@ -1,10 +1,11 @@
 "use client";
 
 import type { Margin } from "../chart-core/chart-context";
+import type { ChartDatum } from "../chart-utils/chart-data";
 
 import { BarChart } from "./bar-chart";
 
-const EMPTY_DATA: Record<string, unknown>[] = [];
+const EMPTY_DATA: ChartDatum[] = [];
 
 export interface BarChartLoadingProps {
   /** Aspect ratio as "width / height". @default "2 / 1" */

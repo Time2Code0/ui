@@ -18,7 +18,7 @@ export function Particle() {
             <DrawerTitle>Right</DrawerTitle>
           </DrawerHeader>
           <DrawerPanel>
-            <p className="text-foreground-muted text-sm">
+            <p className="text-sm text-pretty text-foreground-muted">
               Content from the right.
             </p>
           </DrawerPanel>
@@ -31,7 +31,7 @@ export function Particle() {
             <DrawerTitle>Left</DrawerTitle>
           </DrawerHeader>
           <DrawerPanel>
-            <p className="text-foreground-muted text-sm">
+            <p className="text-sm text-pretty text-foreground-muted">
               Content from the left.
             </p>
           </DrawerPanel>
@@ -44,7 +44,7 @@ export function Particle() {
             <DrawerTitle>Top</DrawerTitle>
           </DrawerHeader>
           <DrawerPanel>
-            <p className="text-foreground-muted text-sm">
+            <p className="text-sm text-pretty text-foreground-muted">
               Content from the top.
             </p>
           </DrawerPanel>
@@ -57,7 +57,7 @@ export function Particle() {
             <DrawerTitle>Bottom</DrawerTitle>
           </DrawerHeader>
           <DrawerPanel>
-            <p className="text-foreground-muted text-sm">
+            <p className="text-sm text-pretty text-foreground-muted">
               Content from the bottom.
             </p>
           </DrawerPanel>

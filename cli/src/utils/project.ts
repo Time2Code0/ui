@@ -5,8 +5,10 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { parseTsconfig } from "get-tsconfig";
+import { z } from "zod";
 
 import { CliError } from "./errors";
+import { readJsonObject } from "./json";
 import { getRegistryTemplate, REGISTRY_NAMESPACE } from "./registry";
 
 export type RegistryConfig = NonNullable<
@@ -48,8 +50,22 @@ const IGNORED_DIRS = new Set([
   "public",
 ]);
 
-const tailwindImportRegex = /@import\s+["']tailwindcss["']/;
+const tailwindImportRegex = /@import\s+["']tailwindcss["']/u;
 const wildcardSuffix = "/*";
+
+const dependenciesSchema = z.record(z.string(), z.string()).optional();
+const packagesSchema = z.array(z.string());
+
+const packageJsonSchema = z.object({
+  dependencies: dependenciesSchema,
+  devDependencies: dependenciesSchema,
+  name: z.string().optional(),
+  packageManager: z.string().optional(),
+  peerDependencies: dependenciesSchema,
+  workspaces: z
+    .union([packagesSchema, z.object({ packages: packagesSchema.optional() })])
+    .optional(),
+});
 
 export async function readPackageJson(cwd: string) {
   const file = path.join(cwd, "package.json");
@@ -58,14 +74,7 @@ export async function readPackageJson(cwd: string) {
     return null;
   }
 
-  return JSON.parse(await readFile(file, "utf8")) as {
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-    name?: string;
-    packageManager?: string;
-    peerDependencies?: Record<string, string>;
-    workspaces?: string[] | { packages?: string[] };
-  };
+  return packageJsonSchema.parse(await readJsonObject(file));
 }
 
 /**
@@ -77,26 +86,27 @@ export function findSourceAlias(cwd: string) {
     (file) => existsSync(file)
   );
 
-  if (!tsconfigPath) {
+  if (tsconfigPath === undefined || tsconfigPath === "") {
     return null;
   }
 
   const { compilerOptions } = parseTsconfig(tsconfigPath);
+
   const baseDir = path.resolve(
     path.dirname(tsconfigPath),
     compilerOptions?.baseUrl ?? "."
   );
+
   const candidates = [path.join(cwd, "src"), cwd];
 
   for (const sourceDir of candidates) {
     for (const [key, targets] of Object.entries(compilerOptions?.paths ?? {})) {
       const [target] = targets;
 
-      if (!(key.endsWith(wildcardSuffix) && target?.endsWith("*"))) {
+      if (!(key.endsWith(wildcardSuffix) && target?.endsWith("*") === true)) {
         continue;
       }
 
-      // `./src/*` and `*` (relative to baseUrl) both end in a wildcard
       const resolved = path.resolve(baseDir, target.slice(0, -1));
 
       if (resolved === sourceDir) {
@@ -110,7 +120,7 @@ export function findSourceAlias(cwd: string) {
 
 async function isTailwindEntry(file: string) {
   try {
-    return tailwindImportRegex.test(await readFile(file, "utf8"));
+    return tailwindImportRegex.test(await readFile(file, "utf-8"));
   } catch {
     return false;
   }
@@ -122,12 +132,13 @@ async function findCssFiles(dir: string, depth: number): Promise<string[]> {
   }
 
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+
   const nested = await Promise.all(
-    entries.map((entry) => {
+    entries.map(async (entry) => {
       const entryPath = path.join(dir, entry.name);
 
       if (entry.isDirectory() && !IGNORED_DIRS.has(entry.name)) {
-        return findCssFiles(entryPath, depth - 1);
+        return await findCssFiles(entryPath, depth - 1);
       }
 
       return entry.isFile() && entry.name.endsWith(".css") ? [entryPath] : [];
@@ -137,7 +148,6 @@ async function findCssFiles(dir: string, depth: number): Promise<string[]> {
   return nested.flat();
 }
 
-/** The first file that imports Tailwind CSS, in the order given. */
 async function findTailwindEntry(files: string[]) {
   const matches = await Promise.all(files.map(isTailwindEntry));
 
@@ -157,7 +167,7 @@ export async function findTailwindCss(cwd: string) {
  * Detects everything the installer needs from the project itself, so no
  * config file is required.
  */
-export async function getProjectInfo(cwd: string): Promise<ProjectInfo> {
+export async function getProjectInfo(cwd: string) {
   const packageJson = await readPackageJson(cwd);
 
   if (!packageJson) {
@@ -179,7 +189,7 @@ export async function getProjectInfo(cwd: string): Promise<ProjectInfo> {
 
   const cssFile = await findTailwindCss(cwd);
 
-  if (!cssFile) {
+  if (cssFile === null || cssFile === "") {
     throw new CliError("Could not find your Tailwind CSS file.", {
       hint: 'Components need Tailwind CSS v4: add `@import "tailwindcss";` to your global CSS file.',
     });
@@ -188,6 +198,7 @@ export async function getProjectInfo(cwd: string): Promise<ProjectInfo> {
   const hasNext = Boolean(
     packageJson.dependencies?.next ?? packageJson.devDependencies?.next
   );
+
   const rsc = hasNext && existsSync(path.join(source.sourceDir, "app"));
 
   return { ...source, cssFile, cwd, rsc };
@@ -202,7 +213,7 @@ export async function getProjectInfo(cwd: string): Promise<ProjectInfo> {
 export function createRegistryConfig(
   project: ProjectInfo,
   registryTemplate = getRegistryTemplate()
-): RegistryConfig {
+) {
   const { alias, cssFile, cwd, rsc, sourceDir } = project;
 
   return {
@@ -226,7 +237,6 @@ export function createRegistryConfig(
     },
     rsc,
     style: "time2code",
-    // An empty base color skips fetching shadcn's color palettes.
     tailwind: {
       baseColor: "",
       config: "",

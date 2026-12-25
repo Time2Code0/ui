@@ -12,7 +12,6 @@ const rates = [0, 0.5, 1, 3];
 export function Particle() {
   const clock = useClock();
   const [rate, setRate] = useState(1);
-  // The clock advances by 1000 per second at rate 1.
   const rotate = useTransform(clock.value, (value) => value * 0.09);
 
   return (

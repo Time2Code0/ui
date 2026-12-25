@@ -1,5 +1,3 @@
-import { cn } from "cn";
-
 import { Pattern } from "./pattern";
 
 export interface PatternCirclesProps {
@@ -41,6 +39,7 @@ export function Circles({
   className,
 }: PatternCirclesProps) {
   let corners: [number, number][] | undefined;
+
   if (complement) {
     corners = [
       [0, 0],
@@ -49,11 +48,15 @@ export function Circles({
       [width, height],
     ];
   }
+
   return (
     <Pattern height={height} id={id} width={width}>
-      {!!background && <rect fill={background} height={height} width={width} />}
+      {!(background === undefined || background === "") && (
+        <rect fill={background} height={height} width={width} />
+      )}
       <circle
-        className={cn("visx-pattern-circle", className)}
+        className={className}
+        data-slot="pattern-circle"
         cx={width / 2}
         cy={height / 2}
         fill={fill}
@@ -64,10 +67,8 @@ export function Circles({
       />
       {corners?.map(([cornerX, cornerY]) => (
         <circle
-          className={cn(
-            "visx-pattern-circle visx-pattern-circle-complement",
-            className
-          )}
+          className={className}
+          data-slot="pattern-circle"
           cx={cornerX}
           cy={cornerY}
           fill={fill}

@@ -3,7 +3,10 @@ title: Bar Chart
 description: A composable bar chart with spring animations, stacked bars, horizontal orientation, and grouped series support
 ---
 
-<ComponentPreview name="p-bar-chart-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-bar-chart-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -47,24 +50,25 @@ See the [charts gallery](/charts/bar-chart) for stacked bars, horizontal layouts
 
 The root component that provides context to all children.
 
-<auto-type-table cwd path="src/registry/charts/bar-chart/bar-chart.tsx" name="BarChartProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/bar-chart/bar-chart.tsx"
+  name="BarChartProps"
+/>
 
 ### Bar
 
 Renders a bar for each data point with configurable styling and animations.
 
-<auto-type-table cwd path="src/registry/charts/bar-chart/bar.tsx" name="BarProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/bar-chart/bar.tsx"
+  name="BarProps"
+/>
 
 ### Value labels
 
-Labels are opt-in. When enabled, each value appears only if the selected
-orientation fits inside its bar. `"auto"` prefers horizontal text, rotates it
-when vertical text fits and hides the label if neither orientation fits. Use
-`"horizontal"` or `"vertical"` to require one orientation; labels that do not
-fit that orientation stay hidden. `valueLabelPosition` controls placement
-along the bar: on horizontal bars `"top"` is the value end and `"bottom"`
-the base. These fit checks run again as the chart resizes, so
-dense data can show fewer labels at narrow widths without clipping or overlap.
+Labels are opt-in. When enabled, each value appears only if the selected orientation fits inside its bar. `"auto"` prefers horizontal text, rotates it when vertical text fits and hides the label if neither orientation fits. Use `"horizontal"` or `"vertical"` to require one orientation; labels that do not fit that orientation stay hidden. `valueLabelPosition` controls placement along the bar: on horizontal bars `"top"` is the value end and `"bottom"` the base. These fit checks run again as the chart resizes, so dense data can show fewer labels at narrow widths without clipping or overlap.
 
 ```tsx
 <BarChart data={data} xDataKey="month">
@@ -81,18 +85,17 @@ dense data can show fewer labels at narrow widths without clipping or overlap.
 </BarChart>
 ```
 
-The default formatter uses English integer digits. Supply `valueLabelFormatter`
-for other locales or precision. Since labels are visual SVG annotations, keep a
-chart summary or accessible data table for people who need the values without
-the visual plot. Existing charts remain unchanged while `showValue` is omitted
-or `false`. See the [live examples](/charts/bar-chart) for automatic orientation
-with dense data.
+The default formatter uses English integer digits. Supply `valueLabelFormatter` for other locales or precision. Since labels are visual SVG annotations, keep a chart summary or accessible data table for people who need the values without the visual plot. Existing charts remain unchanged while `showValue` is omitted or `false`. See the [live examples](/charts/bar-chart) for automatic orientation with dense data.
 
 ### BarSquares
 
 Renders a **Shape** bar as a vertical stack of discrete squares instead of a continuous `<Bar>`. Use one `<BarSquares>` per series (grouped, vertical charts only). Squares cascade upward on enter; supports solid fills, bar-spanning gradients, and pattern presets.
 
-<auto-type-table cwd path="src/registry/charts/bar-chart/bar-squares.tsx" name="BarSquaresProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/bar-chart/bar-squares.tsx"
+  name="BarSquaresProps"
+/>
 
 Pass **`squareSnap`** on `<BarChart>` with the same `squareGap`, `groupGap`, and `squareFit` so tooltip ring indicators align with square columns:
 
@@ -135,7 +138,11 @@ See the **Shape & Gradient** and **Shape Squircle Ring** examples on the [bar ch
 
 Optional underlay for Shape bars: patterned or solid fill in the **empty space above** each square column (not behind the bars). Place before `<BarSquares>`.
 
-<auto-type-table cwd path="src/registry/charts/bar-chart/bar-squares.tsx" name="BarColumnTrackProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/bar-chart/bar-squares.tsx"
+  name="BarColumnTrackProps"
+/>
 
 Tracks animate from full column height on enter and shrink in sync as squares stack upward.
 
@@ -143,25 +150,41 @@ Tracks animate from full column height on enter and shrink in sync as squares st
 
 Displays categorical labels along the x-axis (for vertical bar charts).
 
-<auto-type-table cwd path="src/registry/charts/bar-chart/bar-x-axis.tsx" name="BarXAxisProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/bar-chart/bar-x-axis.tsx"
+  name="BarXAxisProps"
+/>
 
 ### BarYAxis
 
 Displays categorical labels along the y-axis (for horizontal bar charts).
 
-<auto-type-table cwd path="src/registry/charts/bar-chart/bar-y-axis.tsx" name="BarYAxisProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/bar-chart/bar-y-axis.tsx"
+  name="BarYAxisProps"
+/>
 
 ### Grid
 
 The Grid component now supports `fadeVertical` for vertical grid lines.
 
-<auto-type-table cwd path="src/registry/charts/chart-grid/grid.tsx" name="GridProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-grid/grid.tsx"
+  name="GridProps"
+/>
 
 ### ChartTooltip
 
 Inside `BarChart` the tooltip shows the hover dots and panel but **no crosshair line** by default (vertical and horizontal orientation). Opt in with `showCrosshair`. See the [Tooltip utility](/docs/charts/utility/tooltip) for all props.
 
-<auto-type-table cwd path="src/registry/charts/chart-tooltip/chart-tooltip.tsx" name="ChartTooltipProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-tooltip/chart-tooltip.tsx"
+  name="ChartTooltipProps"
+/>
 
 ```tsx
 <ChartTooltip showCrosshair />
@@ -184,31 +207,50 @@ Least-squares regression line through the bar centers of one series (vertical or
 
 With daily rows whose x value is a `Date` (or a `"YYYY-MM-DD"` string), [`Weekends`](/docs/charts/utility/weekends) shades the weekend columns and [`Deadline`](/docs/charts/utility/deadline) marks a due date at the left edge of its column. Pass `dateKey` if the date lives in a different field than the x key.
 
-<ComponentPreview name="p-chart-date-highlights-8" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-date-highlights-8"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### BarDepthBack
 
 Renders the 3D side + top faces. Place **before** `<Bar>` so the bar's front face occludes depth that would extend into the next column.
 
-<auto-type-table cwd path="src/registry/charts/bar-chart/bar-depth.tsx" name="BarDepthBackProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/bar-chart/bar-depth.tsx"
+  name="BarDepthBackProps"
+/>
 
 ### BarDepthFront
 
 Renders the glossy glass sheen over the bar's fill. Place **after** `<Bar>`.
 
-<auto-type-table cwd path="src/registry/charts/bar-chart/bar-depth.tsx" name="BarDepthFrontProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/bar-chart/bar-depth.tsx"
+  name="BarDepthFrontProps"
+/>
 
 ### BarPulse
 
 Optional looping vertical sweep over a single active bar (e.g. a live value). Place **after** `<BarDepthFront>`.
 
-<auto-type-table cwd path="src/registry/charts/bar-chart/bar-depth.tsx" name="BarPulseProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/bar-chart/bar-depth.tsx"
+  name="BarPulseProps"
+/>
 
 ### BarDepthProvider
 
 Optional wrapper supplying shared depth config to every layer beneath it. Wrap it **around** `<BarChart>`, not inside it. Use it to split **stacked** bars (`segmentsAccessor`) and/or tune the baseline contact shadow (`groundShadow`).
 
-<auto-type-table cwd path="src/registry/charts/bar-chart/bar-depth.tsx" name="BarDepthProviderProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/bar-chart/bar-depth.tsx"
+  name="BarDepthProviderProps"
+/>
 
 ## 3D Depth & Glass Surfaces
 
@@ -319,7 +361,10 @@ Negative values are supported (bars grow downward from the zero line — see [Ne
   </h3>
 </div>
 
-<ComponentPreview name="p-bar-chart-37" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-bar-chart-37"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 Negative values in **stacked** charts (diverging stacks) are not supported yet.
 
@@ -341,7 +386,10 @@ Negative values in **stacked** charts (diverging stacks) are not supported yet.
   </h3>
 </div>
 
-<ComponentPreview name="p-bar-chart-36" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-bar-chart-36"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 Toggle **Loading** / **Ready** in the preview to swap the shimmer skeleton for the real bars.
 
@@ -374,7 +422,11 @@ import {
 ;<BarChartLoading />
 ```
 
-<auto-type-table cwd path="src/registry/charts/bar-chart/bar-chart-loading.tsx" name="BarChartLoadingProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/bar-chart/bar-chart-loading.tsx"
+  name="BarChartLoadingProps"
+/>
 
 ## Animation
 

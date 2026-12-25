@@ -1,9 +1,12 @@
 "use client";
 
-import { type CurveFactory, curveMonotoneX } from "d3-shape";
+import type { CurveFactory } from "d3-shape";
+
+import { curveMonotoneX } from "d3-shape";
 
 import { useChartStable } from "../chart-core/chart-context";
 import { areaPath } from "../chart-core/line-path";
+import { isNumber } from "../chart-utils/type-guards";
 
 export interface PatternAreaProps {
   /** Curve function. @default curveMonotoneX */
@@ -32,7 +35,8 @@ export function PatternArea({
         x: (d) => xScale(xAccessor(d)) ?? 0,
         y: (d) => {
           const v = d[dataKey];
-          return typeof v === "number" ? (yScale(v) ?? 0) : 0;
+
+          return isNumber(v) ? (yScale(v) ?? 0) : 0;
         },
         yScale,
       })}

@@ -1,8 +1,15 @@
+import type { ChartDatum } from "../chart-utils/chart-data";
+
+import { isNumber, isString } from "../chart-utils/type-guards";
+
 export type ProjectionMode = "auto" | "target" | "manual";
+
 export type ProjectionAutoMethod = "linearRegression" | "lastSegment";
+
 /** How the projection segment is drawn between anchor and horizon. */
 export type ProjectionCurveKind = "linear" | "bezier";
-/** @deprecated Stepped density removed — projections always anchor → horizon. */
+
+/** Whether a generated projection has a point per interval or only its two ends. */
 export type ProjectionPathDensity = "stepped" | "endpoints";
 
 export interface ProjectionPoint {
@@ -29,7 +36,7 @@ export interface BuildProjectionPathOptions {
   /** Y value key */
   seriesKey: string;
   /** Chart rows */
-  sourceData: Record<string, unknown>[];
+  sourceData: ChartDatum[];
   /**
    * Index in `sourceData` where the projection anchors. Defaults to the last row.
    */
@@ -38,82 +45,92 @@ export interface BuildProjectionPathOptions {
   xDataKey?: string;
 }
 
-function readDate(row: Record<string, unknown>, xDataKey: string): Date | null {
+function readDate(row: ChartDatum, xDataKey: string) {
   const raw = row[xDataKey];
+
   if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
     return raw;
   }
-  if (typeof raw === "number" && Number.isFinite(raw)) {
+
+  if (isNumber(raw) && Number.isFinite(raw)) {
     const date = new Date(raw);
+
     return Number.isNaN(date.getTime()) ? null : date;
   }
-  if (typeof raw === "string") {
+
+  if (isString(raw)) {
     const date = new Date(raw);
+
     return Number.isNaN(date.getTime()) ? null : date;
   }
+
   return null;
 }
 
-function readValue(
-  row: Record<string, unknown>,
-  seriesKey: string
-): number | null {
+function readValue(row: ChartDatum, seriesKey: string) {
   const raw = row[seriesKey];
-  return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+
+  return isNumber(raw) && Number.isFinite(raw) ? raw : null;
 }
 
 function resolveStartIndex(
-  sourceData: Record<string, unknown>[],
+  sourceData: ChartDatum[],
   startIndex: number | undefined
-): number {
-  if (startIndex == null || !Number.isFinite(startIndex)) {
+) {
+  if (startIndex === undefined || !Number.isFinite(startIndex)) {
     return Math.max(0, sourceData.length - 1);
   }
+
   return Math.min(Math.max(0, Math.floor(startIndex)), sourceData.length - 1);
 }
 
 function intervalFromAdjacentRows(
-  sourceData: Record<string, unknown>[],
+  sourceData: ChartDatum[],
   xDataKey: string,
   startIndex: number
-): number | null {
+) {
   if (startIndex < 1) {
     return null;
   }
+
   const prevRow = sourceData[startIndex - 1];
   const currentRow = sourceData[startIndex];
   const prev = prevRow ? readDate(prevRow, xDataKey) : null;
   const current = currentRow ? readDate(currentRow, xDataKey) : null;
+
   if (!(prev && current)) {
     return null;
   }
+
   const delta = current.getTime() - prev.getTime();
+
   return delta > 0 ? delta : null;
 }
 
-function intervalFromSeriesSpan(
-  sourceData: Record<string, unknown>[],
-  xDataKey: string
-): number | null {
+function intervalFromSeriesSpan(sourceData: ChartDatum[], xDataKey: string) {
   if (sourceData.length < 2) {
     return null;
   }
-  const firstRow = sourceData[0];
+
+  const [firstRow] = sourceData;
   const lastRow = sourceData.at(-1);
   const first = firstRow ? readDate(firstRow, xDataKey) : null;
   const last = lastRow ? readDate(lastRow, xDataKey) : null;
+
   if (!(first && last)) {
     return null;
   }
+
   const span = last.getTime() - first.getTime();
+
   return span > 0 ? span / (sourceData.length - 1) : null;
 }
 
 function resolveIntervalMs(
-  sourceData: Record<string, unknown>[],
+  sourceData: ChartDatum[],
   xDataKey: string,
   startIndex: number
-): number {
+) {
   return (
     intervalFromAdjacentRows(sourceData, xDataKey, startIndex) ??
     intervalFromSeriesSpan(sourceData, xDataKey) ??
@@ -121,25 +138,30 @@ function resolveIntervalMs(
   );
 }
 
-function linearRegressionSlope(points: { t: number; y: number }[]): number {
+function linearRegressionSlope(points: { t: number; y: number }[]) {
   if (points.length < 2) {
     return 0;
   }
+
   const n = points.length;
   let sumT = 0;
   let sumY = 0;
   let sumTY = 0;
   let sumTT = 0;
+
   for (const { t, y } of points) {
     sumT += t;
     sumY += y;
     sumTY += t * y;
     sumTT += t * t;
   }
+
   const denom = n * sumTT - sumT * sumT;
+
   if (Math.abs(denom) < 1e-12) {
     return 0;
   }
+
   return (n * sumTY - sumT * sumY) / denom;
 }
 
@@ -151,7 +173,7 @@ function buildAutoFutureValues(options: {
   horizonPoints: number;
   intervalMs: number;
   pathDensity: ProjectionPathDensity;
-}): ProjectionPoint[] {
+}) {
   const {
     anchorTime,
     anchorValue,
@@ -167,10 +189,13 @@ function buildAutoFutureValues(options: {
       ? (() => {
           const prev = historyPoints.at(-2);
           const last = historyPoints.at(-1);
+
           if (!(prev && last)) {
             return 0;
           }
+
           const dt = last.t - prev.t;
+
           return dt === 0 ? 0 : (last.y - prev.y) / dt;
         })()
       : linearRegressionSlope(historyPoints);
@@ -178,6 +203,7 @@ function buildAutoFutureValues(options: {
   if (pathDensity === "endpoints") {
     const endTime = anchorTime + intervalMs * horizonPoints;
     const endValue = anchorValue + slope * intervalMs * horizonPoints;
+
     return [
       { date: new Date(anchorTime), value: anchorValue },
       { date: new Date(endTime), value: endValue },
@@ -188,7 +214,7 @@ function buildAutoFutureValues(options: {
     { date: new Date(anchorTime), value: anchorValue },
   ];
 
-  for (let i = 1; i <= horizonPoints; i++) {
+  for (let i = 1; i <= horizonPoints; i += 1) {
     const t = anchorTime + intervalMs * i;
     const value = anchorValue + slope * intervalMs * i;
     result.push({ date: new Date(t), value });
@@ -203,16 +229,18 @@ export function buildHorizontalTangentBezierPath(
   y0: number,
   x1: number,
   y1: number,
-  /** How far control points sit along the x span (0–0.5). @default 0.45 */
   tension = 0.45
-): string {
+) {
   const dx = x1 - x0;
+
   if (Math.abs(dx) < 1e-6) {
     return `M ${x0},${y0} L ${x1},${y1}`;
   }
+
   const t = Math.min(0.5, Math.max(0.05, tension));
   const c1x = x0 + dx * t;
   const c2x = x1 - dx * t;
+
   return `M ${x0},${y0} C ${c1x},${y0} ${c2x},${y1} ${x1},${y1}`;
 }
 
@@ -222,10 +250,12 @@ function buildTargetPath(options: {
   endValue: number;
   horizonPoints: number;
   intervalMs: number;
-}): ProjectionPoint[] {
+}) {
   const { anchorTime, anchorValue, endValue, horizonPoints, intervalMs } =
     options;
+
   const endTime = anchorTime + intervalMs * horizonPoints;
+
   return [
     { date: new Date(anchorTime), value: anchorValue },
     { date: new Date(endTime), value: endValue },
@@ -233,9 +263,7 @@ function buildTargetPath(options: {
 }
 
 /** Build a projection path from historical chart data or explicit points. */
-export function buildProjectionPath(
-  options: BuildProjectionPathOptions
-): ProjectionPoint[] {
+export function buildProjectionPath(options: BuildProjectionPathOptions) {
   const {
     sourceData,
     seriesKey,
@@ -262,13 +290,15 @@ export function buildProjectionPath(
 
   const startIndex = resolveStartIndex(sourceData, startIndexProp);
   const anchorRow = sourceData[startIndex];
+
   if (!anchorRow) {
     return [];
   }
 
   const anchorDate = readDate(anchorRow, xDataKey);
   const anchorValue = readValue(anchorRow, seriesKey);
-  if (!anchorDate || anchorValue == null) {
+
+  if (!anchorDate || anchorValue === null) {
     return [];
   }
 
@@ -276,19 +306,27 @@ export function buildProjectionPath(
   const anchorTime = anchorDate.getTime();
 
   const historyPoints: { t: number; y: number }[] = [];
-  for (let i = 0; i <= startIndex; i++) {
+
+  for (let i = 0; i <= startIndex; i += 1) {
     const row = sourceData[i];
+
     if (!row) {
       continue;
     }
+
     const date = readDate(row, xDataKey);
     const value = readValue(row, seriesKey);
-    if (date && value != null) {
+
+    if (date && value !== null) {
       historyPoints.push({ t: date.getTime(), y: value });
     }
   }
 
-  if (mode === "target" && endValue != null && Number.isFinite(endValue)) {
+  if (
+    mode === "target" &&
+    endValue !== undefined &&
+    Number.isFinite(endValue)
+  ) {
     return buildTargetPath({
       anchorTime,
       anchorValue,
@@ -310,9 +348,7 @@ export function buildProjectionPath(
 }
 
 /** Collect numeric Y extents from projection point arrays. */
-export function projectionValueExtents(
-  paths: ProjectionPoint[][]
-): { minValue: number; maxValue: number } | null {
+export function projectionValueExtents(paths: ProjectionPoint[][]) {
   let minValue = Number.POSITIVE_INFINITY;
   let maxValue = Number.NEGATIVE_INFINITY;
 
@@ -321,6 +357,7 @@ export function projectionValueExtents(
       if (point.value < minValue) {
         minValue = point.value;
       }
+
       if (point.value > maxValue) {
         maxValue = point.value;
       }
@@ -335,18 +372,18 @@ export function projectionValueExtents(
 }
 
 /** Collect date extents from projection point arrays. */
-export function projectionDateExtents(
-  paths: ProjectionPoint[][]
-): { minTime: number; maxTime: number } | null {
+export function projectionDateExtents(paths: ProjectionPoint[][]) {
   let minTime = Number.POSITIVE_INFINITY;
   let maxTime = Number.NEGATIVE_INFINITY;
 
   for (const path of paths) {
     for (const point of path) {
       const time = point.date.getTime();
+
       if (time < minTime) {
         minTime = time;
       }
+
       if (time > maxTime) {
         maxTime = time;
       }

@@ -47,7 +47,6 @@ import {
 
 Interactive data tables need TanStack Table (`npm install @tanstack/react-table`); the table component doesn't depend on it.
 
-
 - **Semantic baseline**: start with `TableHeader`/`TableBody`/`TableRow`/`TableHead`/`TableCell`, then add `TableCaption` and `TableFooter` as needed.
 - **Card variant**: set `variant="card"` on `Table` for rounded, card-like rows and separated borders (`p-table-5`). Combine with `CardFrame` for static tables in a card shell (`p-table-7`), or with TanStack Table inside `CardFrame` for row selection (`p-table-6`).
 - **Status-rich rows**: combine `Badge` and decorative dots/icons for state columns while keeping text primary.
@@ -69,4 +68,3 @@ Interactive data tables need TanStack Table (`npm install @tanstack/react-table`
 - card variant only (no shell): `p-table-5`
 - `CardFrame` + static table: `p-table-7`
 - `CardFrame` + TanStack + checkboxes: `p-table-6`
-

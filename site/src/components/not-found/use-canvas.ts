@@ -10,7 +10,8 @@ import {
   closestCell,
   HERO_TILE,
   positionOf,
-  TILES,
+  TILE_COUNT,
+  tileAt,
   wrapX,
   wrapY,
   zoomFor,
@@ -18,30 +19,24 @@ import {
 
 const GLIDE = { bounce: 0, duration: 0.5, type: "spring" } as const;
 
-/** Velocity carries over 1:1 at release because `power` equals `timeConstant` in seconds. */
 const INERTIA = { power: 0.35, timeConstant: 350, type: "inertia" } as const;
 
-/** A pointer resting this long before release drops the canvas instead of throwing it. */
 const REST_MS = 60;
 
-/** Pointer travel that turns a press into a drag, in pixels. */
 const DRAG_THRESHOLD = 4;
 
 const WHEEL_LINE = 16;
 
 const SETTLE_MS = 150;
 
-/** Space kept between a revealed cell and the edges. */
 const REVEAL_INSET = 16;
 
-/** Where the pointer went down and how far it got from there. */
 interface Press {
   travel: number;
   x: number;
   y: number;
 }
 
-/** How far to move so that `[center - size / 2, center + size / 2]` lands within the bounds. */
 function overshoot(center: number, size: number, min: number, max: number) {
   const start = center - size / 2;
   const end = center + size / 2;
@@ -49,9 +44,11 @@ function overshoot(center: number, size: number, min: number, max: number) {
   if (size > max - min) {
     return (min + max) / 2 - center;
   }
+
   if (start < min) {
     return min - start;
   }
+
   return end > max ? max - end : 0;
 }
 
@@ -91,7 +88,7 @@ export function useCanvas({
   const wrapTiles = useCallback(() => {
     const { x: cameraX, y: cameraY } = camera();
 
-    for (let tile = 0; tile < TILES.length; tile += 1) {
+    for (let tile = 0; tile < TILE_COUNT; tile += 1) {
       const offset = { x: wrapX(tile, cameraX), y: wrapY(tile, cameraY) };
       const previous = offsetsRef.current[tile];
       const element = tilesRef.current[tile];
@@ -115,10 +112,9 @@ export function useCanvas({
 
     wrapTiles();
     clearTimeout(settleTimeoutRef.current);
-    settleTimeoutRef.current = setTimeout(
-      () => setCenterCell(closestCell(camera())),
-      SETTLE_MS
-    );
+    settleTimeoutRef.current = setTimeout(() => {
+      setCenterCell(closestCell(camera()));
+    }, SETTLE_MS);
   }, [camera, enabled, wrapTiles]);
 
   useMotionValueEvent(x, "change", handleMove);
@@ -128,6 +124,7 @@ export function useCanvas({
     for (const controls of controlsRef.current) {
       controls.stop();
     }
+
     controlsRef.current = [];
     targetRef.current = null;
   }, []);
@@ -139,6 +136,7 @@ export function useCanvas({
       if (reducedMotion) {
         x.set(target.x);
         y.set(target.y);
+
         return;
       }
 
@@ -151,10 +149,8 @@ export function useCanvas({
     [reducedMotion, stop, x, y]
   );
 
-  /** Moves the view, so `panBy(200, 0)` reveals what is to the right. */
   const panBy = useCallback(
     (dx: number, dy: number) => {
-      // Repeated presses add up instead of restarting from wherever the glide is.
       const from = targetRef.current ?? { x: x.get(), y: y.get() };
       setHasMoved(true);
       moveTo({ x: from.x - dx, y: from.y - dy });
@@ -172,22 +168,25 @@ export function useCanvas({
 
       const scale = zoomRef.current;
       const from = targetRef.current ?? { x: x.get(), y: y.get() };
+
       const position = positionOf(tile, {
         x: from.x / scale,
         y: from.y / scale,
       });
+
       const halfWidth = viewport.clientWidth / 2;
       const halfHeight = viewport.clientHeight / 2;
 
       const dx = overshoot(
         position.x * scale,
-        TILES[tile].width * scale,
+        tileAt(tile).width * scale,
         REVEAL_INSET - halfWidth,
         halfWidth - REVEAL_INSET
       );
+
       const dy = overshoot(
         position.y * scale,
-        TILES[tile].height * scale,
+        tileAt(tile).height * scale,
         REVEAL_INSET - halfHeight,
         halfHeight - REVEAL_INSET
       );
@@ -200,7 +199,6 @@ export function useCanvas({
     [moveTo, x, y]
   );
 
-  // Document order matches `TILES`, and the tiles never change.
   useEffect(() => {
     tilesRef.current = [
       ...(viewportRef.current?.querySelectorAll<HTMLElement>("[data-tile]") ??
@@ -209,28 +207,8 @@ export function useCanvas({
   }, []);
 
   useEffect(() => {
-    const viewport = viewportRef.current;
-
-    if (!(enabled && viewport)) {
-      return;
-    }
-
-    const observer = new ResizeObserver(() => {
-      const next = zoomFor(viewport.clientWidth, viewport.clientHeight);
-
-      if (next !== zoomRef.current) {
-        const { x: cameraX, y: cameraY } = camera();
-        stop();
-        zoomRef.current = next;
-        setZoom(next);
-        x.jump(cameraX * next);
-        y.jump(cameraY * next);
-      }
-    });
-
-    // Registered by hand because React's wheel listeners are passive.
+    // WARNING: React's wheel listeners are passive, so this one is registered by hand.
     const handleWheel = (event: WheelEvent) => {
-      // Pinching and ctrl + wheel stay with the browser's zoom.
       if (event.ctrlKey) {
         return;
       }
@@ -241,42 +219,62 @@ export function useCanvas({
 
       const unit =
         event.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE : 1;
+
       x.set(x.get() - event.deltaX * unit);
       y.set(y.get() - event.deltaY * unit);
     };
 
-    observer.observe(viewport);
-    viewport.addEventListener("wheel", handleWheel, { passive: false });
+    const connect = (viewport: HTMLElement) => {
+      const observer = new ResizeObserver(() => {
+        const next = zoomFor(viewport.clientWidth, viewport.clientHeight);
 
-    return () => {
-      observer.disconnect();
-      viewport.removeEventListener("wheel", handleWheel);
+        if (next !== zoomRef.current) {
+          const { x: cameraX, y: cameraY } = camera();
+          stop();
+          zoomRef.current = next;
+          setZoom(next);
+          x.jump(cameraX * next);
+          y.jump(cameraY * next);
+        }
+      });
 
-      // Below the breakpoint the tiles stay put around the message.
-      stop();
-      clearTimeout(settleTimeoutRef.current);
-      zoomRef.current = 1;
-      setZoom(1);
-      setIsPanning(false);
-      x.jump(0);
-      y.jump(0);
-      offsetsRef.current = [];
-      for (const element of tilesRef.current) {
-        element.style.removeProperty("translate");
-      }
+      observer.observe(viewport);
+      viewport.addEventListener("wheel", handleWheel, { passive: false });
+
+      return () => {
+        observer.disconnect();
+        viewport.removeEventListener("wheel", handleWheel);
+
+        stop();
+        clearTimeout(settleTimeoutRef.current);
+        zoomRef.current = 1;
+        setZoom(1);
+        setIsPanning(false);
+        x.jump(0);
+        y.jump(0);
+        offsetsRef.current = [];
+
+        for (const element of tilesRef.current) {
+          element.style.removeProperty("translate");
+        }
+      };
     };
+
+    return enabled && viewportRef.current
+      ? connect(viewportRef.current)
+      : undefined;
   }, [camera, enabled, stop, x, y]);
 
   const handlers = enabled
     ? {
         onClickCapture: (event: React.MouseEvent) => {
           const press = pressRef.current;
+
           const travel = Math.max(
             press.travel,
             Math.hypot(event.clientX - press.x, event.clientY - press.y)
           );
 
-          // `detail` is 0 for keyboard clicks, which never follow a drag.
           if (event.detail > 0 && travel >= DRAG_THRESHOLD) {
             event.preventDefault();
             event.stopPropagation();
@@ -308,10 +306,15 @@ export function useCanvas({
           ];
         },
         onPanStart: () => {
-          // Pressing focused the cell under the pointer, which arrow keys would jump back to.
-          if (viewportRef.current?.contains(document.activeElement)) {
-            (document.activeElement as HTMLElement).blur();
+          const { activeElement } = document;
+
+          if (
+            activeElement instanceof HTMLElement &&
+            viewportRef.current?.contains(activeElement) === true
+          ) {
+            activeElement.blur();
           }
+
           setIsPanning(true);
           setHasMoved(true);
         },

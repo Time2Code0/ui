@@ -22,8 +22,6 @@ export function Particle() {
   return (
     <Card className="w-full max-w-96">
       <CardPanel>
-        {/* `alpha` adds the opacity slider and field; `swatches` adds the
-            presets row under the default panel. */}
         <ColorPicker
           alpha
           aria-label="Fill color"

@@ -1,6 +1,8 @@
 "use client";
 
-import { type MouseEvent, useCallback, useState } from "react";
+import type { MouseEvent } from "react";
+
+import { useCallback, useState } from "react";
 
 import {
   SegmentedControl,
@@ -30,11 +32,11 @@ export function Particle() {
               aria-current={link.href === current ? "page" : undefined}
               href={link.href}
               onClick={handleClick}
-            />
+            >
+              {link.label}
+            </a>
           }
-        >
-          {link.label}
-        </SegmentedControlItem>
+        />
       ))}
     </SegmentedControl>
   );

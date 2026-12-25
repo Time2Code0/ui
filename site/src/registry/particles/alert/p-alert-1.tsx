@@ -5,7 +5,7 @@ export function Particle() {
     <Alert>
       <AlertTitle>Heads up!</AlertTitle>
       <AlertDescription>
-        <p>Describe what can be done about it here.</p>
+        <p className="text-pretty">Describe what can be done about it here.</p>
       </AlertDescription>
     </Alert>
   );

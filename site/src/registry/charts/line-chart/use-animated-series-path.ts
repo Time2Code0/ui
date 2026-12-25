@@ -1,6 +1,9 @@
 "use client";
 
+import type { ScaleTime } from "d3-scale";
 import type { CurveFactory } from "d3-shape";
+import type { SeriesPathPoint } from "../chart-series/series-path";
+import type { ChartDatum } from "../chart-utils/chart-data";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -13,7 +16,6 @@ import {
   flattenSeriesPath,
   interpolateSeriesPathPoints,
   morphSeriesPolylines,
-  type SeriesPathPoint,
   seriesDataSignature,
   seriesPathFromPoints,
   seriesPathTransitionSignature,
@@ -26,16 +28,12 @@ export interface UseAnimatedSeriesPathOptions {
   durationMs: number;
   enabled: boolean;
   innerWidth: number;
-  renderData: Record<string, unknown>[];
-  xAccessor: (datum: Record<string, unknown>) => Date;
-  xScale: (value: Date) => number | undefined;
+  renderData: ChartDatum[];
+  xAccessor: (datum: ChartDatum) => Date;
+  xScale: ScaleTime<number, number>;
   yScale: (value: number) => number | undefined;
 }
 
-/**
- * Points currently on screen. `polyline` frames are dense samples of the
- * rendered curve (vertical morph) and are drawn with `curveLinear`.
- */
 interface DisplayedSeriesPath {
   points: SeriesPathPoint[];
   polyline: boolean;
@@ -54,15 +52,18 @@ export function useAnimatedSeriesPath({
   enabled,
 }: UseAnimatedSeriesPathOptions) {
   const reducedMotion = useReducedMotion();
+
   const [animatedPath, setAnimatedPath] = useState<DisplayedSeriesPath | null>(
     null
   );
+
   const displayedRef = useRef<DisplayedSeriesPath | null>(null);
   const animatingRef = useRef(false);
 
   const xScaleDomain = useMemo(() => {
-    const scaleWithDomain = xScale as { domain?: () => [Date, Date] };
-    return scaleWithDomain.domain?.() ?? [new Date(0), new Date(0)];
+    const [start = new Date(0), end = new Date(0)] = xScale.domain();
+
+    return [start, end] satisfies [Date, Date];
   }, [xScale]);
 
   const transitionSignature = useMemo(
@@ -92,9 +93,7 @@ export function useAnimatedSeriesPath({
   const prevTransitionSignatureRef = useRef(transitionSignature);
   const prevDataSignatureRef = useRef(dataSignature);
 
-  // Live scale/data inputs for the running tween. The y-domain tween rebuilds
-  // `yScale` every frame, so these must not be effect deps — otherwise the
-  // effect cleanup stops the path tween after its first frame.
+  // WARNING: the y-domain tween rebuilds `yScale` every frame, so read these through the ref; as effect deps they would stop the path tween.
   const latestRef = useRef({
     curve,
     dataKey,
@@ -103,9 +102,8 @@ export function useAnimatedSeriesPath({
     xScale,
     yScale,
   });
-  // Synced in a layout effect declared before the tween effect (not during
-  // render) so `renderFrame(0)` and every animation frame see this commit's
-  // inputs.
+
+  // WARNING: declare this before the tween effect, layout effects run in order and the tween reads the ref.
   useLayoutEffect(() => {
     latestRef.current = {
       curve,
@@ -116,122 +114,111 @@ export function useAnimatedSeriesPath({
       yScale,
     };
   });
-  const computeLatestTarget = () => {
-    const latest = latestRef.current;
-    return computeSeriesPathPoints(
-      latest.renderData,
-      latest.xAccessor,
-      latest.xScale,
-      latest.yScale,
-      latest.dataKey
-    );
-  };
 
   const shouldAnimate =
     enabled &&
-    !reducedMotion &&
+    reducedMotion !== true &&
     chartPhase === "ready" &&
     durationMs > 0 &&
     renderData.length > 0;
 
-  // Drop a stale tween frame as soon as animation is no longer allowed —
-  // adjusted during render rather than via setState in the effect below.
   if (!shouldAnimate && animatedPath !== null) {
     setAnimatedPath(null);
   }
 
-  // Layout effect so frame 0 (the previous shape) is committed before paint;
-  // otherwise the new target flashes for a frame before the tween starts.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scales/targets are read live via latestRef; only a new data signature should restart the tween
+  // WARNING: must stay a layout effect, or the new shape flashes for a frame before the tween starts.
   useLayoutEffect(() => {
+    const computeLatestTarget = () => {
+      const latest = latestRef.current;
+
+      return computeSeriesPathPoints(
+        latest.renderData,
+        latest.xAccessor,
+        latest.xScale,
+        latest.yScale,
+        latest.dataKey
+      );
+    };
+
     const dataChanged = prevDataSignatureRef.current !== dataSignature;
     prevDataSignatureRef.current = dataSignature;
 
     if (!shouldAnimate) {
       animatingRef.current = false;
-      displayedRef.current = { points: targetPoints, polyline: false };
-      prevTransitionSignatureRef.current = transitionSignature;
-      return;
+      displayedRef.current = { points: computeLatestTarget(), polyline: false };
     }
 
-    if (prevTransitionSignatureRef.current === transitionSignature) {
-      return;
-    }
+    const transitionChanged =
+      prevTransitionSignatureRef.current !== transitionSignature;
+
     prevTransitionSignatureRef.current = transitionSignature;
 
     const from = displayedRef.current ?? {
-      points: targetPoints,
+      points: computeLatestTarget(),
       polyline: false,
     };
-    if (from.points.length === 0) {
-      displayedRef.current = { points: targetPoints, polyline: false };
-      return;
-    }
 
-    animatingRef.current = true;
-    // New/removed data points: morph vertically on a shared x grid so the line
-    // rises and falls into shape. Same data with a moved x-domain (brush pan /
-    // resize): slide points by key so the series tracks the viewport.
-    const morph = dataChanged || from.polyline;
-    const fromPolyline = from.polyline
-      ? from.points
-      : flattenSeriesPath(from.points, curve);
+    const tween = () => {
+      animatingRef.current = true;
+      const morph = dataChanged || from.polyline;
 
-    const renderFrame = (progress: number) => {
-      const currentTarget = computeLatestTarget();
-      const next: DisplayedSeriesPath = morph
-        ? {
-            points: morphSeriesPolylines(
-              fromPolyline,
-              flattenSeriesPath(currentTarget, latestRef.current.curve),
-              progress
-            ),
-            polyline: true,
-          }
-        : {
-            points: interpolateSeriesPathPoints(
-              from.points,
-              currentTarget,
-              progress
-            ),
+      const fromPolyline = from.polyline
+        ? from.points
+        : flattenSeriesPath(from.points, latestRef.current.curve);
+
+      const renderFrame = (progress: number) => {
+        const currentTarget = computeLatestTarget();
+
+        const next: DisplayedSeriesPath = morph
+          ? {
+              points: morphSeriesPolylines(
+                fromPolyline,
+                flattenSeriesPath(currentTarget, latestRef.current.curve),
+                progress
+              ),
+              polyline: true,
+            }
+          : {
+              points: interpolateSeriesPathPoints(
+                from.points,
+                currentTarget,
+                progress
+              ),
+              polyline: false,
+            };
+
+        displayedRef.current = next;
+        setAnimatedPath(next);
+      };
+
+      renderFrame(0);
+
+      const control = animate(0, 1, {
+        duration: durationMs / 1000,
+        ease: [...LINE_LOADING_PULSE_EASE],
+        onComplete: () => {
+          animatingRef.current = false;
+          displayedRef.current = {
+            points: computeLatestTarget(),
             polyline: false,
           };
-      displayedRef.current = next;
-      setAnimatedPath(next);
-    };
-    renderFrame(0);
+          setAnimatedPath(null);
+        },
+        onUpdate: renderFrame,
+      });
 
-    const control = animate(0, 1, {
-      duration: durationMs / 1000,
-      ease: [...LINE_LOADING_PULSE_EASE],
-      onComplete: () => {
+      return () => {
+        control.stop();
         animatingRef.current = false;
-        displayedRef.current = {
-          points: computeLatestTarget(),
-          polyline: false,
-        };
-        setAnimatedPath(null);
-      },
-      onUpdate: renderFrame,
-    });
-
-    return () => {
-      control.stop();
-      animatingRef.current = false;
+      };
     };
-  }, [
-    transitionSignature,
-    dataSignature,
-    shouldAnimate,
-    chartPhase,
-    durationMs,
-    enabled,
-    reducedMotion,
-    renderData.length,
-  ]);
 
-  // Must run after the tween effect: on a data change the tween needs the
-  // previously displayed points as its `from`, not the new target.
+    return shouldAnimate && transitionChanged && from.points.length > 0
+      ? tween()
+      : undefined;
+  }, [transitionSignature, dataSignature, shouldAnimate, durationMs]);
+
+  // WARNING: declare this after the tween effect, which needs the previously displayed points as its start.
   useEffect(() => {
     if (!animatingRef.current) {
       displayedRef.current = { points: targetPoints, polyline: false };
@@ -250,7 +237,7 @@ export function useAnimatedSeriesPath({
   );
 
   return {
-    isPathAnimating: animatedPath != null,
+    isPathAnimating: animatedPath !== null,
     pathD,
   };
 }

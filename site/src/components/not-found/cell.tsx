@@ -16,24 +16,38 @@ const demos: Record<
   CellKind,
   React.ComponentType<{ isPlaying: boolean; slug: string }>
 > = {
-  charts: lazy(() =>
-    import("./demos/charts").then((mod) => ({ default: mod.ChartDemo }))
+  charts: lazy(
+    async () =>
+      await import("./demos/charts").then((mod) => ({ default: mod.ChartDemo }))
   ),
-  marketing: lazy(() =>
-    import("./demos/marketing").then((mod) => ({ default: mod.MarketingDemo }))
+  marketing: lazy(
+    async () =>
+      await import("./demos/marketing").then((mod) => ({
+        default: mod.MarketingDemo,
+      }))
   ),
-  ui: lazy(() => import("./demos/ui").then((mod) => ({ default: mod.UiDemo }))),
+  ui: lazy(
+    async () =>
+      await import("./demos/ui").then((mod) => ({ default: mod.UiDemo }))
+  ),
 };
 
 /** From `sm` cells sit at fixed spots around the center. */
 export const cellClassName =
   "overflow-clip rounded-2xl border bg-background sm:absolute sm:top-(--cell-y) sm:left-(--cell-x) sm:h-(--cell-height) sm:w-(--cell-width)";
 
-/** Below `sm` they stack up from the top and bottom edge of the message. */
 const phoneCellClassName =
   "max-sm:absolute max-sm:top-(--phone-top) max-sm:bottom-(--phone-bottom) max-sm:left-(--phone-left) max-sm:h-(--phone-height) max-sm:w-(--phone-width)";
 
-const phoneStyles = new Map<string, React.CSSProperties>();
+interface PhoneBox {
+  bottom: string;
+  height: string;
+  left: string;
+  top: string;
+  width: string;
+}
+
+const phoneBoxes = new Map<string, PhoneBox>();
 
 for (const [side, stack] of Object.entries(PHONE_STACKS)) {
   let start = 0;
@@ -43,35 +57,33 @@ for (const [side, stack] of Object.entries(PHONE_STACKS)) {
     const offset = `calc(100% + ${GAP}px + ${start} * var(--phone-track))`;
 
     for (const [index, slug] of slugs.entries()) {
-      phoneStyles.set(slug, {
-        "--phone-bottom": side === "above" ? offset : "auto",
-        "--phone-height": `calc(${rows} * var(--phone-track) - ${GAP}px)`,
-        "--phone-left": index === 0 ? "0" : `calc(50% + ${GAP / 2}px)`,
-        "--phone-top": side === "below" ? offset : "auto",
-        "--phone-width":
-          slugs.length === 1 ? "100%" : `calc(50% - ${GAP / 2}px)`,
-      } as React.CSSProperties);
+      phoneBoxes.set(slug, {
+        bottom: side === "above" ? offset : "auto",
+        height: `calc(${rows} * var(--phone-track) - ${GAP}px)`,
+        left: index === 0 ? "0" : `calc(50% + ${GAP / 2}px)`,
+        top: side === "below" ? offset : "auto",
+        width: slugs.length === 1 ? "100%" : `calc(50% - ${GAP / 2}px)`,
+      });
     }
 
     start += rows;
   }
 }
 
-export function cellStyle({
+export function cellBox({
   column,
   columns,
   row,
   rows,
 }: Pick<MosaicCell, "column" | "columns" | "row" | "rows">) {
   return {
-    "--cell-height": `${rows * TRACK.height - GAP}px`,
-    "--cell-width": `${columns * TRACK.width - GAP}px`,
-    "--cell-x": `${(column - 0.5) * TRACK.width + GAP / 2}px`,
-    "--cell-y": `${(row - 0.5) * TRACK.height + GAP / 2}px`,
-  } as React.CSSProperties;
+    height: `${rows * TRACK.height - GAP}px`,
+    width: `${columns * TRACK.width - GAP}px`,
+    x: `${(column - 0.5) * TRACK.width + GAP / 2}px`,
+    y: `${(row - 0.5) * TRACK.height + GAP / 2}px`,
+  };
 }
 
-/** Demos on the first screen appear from the center outwards. */
 function enterDelay({ column, columns, row, rows }: MosaicCell) {
   const distance = Math.hypot(column + (columns - 1) / 2, row + (rows - 1) / 2);
 
@@ -102,28 +114,41 @@ export const Cell = memo(
 
     const Demo = demos[cell.kind];
     const playing = isPlaying && isVisible;
-    const phoneStyle = phoneStyles.get(cell.slug);
+    const box = cellBox(cell);
+    const phoneBox = phoneBoxes.get(cell.slug);
+
+    const cellStyle: React.CSSProperties &
+      Record<`--${string}`, string | number> = {
+      "--cell-height": box.height,
+      "--cell-width": box.width,
+      "--cell-x": box.x,
+      "--cell-y": box.y,
+      "--enter-delay": `${enterDelay(cell)}ms`,
+      "--phone-bottom": phoneBox?.bottom ?? "auto",
+      "--phone-height": phoneBox?.height ?? "auto",
+      "--phone-left": phoneBox?.left ?? "auto",
+      "--phone-top": phoneBox?.top ?? "auto",
+      "--phone-width": phoneBox?.width ?? "auto",
+    };
 
     return (
       <li
         className={cn(
           cellClassName,
-          "group/cell transition-[border-color] duration-150 [content-visibility:auto] focus-within:border-foreground/25 hover:border-foreground/25",
-          "data-paused:[&_*,&_*::after,&_*::before]:![animation-play-state:paused]",
-          phoneStyle ? phoneCellClassName : "max-sm:hidden"
+          "group/cell transition-colors duration-150 [content-visibility:auto] focus-within:border-foreground/25 hover:border-foreground/25",
+          "data-paused:pause-animations",
+          phoneBox ? phoneCellClassName : "max-sm:hidden"
         )}
         data-paused={playing ? undefined : ""}
         data-tile={tile}
-        // Phones can't bring cut off cells into view.
         inert={!(isCanvas || isVisible)}
-        style={{ ...cellStyle(cell), ...phoneStyle }}
+        style={cellStyle}
       >
         {isMounted ? (
           <Suspense>
             <div
-              className="flex size-full select-none items-center justify-center p-4 starting:opacity-0 transition-[opacity,translate] duration-500 ease-out motion-safe:starting:translate-y-3 max-sm:[@media(hover:none)]:pb-10"
+              className="flex size-full items-center justify-center p-4 transition delay-(--enter-delay) duration-500 ease-out select-none starting:opacity-0 motion-safe:starting:translate-y-3 max-sm:[@media(hover:none)]:pb-10"
               inert
-              style={{ transitionDelay: `${enterDelay(cell)}ms` }}
             >
               <Demo isPlaying={playing} slug={cell.slug} />
             </div>
@@ -131,13 +156,13 @@ export const Cell = memo(
         ) : null}
 
         <Link
-          className="absolute inset-0 z-10 flex items-end rounded-[inherit] p-2 outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-inset"
+          className="absolute inset-0 z-10 flex items-end rounded-inherit p-2 outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-inset"
           draggable={false}
           href={`/docs/${cell.kind}/${cell.slug}`}
           prefetch={false}
           tabIndex={tabIndex}
         >
-          <span className="inline-flex items-center gap-0.5 rounded-lg border bg-background px-1.5 py-0.5 font-medium text-xs opacity-0 transition-opacity duration-150 group-focus-within/cell:opacity-100 group-hover/cell:opacity-100 max-sm:[@media(hover:none)]:opacity-100">
+          <span className="inline-flex items-center gap-0.5 rounded-lg border bg-background px-1.5 py-0.5 text-xs font-medium opacity-0 transition-opacity duration-150 group-focus-within/cell:opacity-100 group-hover/cell:opacity-100 max-sm:[@media(hover:none)]:opacity-100">
             {cell.name}
             <Icon
               aria-hidden="true"

@@ -1,3 +1,7 @@
+import type { ChartDatum } from "./chart-data";
+
+import { isNumber } from "./type-guards";
+
 export const shortDateFmt = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   month: "short",
@@ -16,14 +20,18 @@ export const hmsTimeFmt = new Intl.DateTimeFormat("en-US", {
   second: "2-digit",
 });
 
-// `Intl.NumberFormat.prototype.format` is a bound getter — safe to extract.
-export const intFmt = new Intl.NumberFormat("en-US").format;
-export const valueLabelFmt = new Intl.NumberFormat("en-US", {
+const intFormat = new Intl.NumberFormat("en-US");
+
+export const intFmt = (value: number) => intFormat.format(value);
+
+const valueLabelFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
-}).format;
+});
+
+export const valueLabelFmt = (value: number) => valueLabelFormat.format(value);
 
 function isFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
+  return isNumber(value) && Number.isFinite(value);
 }
 
 /**
@@ -32,18 +40,21 @@ function isFiniteNumber(value: unknown): value is number {
  * (e.g. Bollinger warm-up rows).
  */
 export function formatBandRange(
-  point: Record<string, unknown>,
+  point: ChartDatum,
   upperKey: string,
   lowerKey: string,
   format: (value: number) => string = intFmt
-): string | number | null {
+) {
   const upper = point[upperKey];
   const lower = point[lowerKey];
+
   if (!(isFiniteNumber(upper) && isFiniteNumber(lower))) {
     return null;
   }
+
   if (upperKey === lowerKey) {
     return upper;
   }
+
   return `${format(Math.min(lower, upper))} – ${format(Math.max(lower, upper))}`;
 }

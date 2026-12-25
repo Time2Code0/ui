@@ -3,7 +3,10 @@ title: Markers
 description: Annotate dates on time-series charts — rich icon badges with a radial fan-out and tooltip, or your own minimal glyphs built on useChart
 ---
 
-<ComponentPreview name="p-chart-markers-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-markers-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ## Installation
 
@@ -81,11 +84,19 @@ interface ChartMarker {
 
 ### ChartMarkers
 
-<auto-type-table cwd path="src/registry/charts/chart-markers/chart-markers.tsx" name="ChartMarkersProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-markers/chart-markers.tsx"
+  name="ChartMarkersProps"
+/>
 
 ### MarkerTooltipContent
 
-<auto-type-table cwd path="src/registry/charts/chart-markers/chart-markers.tsx" name="MarkerTooltipContentProps" />
+<auto-type-table
+  cwd
+  path="src/registry/charts/chart-markers/chart-markers.tsx"
+  name="MarkerTooltipContentProps"
+/>
 
 ### useActiveMarkers
 
@@ -97,17 +108,26 @@ interface ChartMarker {
 
 Three markers share a date, so the middle badge shows a count and fans out on hover. The first marker links out, and the last uses a custom `color`.
 
-<ComponentPreview name="p-chart-markers-1" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-markers-1"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Compact badges without guide lines
 
-<ComponentPreview name="p-chart-markers-2" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-markers-2"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 ### Simple custom marker
 
 `ChartMarkers` always draws a circular badge. For a minimal annotation — a small diamond above the plot with a dashed guide — write your own layer with [`useChart`](/docs/charts/utility/use-chart). `xScale` maps the marker date to a pixel, and `innerHeight` is the plot height. Any SVG you return renders in the chart's plot space, so negative `y` sits in the top margin. Set the static `__isPostOverlay` flag on the component (the same flag `LineSeriesTerminalMarker` uses) so the layer renders outside the series reveal clip; otherwise the glyph above the plot top is clipped.
 
-<ComponentPreview name="p-chart-markers-3" className="**:data-[slot=preview]:w-full" />
+<ComponentPreview
+  name="p-chart-markers-3"
+  className="**:data-[slot=preview]:w-full"
+/>
 
 The demo also adds a small tooltip section that lists the diamond's title when the crosshair lands on its date — read `tooltipData` from `useChart` inside `ChartTooltip` children, the same way `useActiveMarkers` works.
 

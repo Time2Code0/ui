@@ -1,6 +1,8 @@
 "use client";
 
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 
 import NumberFlow from "@number-flow/react";
 import { cn } from "cn";
@@ -31,14 +33,15 @@ function formatStatValue(
   formatOptions: ChartStatFlowFormat,
   prefix?: string,
   suffix?: string
-): string {
+) {
   const formatted = new Intl.NumberFormat(undefined, formatOptions).format(
     value
   );
+
   return `${prefix ?? ""}${formatted}${suffix ?? ""}`;
 }
 
-function useNumberFlowElementReady(): boolean {
+function useNumberFlowElementReady() {
   const [ready, setReady] = useState(
     () =>
       typeof customElements !== "undefined" &&
@@ -46,19 +49,22 @@ function useNumberFlowElementReady(): boolean {
   );
 
   useEffect(() => {
-    if (ready) {
-      return;
-    }
     let cancelled = false;
-    customElements.whenDefined("number-flow-react").then(() => {
+
+    const waitForElement = async () => {
+      await customElements.whenDefined("number-flow-react");
+
       if (!cancelled) {
         setReady(true);
       }
-    });
+    };
+
+    void waitForElement();
+
     return () => {
       cancelled = true;
     };
-  }, [ready]);
+  }, []);
 
   return ready;
 }
@@ -89,15 +95,18 @@ export function ChartStatFlow({
   icon,
 }: ChartStatFlowProps) {
   const numberFlowReady = useNumberFlowElementReady();
+
   const staticValue = useMemo(
     () => formatStatValue(value, formatOptions, prefix, suffix),
     [value, formatOptions, prefix, suffix]
   );
 
+  const hasIcon = Boolean(icon);
+
   return (
     <>
-      {icon ? (
-        <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-background-muted/50">
+      {hasIcon ? (
+        <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-background-muted/50">
           {icon}
         </div>
       ) : null}
@@ -143,16 +152,23 @@ export function ChartCenterContent({
   size,
   ...statProps
 }: ChartCenterContentProps) {
+  const sizeStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-height": `${size}px`,
+    "--chart-width": `${size}px`,
+  };
+
   return (
     <div
       className={cn(
         chartCenterContainerClassName,
+        "h-(--chart-height) w-(--chart-width)",
         renderCustom
           ? "flex items-center justify-center"
           : "flex flex-col items-center justify-center text-center",
         className
       )}
-      style={{ height: size, width: size }}
+      style={sizeStyle}
     >
       {renderCustom ? renderCustom() : <ChartStatFlow {...statProps} />}
     </div>

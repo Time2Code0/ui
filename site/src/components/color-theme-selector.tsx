@@ -1,5 +1,13 @@
 "use client";
 
+import type { Variants } from "motion/react";
+import type {
+  ColorPalette,
+  ColorPaletteColors,
+  ColorPaletteMode,
+  ColorPaletteVarName,
+} from "@/lib/color-theme";
+
 import { useCallback, useMemo, useState } from "react";
 
 import {
@@ -10,21 +18,12 @@ import {
   Tick01Icon,
 } from "@hugeicons/core-free-icons";
 import { cn } from "cn";
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  type Variants,
-} from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import {
   COLOR_PALETTE_VAR_LABELS,
   COLOR_PALETTE_VAR_NAMES,
   COLOR_PALETTES,
-  type ColorPalette,
-  type ColorPaletteColors,
-  type ColorPaletteMode,
-  type ColorPaletteVarName,
   CUSTOM_COLOR_PALETTE_ID,
 } from "@/lib/color-theme";
 import { AnimatedSizeContainer } from "@/registry/marketing/animated-size-container";
@@ -86,17 +85,272 @@ const viewVariants: Variants = {
   }),
 };
 
-const STRIP_VARS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"];
+const STRIP_VARS = [
+  "chart-1",
+  "chart-2",
+  "chart-3",
+  "chart-4",
+  "chart-5",
+] as const;
 
 function stripColors(palette: ColorPalette, mode: "light" | "dark") {
   const colors = palette[mode];
-  return STRIP_VARS.map((name) => colors[name as keyof typeof colors]);
+
+  return STRIP_VARS.map((name) => colors[name]);
 }
 
 export function ColorThemeScope(props: React.ComponentProps<"div">) {
-  const { style } = useColorTheme();
+  const { style: themeStyle } = useColorTheme();
 
-  return <div {...props} style={{ ...props.style, ...style }} />;
+  return <div {...props} style={{ ...props.style, ...themeStyle }} />;
+}
+
+function ColorPaletteStrip({
+  colors,
+  className,
+  dotClassName,
+}: {
+  colors: readonly string[];
+  className?: string;
+  dotClassName?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn("inline-flex shrink-0 items-center", className)}
+    >
+      {colors.map((color) => {
+        const colorStyle: React.CSSProperties &
+          Record<`--${string}`, string | number> = {
+          "--background-color": color,
+        };
+
+        return (
+          <span
+            className={cn(
+              // oxlint-disable-next-line outtrue/no-raw-values, shadcn/no-arbitrary-values -- 2px would close the gap between dots this small
+              "size-2.5 rounded-full bg-(--background-color) ring-[1.5px] ring-background not-first:-ms-1",
+              dotClassName
+            )}
+            key={color}
+            style={colorStyle}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+function PaletteOption({
+  palette,
+  mode,
+  selected,
+  onSelect,
+}: {
+  palette: ColorPalette;
+  mode: ColorPaletteMode;
+  selected: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const handleClick = useCallback(() => {
+    onSelect(palette.id);
+  }, [onSelect, palette.id]);
+
+  return (
+    <Button
+      aria-pressed={selected}
+      onClick={handleClick}
+      size="sm"
+      variant="ghost"
+    >
+      <ColorPaletteStrip
+        colors={stripColors(palette, mode)}
+        dotClassName="ring-0 not-last:[mask-image:radial-gradient(circle_at_11px_50%,transparent_6.25px,#000_6.75px)]"
+      />
+      <span
+        className={cn(
+          "flex-1 truncate text-start text-xs",
+          !selected && "text-foreground-muted"
+        )}
+      >
+        {palette.name}
+      </span>
+      {selected ? <Icon icon={Tick01Icon} /> : null}
+    </Button>
+  );
+}
+
+function ColorPaletteSwatch({
+  name,
+  color,
+  selected,
+  onSelect,
+}: {
+  name: ColorPaletteVarName;
+  color: string;
+  selected: boolean;
+  onSelect: (name: ColorPaletteVarName) => void;
+}) {
+  const handleClick = useCallback(() => {
+    onSelect(name);
+  }, [onSelect, name]);
+
+  const colorStyle2: React.CSSProperties &
+    Record<`--${string}`, string | number> = { "--background-color": color };
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          // oxlint-disable-next-line outtrue/no-rebuilt-primitives -- a color swatch, its background is the color it selects
+          <button
+            aria-label={COLOR_PALETTE_VAR_LABELS[name]}
+            className={cn(
+              "aspect-square w-full rounded-md border bg-(--background-color) transition-shadow outline-none focus-visible:ring-2 focus-visible:ring-foreground",
+              selected &&
+                "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+            )}
+            onClick={handleClick}
+            style={colorStyle2}
+            type="button"
+          />
+        }
+      />
+      <TooltipPopup>{COLOR_PALETTE_VAR_LABELS[name]}</TooltipPopup>
+    </Tooltip>
+  );
+}
+
+function ColorPaletteEditor({
+  colors,
+  onPreview,
+  onChange,
+  className,
+}: {
+  colors: ColorPaletteColors;
+  onPreview: (name: ColorPaletteVarName, value: string) => void;
+  onChange: (name: ColorPaletteVarName, value: string) => void;
+  className?: string;
+}) {
+  const [selected, setSelected] = useState<ColorPaletteVarName>("chart-1");
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const handleSelect = useCallback((name: ColorPaletteVarName) => {
+    setDraft(null);
+    setSelected(name);
+  }, []);
+
+  const handleValueChange = useCallback(
+    (value: string | null) => {
+      if (value !== null && value !== "") {
+        setDraft(value);
+        onPreview(selected, value);
+      }
+    },
+    [onPreview, selected]
+  );
+
+  const handleValueCommit = useCallback(
+    (value: string | null) => {
+      setDraft(null);
+
+      if (value !== null && value !== "") {
+        onChange(selected, value);
+      }
+    },
+    [onChange, selected]
+  );
+
+  return (
+    <div className={cn("flex flex-col gap-3", className)}>
+      <fieldset className="grid grid-cols-6 gap-1.5">
+        <legend className="sr-only">Palette color to edit</legend>
+
+        <TooltipProvider>
+          {COLOR_PALETTE_VAR_NAMES.map((name) => (
+            <ColorPaletteSwatch
+              color={colors[name]}
+              key={name}
+              name={name}
+              onSelect={handleSelect}
+              selected={name === selected}
+            />
+          ))}
+        </TooltipProvider>
+      </fieldset>
+
+      <p className="flex items-center justify-between font-mono text-2xs text-foreground-muted">
+        <span>--{selected}</span>
+        <span>{COLOR_PALETTE_VAR_LABELS[selected]}</span>
+      </p>
+
+      <ColorPicker
+        alpha
+        aria-label={COLOR_PALETTE_VAR_LABELS[selected]}
+        format="oklch"
+        onValueChange={handleValueChange}
+        onValueCommit={handleValueCommit}
+        value={draft ?? colors[selected]}
+      >
+        <ColorPickerPanel>
+          <ColorPickerArea className="h-32" />
+          <ColorPickerSlider channel="hue" />
+          <ColorPickerSlider channel="alpha" />
+          <ColorPickerFields formats={["oklch"]} />
+        </ColorPickerPanel>
+      </ColorPicker>
+    </div>
+  );
+}
+
+const exportDialogHandle = DialogCreateHandle();
+
+function cssBlock(selector: string, colors: ColorPaletteColors) {
+  const lines = COLOR_PALETTE_VAR_NAMES.map(
+    (name) => `  --color-${name}: ${colors[name]};`
+  );
+
+  return `${selector} {\n${lines.join("\n")}\n}`;
+}
+
+function colorPaletteToCss(palette: ColorPalette) {
+  return `${cssBlock("@theme", palette.light)}\n\n${cssBlock(".dark", palette.dark)}\n`;
+}
+
+function ColorThemeExportDialog() {
+  const { theme } = useColorTheme();
+
+  const css = useMemo(() => colorPaletteToCss(theme), [theme]);
+
+  return (
+    <Dialog handle={exportDialogHandle}>
+      <DialogPopup className="max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Export {theme.name} palette</DialogTitle>
+          <DialogDescription>
+            Paste into your global CSS. Charts read{" "}
+            <code className="font-mono text-foreground">--chart-1</code> …{" "}
+            <code className="font-mono text-foreground">--chart-5</code> for
+            series and{" "}
+            <code className="font-mono text-foreground">--chart-positive</code>{" "}
+            /{" "}
+            <code className="font-mono text-foreground">--chart-negative</code>{" "}
+            for up / down values.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogPanel>
+          <DynamicCodeBlock
+            code={css}
+            codeblock={{
+              className: "rounded-lg border",
+              "data-line-numbers": true,
+            }}
+            lang="css"
+          />
+        </DialogPanel>
+      </DialogPopup>
+    </Dialog>
+  );
 }
 
 export function ColorThemeSelector() {
@@ -140,20 +394,25 @@ export function ColorThemeSelector() {
           render={
             <Button variant="ghost">
               <span aria-hidden className="inline-flex shrink-0 items-center">
-                {colors.slice(0, 3).map((color, index) => (
-                  <span
-                    className={cn(
-                      "relative size-2.5 rounded-full",
-                      index > 0 &&
-                        "mask-[radial-gradient(circle_at_1px_50%,transparent_6.75px,#000_7.25px)] -ml-1.5"
-                    )}
-                    key={color}
-                    style={{
-                      backgroundColor: color,
-                      zIndex: colors.length - index,
-                    }}
-                  />
-                ))}
+                {colors.slice(0, 3).map((color, index) => {
+                  const backgroundColorStyle: React.CSSProperties &
+                    Record<`--${string}`, string | number> = {
+                    "--background-color": color,
+                    "--z-index": colors.length - index,
+                  };
+
+                  return (
+                    <span
+                      className={cn(
+                        "relative z-(--z-index) size-2.5 rounded-full bg-(--background-color)",
+                        index > 0 &&
+                          "-ms-1.5 [mask-image:radial-gradient(circle_at_1px_50%,transparent_6.75px,black_7.25px)]"
+                      )}
+                      key={color}
+                      style={backgroundColorStyle}
+                    />
+                  );
+                })}
               </span>
             </Button>
           }
@@ -162,7 +421,9 @@ export function ColorThemeSelector() {
           <AnimatedSizeContainer
             height
             transition={
-              reduce ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }
+              reduce === true
+                ? { duration: 0 }
+                : { duration: 0.2, ease: "easeOut" }
             }
           >
             <AnimatePresence custom={custom} initial={false} mode="popLayout">
@@ -177,7 +438,7 @@ export function ColorThemeSelector() {
                 {view === "list" ? (
                   <div className="flex flex-col gap-2">
                     <fieldset className="flex flex-col gap-0.5">
-                      <legend className="px-2 pt-1 pb-1 font-medium text-[11px] text-foreground-muted uppercase tracking-wide">
+                      <legend className="px-2 pt-1 pb-1 text-2xs font-medium tracking-wide text-foreground-muted uppercase">
                         Chart palette
                       </legend>
 
@@ -212,27 +473,34 @@ export function ColorThemeSelector() {
                 ) : (
                   <div className="flex flex-col gap-3 px-1">
                     <div className="flex items-center gap-1">
-                      <Button onClick={showList} size="icon-xs" variant="ghost">
+                      <Button
+                        aria-label="Back to palettes"
+                        onClick={showList}
+                        size="icon-xs"
+                        variant="ghost"
+                      >
                         <Icon icon={ChevronLeftIcon} />
                       </Button>
 
-                      <p className="flex-1 font-medium text-foreground text-xs">
+                      <p className="flex-1 text-xs font-medium text-foreground">
                         {theme.id === CUSTOM_COLOR_PALETTE_ID
                           ? "Custom palette"
                           : `Customize ${theme.name}`}
                       </p>
 
                       {customTheme ? (
-                        <Button size="icon-xs" variant="ghost">
-                          <Icon
-                            icon={Refresh01Icon}
-                            onClick={resetCustomTheme}
-                          />
+                        <Button
+                          aria-label="Reset custom palette"
+                          onClick={resetCustomTheme}
+                          size="icon-xs"
+                          variant="ghost"
+                        >
+                          <Icon icon={Refresh01Icon} />
                         </Button>
                       ) : null}
                     </div>
 
-                    <p className="text-[11px] text-foreground-muted leading-snug">
+                    <p className="text-2xs leading-snug text-pretty text-foreground-muted">
                       Editing {editMode} mode colors. Switch the site theme to
                       edit the {editMode === "dark" ? "light" : "dark"} mode
                       values.
@@ -264,231 +532,4 @@ export function ColorThemeSelector() {
       <ColorThemeExportDialog />
     </>
   );
-}
-
-function PaletteOption({
-  palette,
-  mode,
-  selected,
-  onSelect,
-}: {
-  palette: ColorPalette;
-  mode: ColorPaletteMode;
-  selected: boolean;
-  onSelect: (id: string) => void;
-}) {
-  const handleClick = useCallback(
-    () => onSelect(palette.id),
-    [onSelect, palette.id]
-  );
-
-  return (
-    <Button
-      aria-pressed={selected}
-      className={cn(
-        "text-left text-xs",
-        selected ? "text-foreground" : "text-foreground-muted"
-      )}
-      onClick={handleClick}
-      size="sm"
-      variant="ghost"
-    >
-      <ColorPaletteStrip
-        colors={stripColors(palette, mode)}
-        dotClassName="shadow-none not-last:[mask-image:radial-gradient(circle_at_11px_50%,transparent_6.25px,#000_6.75px)]"
-      />
-      <span className="flex-1 truncate">{palette.name}</span>
-      {selected ? <Icon icon={Tick01Icon} /> : null}
-    </Button>
-  );
-}
-
-function ColorPaletteStrip({
-  colors,
-  className,
-  dotClassName,
-}: {
-  colors: readonly string[];
-  className?: string;
-  dotClassName?: string;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn("inline-flex shrink-0 items-center", className)}
-    >
-      {colors.map((color) => (
-        <span
-          className={cn(
-            "not-first:-ml-1 size-2.5 rounded-full shadow-[0_0_0_1.5px_var(--color-background)]",
-            dotClassName
-          )}
-          key={color}
-          style={{ backgroundColor: color }}
-        />
-      ))}
-    </span>
-  );
-}
-
-function ColorPaletteEditor({
-  colors,
-  onPreview,
-  onChange,
-  className,
-}: {
-  colors: ColorPaletteColors;
-  onPreview: (name: ColorPaletteVarName, value: string) => void;
-  onChange: (name: ColorPaletteVarName, value: string) => void;
-  className?: string;
-}) {
-  const [selected, setSelected] = useState<ColorPaletteVarName>("chart-1");
-  // A preview only restyles the page, so the picker shows the live value
-  // until it is committed back into `colors`.
-  const [draft, setDraft] = useState<string | null>(null);
-
-  const handleSelect = useCallback((name: ColorPaletteVarName) => {
-    setDraft(null);
-    setSelected(name);
-  }, []);
-
-  const handleValueChange = useCallback(
-    (value: string | null) => {
-      if (value) {
-        setDraft(value);
-        onPreview(selected, value);
-      }
-    },
-    [onPreview, selected]
-  );
-
-  const handleValueCommit = useCallback(
-    (value: string | null) => {
-      setDraft(null);
-      if (value) {
-        onChange(selected, value);
-      }
-    },
-    [onChange, selected]
-  );
-
-  return (
-    <div className={cn("flex flex-col gap-3", className)}>
-      <fieldset className="grid grid-cols-6 gap-1.5">
-        <legend className="sr-only">Palette color to edit</legend>
-
-        <TooltipProvider>
-          {COLOR_PALETTE_VAR_NAMES.map((name) => (
-            <ColorPaletteSwatch
-              color={colors[name]}
-              key={name}
-              name={name}
-              onSelect={handleSelect}
-              selected={name === selected}
-            />
-          ))}
-        </TooltipProvider>
-      </fieldset>
-
-      <p className="flex items-center justify-between font-mono text-[11px] text-foreground-muted">
-        <span>--{selected}</span>
-        <span>{COLOR_PALETTE_VAR_LABELS[selected]}</span>
-      </p>
-
-      <ColorPicker
-        alpha
-        aria-label={COLOR_PALETTE_VAR_LABELS[selected]}
-        format="oklch"
-        onValueChange={handleValueChange}
-        onValueCommit={handleValueCommit}
-        value={draft ?? colors[selected]}
-      >
-        <ColorPickerPanel>
-          <ColorPickerArea className="h-32" />
-          <ColorPickerSlider channel="hue" />
-          <ColorPickerSlider channel="alpha" />
-          <ColorPickerFields formats={["oklch"]} />
-        </ColorPickerPanel>
-      </ColorPicker>
-    </div>
-  );
-}
-
-function ColorPaletteSwatch({
-  name,
-  color,
-  selected,
-  onSelect,
-}: {
-  name: ColorPaletteVarName;
-  color: string;
-  selected: boolean;
-  onSelect: (name: ColorPaletteVarName) => void;
-}) {
-  const handleClick = useCallback(() => onSelect(name), [onSelect, name]);
-
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <button
-            className={cn(
-              "aspect-square w-full rounded-md border outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-foreground",
-              selected &&
-                "ring-2 ring-foreground ring-offset-2 ring-offset-background"
-            )}
-            onClick={handleClick}
-            style={{ backgroundColor: color }}
-            type="button"
-          />
-        }
-      />
-      <TooltipPopup>{COLOR_PALETTE_VAR_LABELS[name]}</TooltipPopup>
-    </Tooltip>
-  );
-}
-
-const exportDialogHandle = DialogCreateHandle();
-
-function ColorThemeExportDialog() {
-  const { theme } = useColorTheme();
-
-  const css = useMemo(() => colorPaletteToCss(theme), [theme]);
-
-  return (
-    <Dialog handle={exportDialogHandle}>
-      <DialogPopup className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Export {theme.name} palette</DialogTitle>
-          <DialogDescription className="[&_code]:font-mono [&_code]:text-foreground">
-            Paste into your global CSS. Charts read <code>--chart-1</code> …{" "}
-            <code>--chart-5</code> for series and <code>--chart-positive</code>{" "}
-            / <code>--chart-negative</code> for up / down values.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogPanel>
-          <DynamicCodeBlock
-            code={css}
-            codeblock={{
-              className: "rounded-lg border",
-              "data-line-numbers": true,
-            }}
-            lang="css"
-          />
-        </DialogPanel>
-      </DialogPopup>
-    </Dialog>
-  );
-}
-
-function cssBlock(selector: string, colors: ColorPaletteColors): string {
-  const lines = COLOR_PALETTE_VAR_NAMES.map(
-    (name) => `  --color-${name}: ${colors[name]};`
-  );
-
-  return `${selector} {\n${lines.join("\n")}\n}`;
-}
-
-function colorPaletteToCss(palette: ColorPalette): string {
-  return `${cssBlock("@theme", palette.light)}\n\n${cssBlock(".dark", palette.dark)}\n`;
 }

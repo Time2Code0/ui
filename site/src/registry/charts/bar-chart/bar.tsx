@@ -2,52 +2,55 @@
 
 import type { ScaleBand } from "d3-scale";
 import type { Transition } from "motion/react";
+import type { ChartDatum } from "../chart-utils/chart-data";
+import type { BarBox, BarSlot } from "./bar-geometry";
 
-import { memo, useId, useMemo } from "react";
+import { memo, useMemo } from "react";
 
+import { cn } from "cn";
 import { motion } from "motion/react";
 
 import {
   chartCssVars,
   useChart,
   useChartStable,
-  useYScale,
 } from "../chart-core/chart-context";
-import { useChartLegendHover } from "../chart-core/legend-hover";
 import { transitionWithDelay } from "../chart-utils/animation";
 import { valueLabelFmt } from "../chart-utils/formatters";
+import { isNumber } from "../chart-utils/type-guards";
 import { barDepthAndRise, barDepthMaxDepth } from "./bar-depth";
+import {
+  horizontalBarBox,
+  resolveBarStaggerDelay,
+  verticalBarBox,
+} from "./bar-geometry";
+import { useBarSeries } from "./use-bar-series";
 
 export type BarLineCap = "round" | "butt" | number;
+
 export type BarAnimationType = "grow" | "fade";
 
-// ── Bar-depth perspective trim ───────────────────────────────────────────
-// Uses the SHARED geometry (`bar-depth-geometry.ts`) so a
-// `<Bar perspective>` front face lines up exactly with
-// `<BarDepthBack>`'s lid — the formula lives in one place for both.
-
-/** perspectiveRise for a positive bar whose visual top sits at `topY`.
- * Returns 0 for a dead-center bar or a dense chart (degenerate depth). */
 function barDepthPerspectiveRise(
   barScale: ScaleBand<string>,
   bandWidth: number,
-  barXAccessor: (d: Record<string, unknown>) => string,
+  barXAccessor: (d: ChartDatum) => string,
   innerWidth: number,
-  datum: Record<string, unknown>,
+  datum: ChartDatum,
   topY: number,
   baselineY: number
-): number {
+) {
   const centerX = innerWidth / 2;
+
   if (centerX <= 0) {
     return 0;
   }
-  const step =
-    (barScale as unknown as { step?: () => number }).step?.() ?? bandWidth;
-  const maxDepth = barDepthMaxDepth(step, bandWidth);
+
+  const maxDepth = barDepthMaxDepth(barScale.step(), bandWidth);
   const bandX = barScale(barXAccessor(datum)) ?? 0;
   const cx = bandX + bandWidth / 2;
   const absOffset = Math.min(1, Math.abs((cx - centerX) / centerX));
   const naturalHeight = Math.abs(baselineY - topY);
+
   return barDepthAndRise(absOffset, naturalHeight, maxDepth).perspectiveRise;
 }
 
@@ -107,77 +110,120 @@ export interface BarProps {
 interface BarInnerProps extends BarProps {
   bandWidth: number;
   barScale: ScaleBand<string>;
-  barXAccessor: (d: Record<string, unknown>) => string;
+  barXAccessor: (d: ChartDatum) => string;
 }
 
-interface AnimatedBarProps {
-  animationType: BarAnimationType;
-  enterTransition?: Transition;
-  fadedOpacity: number;
-  fill: string;
-  /** Value-axis position the grow animation starts from (the zero line for
-   * non-stacked bars, the segment start for horizontal stacked bars). */
-  growOrigin: number;
-  height: number;
-  index: number;
-  isFaded: boolean;
-  isHorizontal: boolean;
-  labelTransform?: string;
-  labelX: number;
-  labelY: number;
-  revealEpoch: number;
-  rx: number;
-  ry: number;
-  staggerDelay: number;
-  valueLabel?: string;
-  valueLabelClassName?: string;
-  valueLabelColor: string;
-  width: number;
+interface BarValueLabel {
+  rotated: boolean;
+  text: string;
   x: number;
   y: number;
 }
 
-function AnimatedBar({
-  x,
-  y,
-  width,
-  height,
+interface StaticBarProps {
+  box: BarBox;
+  cornerRadius: number;
+  fadedOpacity: number;
+  fill: string;
+  isFaded: boolean;
+  valueLabel: BarValueLabel | null;
+  valueLabelClassName?: string;
+  valueLabelColor: string;
+}
+
+interface AnimatedBarProps extends StaticBarProps {
+  animationType: BarAnimationType;
+  enterTransition?: Transition;
+  growOrigin: number;
+  index: number;
+  isHorizontal: boolean;
+  revealEpoch: number;
+  staggerDelay: number;
+}
+
+function valueLabelAttrs({ rotated, x, y }: BarValueLabel) {
+  return {
+    dominantBaseline: "middle",
+    fontSize: 12,
+    fontWeight: 600,
+    textAnchor: "middle",
+    transform: rotated ? `rotate(-90 ${x} ${y})` : undefined,
+    x,
+    y,
+  } as const;
+}
+
+function StaticBar({
+  box,
+  cornerRadius,
+  fadedOpacity,
   fill,
-  rx,
-  ry,
+  isFaded,
+  valueLabel,
+  valueLabelClassName,
+  valueLabelColor,
+}: StaticBarProps) {
+  const opacity = isFaded ? fadedOpacity : 1;
+
+  return (
+    <g>
+      <rect
+        {...box}
+        // oxlint-disable-next-line shadcn/no-arbitrary-values -- the CSS keyword, Tailwind's own curve is a different one
+        className="cursor-default transition-opacity duration-150 ease-[ease-in-out]"
+        fill={fill}
+        opacity={opacity}
+        rx={cornerRadius}
+        ry={cornerRadius}
+      />
+      {valueLabel ? (
+        <text
+          {...valueLabelAttrs(valueLabel)}
+          className={cn(
+            // oxlint-disable-next-line shadcn/no-arbitrary-values -- the CSS keyword, Tailwind's own curve is a different one
+            "transition-opacity duration-150 ease-[ease-in-out]",
+            valueLabelClassName
+          )}
+          fill={valueLabelColor}
+          opacity={opacity}
+        >
+          {valueLabel.text}
+        </text>
+      ) : null}
+    </g>
+  );
+}
+
+function AnimatedBar({
+  animationType,
+  box,
+  cornerRadius,
+  enterTransition,
+  fadedOpacity,
+  fill,
+  growOrigin,
   index,
   isFaded,
-  animationType,
-  fadedOpacity,
-  staggerDelay,
-  enterTransition,
-  revealEpoch,
   isHorizontal,
-  growOrigin,
+  revealEpoch,
+  staggerDelay,
   valueLabel,
-  valueLabelColor,
-  labelX,
-  labelY,
-  labelTransform,
   valueLabelClassName,
+  valueLabelColor,
 }: AnimatedBarProps) {
   const enterAnim = transitionWithDelay(enterTransition, index * staggerDelay);
+  const opacity = isFaded ? fadedOpacity : 1;
+
   const label = valueLabel ? (
     <motion.text
-      animate={{ opacity: isFaded ? fadedOpacity : 1 }}
+      {...valueLabelAttrs(valueLabel)}
+      animate={{ opacity }}
       className={valueLabelClassName}
-      dominantBaseline="middle"
       fill={valueLabelColor}
-      fontSize={12}
-      fontWeight={600}
       initial={{ opacity: 0 }}
-      textAnchor="middle"
-      transform={labelTransform}
       transition={enterAnim}
-      x={labelX}
-      y={labelY}
     >
-      {valueLabel}
+      {valueLabel.text}
     </motion.text>
   ) : null;
 
@@ -185,45 +231,37 @@ function AnimatedBar({
     return (
       <g>
         <motion.rect
-          animate={{
-            filter: "blur(0px)",
-            opacity: isFaded ? fadedOpacity : 1,
-          }}
+          {...box}
+          animate={{ filter: "blur(0px)", opacity }}
           fill={fill}
-          height={height}
           initial={{ filter: "blur(2px)", opacity: 0 }}
           key={`fade-${index}-${revealEpoch}`}
-          rx={rx}
-          ry={ry}
+          rx={cornerRadius}
+          ry={cornerRadius}
           transition={enterAnim}
-          width={width}
-          x={x}
-          y={y}
         />
         {label}
       </g>
     );
   }
 
-  const initial = isHorizontal
-    ? { height, width: 0, x: growOrigin, y }
-    : { height: 0, width, x, y: growOrigin };
-  const target = isHorizontal
-    ? { height, width, x, y }
-    : { height, width, x, y };
-
   return (
     <g
-      opacity={isFaded ? fadedOpacity : 1}
-      style={{ transition: "opacity 0.15s ease-in-out" }}
+      // oxlint-disable-next-line shadcn/no-arbitrary-values -- the CSS keyword, Tailwind's own curve is a different one
+      className="transition-opacity duration-150 ease-[ease-in-out]"
+      opacity={opacity}
     >
       <motion.rect
-        animate={target}
+        animate={{ ...box }}
         fill={fill}
-        initial={initial}
+        initial={
+          isHorizontal
+            ? { ...box, width: 0, x: growOrigin }
+            : { ...box, height: 0, y: growOrigin }
+        }
         key={`grow-${index}-${revealEpoch}`}
-        rx={rx}
-        ry={ry}
+        rx={cornerRadius}
+        ry={cornerRadius}
         transition={enterAnim}
       />
       {label}
@@ -231,360 +269,10 @@ function AnimatedBar({
   );
 }
 
-const BarInner = memo(function BarInner({
-  dataKey,
-  yAxisId,
-  fill = chartCssVars.linePrimary,
-  lineCap = "round",
-  animate = true,
-  animationType = "grow",
-  fadedOpacity = 0.3,
-  staggerDelay,
-  stackGap = 0,
-  groupGap = 4,
-  perspective = false,
-  minBarHeight = 0,
-  showValue = false,
-  valueLabelFormatter = valueLabelFmt,
-  valueLabelColor = "white",
-  valueLabelOrientation = "auto",
-  valueLabelPosition = "center",
-  valueLabelClassName,
-  barScale,
-  bandWidth,
-  barXAccessor,
-}: BarInnerProps) {
-  const {
-    data,
-    yScale: chartYScale,
-    innerHeight,
-    innerWidth,
-    isLoaded,
-    hoveredBarIndex,
-    lines,
-    orientation,
-    stacked,
-    stackOffsets,
-    animationDuration,
-    enterTransition,
-    revealEpoch = 0,
-  } = useChart();
-
-  // Calculate stagger delay automatically if not provided
-  // Total animation duration is ~1200ms, with 40% for stagger spread and 60% for bar animation
-  const totalAnimDuration = animationDuration || 1100;
-  const staggerSpread = totalAnimDuration * 0.4; // 40% of time for stagger spread
-  const calculatedStaggerDelay =
-    staggerDelay ?? (data.length > 1 ? staggerSpread / 1000 / data.length : 0);
-  const uniqueId = useId();
-
-  const isHorizontal = orientation === "horizontal";
-
-  // Find the index of this bar series among all bar series
-  const { hoveredIndex: legendHoveredIndex } = useChartLegendHover();
-
-  const seriesIndex = useMemo(() => {
-    const idx = lines.findIndex((l) => l.dataKey === dataKey);
-    return idx >= 0 ? idx : 0;
-  }, [lines, dataKey]);
-
-  const seriesConfig = lines[seriesIndex];
-  const valueScale = useYScale(yAxisId ?? seriesConfig?.yAxisId);
-
-  const isLegendDimmed =
-    legendHoveredIndex !== null && legendHoveredIndex !== seriesIndex;
-
-  const seriesCount = lines.length;
-  const isLastSeries = seriesIndex === seriesCount - 1;
-
-  // Calculate the width for each bar within a group (for non-stacked)
-  const barWidth = useMemo(() => {
-    if (!bandWidth || seriesCount === 0) {
-      return 0;
-    }
-    if (stacked) {
-      // Stacked bars use full band width
-      return bandWidth;
-    }
-    // Leave a gap between grouped bars (controlled by groupGap prop)
-    const effectiveGroupGap = seriesCount > 1 ? groupGap : 0;
-    return (bandWidth - effectiveGroupGap * (seriesCount - 1)) / seriesCount;
-  }, [bandWidth, seriesCount, stacked, groupGap]);
-
-  // Calculate corner radius based on lineCap. Perspective bars force a flat
-  // top (radius 0) so the 3D lid from `<BarDepthBack>` meets the bar with no
-  // gap — rounded corners would leave a wedge, so `perspective` overrides it.
-  const cornerRadius = useMemo(() => {
-    if (perspective) {
-      return 0;
-    }
-    if (typeof lineCap === "number") {
-      return lineCap;
-    }
-    if (lineCap === "round" && barWidth) {
-      return Math.min(barWidth / 2, 8);
-    }
-    return 0;
-  }, [lineCap, barWidth, perspective]);
-
-  return (
-    <g className={`bar-series-${uniqueId}`}>
-      {data.map((d, i) => {
-        const value = d[dataKey];
-        if (typeof value !== "number") {
-          return null;
-        }
-
-        const categoryValue = barXAccessor(d);
-        const bandPos = barScale(categoryValue) ?? 0;
-
-        let x: number;
-        let y: number;
-        let barHeight: number;
-        let barW: number;
-
-        const scale = isHorizontal ? chartYScale : valueScale;
-        const zeroX = isHorizontal ? (scale(0) ?? 0) : 0;
-        const zeroY = isHorizontal ? 0 : (scale(0) ?? innerHeight);
-
-        if (isHorizontal) {
-          // Horizontal bars: category on y-axis, value on x-axis
-          const valuePos = scale(value) ?? 0;
-          barW = valuePos; // Width is the value position (grows from left)
-          barHeight = barWidth;
-
-          if (stacked && stackOffsets) {
-            const offset = stackOffsets.get(i)?.get(dataKey) ?? 0;
-            x = scale(offset) ?? 0;
-            // Segment spans [offset, offset + value]; `valuePos` is the
-            // position of `value` alone, so it is not this segment's end.
-            barW = (scale(offset + value) ?? 0) - x;
-            // Apply stack gap for horizontal: shift right and reduce width
-            const gapOffset = seriesIndex * stackGap;
-            x += gapOffset;
-            if (!isLastSeries && stackGap > 0) {
-              barW = Math.max(0, barW - stackGap);
-            }
-          } else {
-            // Grow from the zero line in either direction (zeroX is 0 for
-            // non-negative data).
-            x = Math.min(valuePos, zeroX);
-            barW = Math.abs(valuePos - zeroX);
-            // For grouped bars, offset y position
-            const effectiveGroupGap = seriesCount > 1 ? groupGap : 0;
-            y = bandPos + seriesIndex * (barWidth + effectiveGroupGap);
-          }
-          y = stacked
-            ? bandPos
-            : bandPos +
-              seriesIndex * (barWidth + (seriesCount > 1 ? groupGap : 0));
-        } else {
-          // Vertical bars: category on x-axis, value on y-axis
-          // Measure from the zero line (not the plot floor) so negative
-          // values grow downward. For non-negative data zeroY === innerHeight.
-          const valuePos = scale(value) ?? 0;
-          barHeight = Math.abs(zeroY - valuePos);
-          barW = barWidth;
-
-          if (stacked && stackOffsets) {
-            const offset = stackOffsets.get(i)?.get(dataKey) ?? 0;
-            const offsetY = scale(offset) ?? innerHeight;
-            // Apply stack gap: shift up and reduce height
-            const gapOffset = seriesIndex * stackGap;
-            y = offsetY - barHeight - gapOffset;
-            // Reduce height slightly for non-last bars to create visual gap
-            if (!isLastSeries && stackGap > 0) {
-              barHeight = Math.max(0, barHeight - stackGap);
-            }
-          } else {
-            y = Math.min(valuePos, zeroY);
-            // For grouped bars, offset x position
-            const effectiveGroupGap = seriesCount > 1 ? groupGap : 0;
-            x = bandPos + seriesIndex * (barWidth + effectiveGroupGap);
-          }
-          x = stacked
-            ? bandPos
-            : bandPos +
-              seriesIndex * (barWidth + (seriesCount > 1 ? groupGap : 0));
-
-          // Minimum visible height — floor short/zero non-stacked bars so a
-          // zero-value data point still reads as a tiny bar instead of
-          // vanishing. Grows up from the zero line. Non-negative only, to
-          // match bar-depth's floor. Floored bars skip the perspective trim
-          // (sub-pixel on a 3px bar; keeps the front aligned with bar-depth,
-          // which also skips trim for floored bars).
-          let isFloored = false;
-          if (
-            !stacked &&
-            minBarHeight > 0 &&
-            value >= 0 &&
-            barHeight < minBarHeight
-          ) {
-            barHeight = minBarHeight;
-            y = zeroY - minBarHeight;
-            isFloored = true;
-          }
-
-          // Perspective trim — shrink the topmost positive bar's front-face
-          // top down by its perspective rise so it meets `<BarDepthBack>`'s
-          // lid back edge. Stacked: only the last (topmost) series; grouped or
-          // single: every positive bar. Clamped to `barHeight - 1` so very
-          // short bars keep a positive height (matches bar-depth's clamp).
-          if (
-            perspective &&
-            value > 0 &&
-            !isFloored &&
-            (!stacked || isLastSeries)
-          ) {
-            const rise = barDepthPerspectiveRise(
-              barScale,
-              bandWidth,
-              barXAccessor,
-              innerWidth,
-              d,
-              y,
-              zeroY
-            );
-            const trim = Math.min(rise, Math.max(0, barHeight - 1));
-            y += trim;
-            barHeight -= trim;
-          }
-        }
-
-        const isFaded =
-          (hoveredBarIndex !== null && hoveredBarIndex !== i) || isLegendDimmed;
-
-        // Use categoryValue as key since it's the unique identifier from data
-        const barKey = `bar-${dataKey}-${categoryValue}`;
-
-        // Apply rounded corners:
-        // - For non-stacked: always apply
-        // - For stacked with gap: apply to all bars
-        // - For stacked without gap: only apply to the last series
-        const applyRounding = !stacked || stackGap > 0 || isLastSeries;
-        const effectiveRx = applyRounding ? cornerRadius : 0;
-        const effectiveRy = applyRounding ? cornerRadius : 0;
-        const valueLabel = showValue ? valueLabelFormatter(value) : "";
-        const labelWidth = valueLabel.length * 7.2;
-        const labelLayout = getBarValueLabelLayout({
-          height: barHeight,
-          isHorizontal,
-          labelWidth,
-          orientation: valueLabelOrientation,
-          position: valueLabelPosition,
-          width: barW,
-          x,
-          y,
-        });
-        const labelFits = showValue && labelLayout.fits;
-        const labelTransform = labelLayout.rotated
-          ? `rotate(-90 ${labelLayout.x} ${labelLayout.y})`
-          : undefined;
-
-        let growOrigin = zeroY;
-        if (isHorizontal) {
-          growOrigin = stacked ? x : zeroX;
-        }
-
-        if (animate && !isLoaded) {
-          return (
-            <AnimatedBar
-              animationType={animationType}
-              enterTransition={enterTransition}
-              fadedOpacity={fadedOpacity}
-              fill={fill}
-              growOrigin={growOrigin}
-              height={barHeight}
-              index={i}
-              isFaded={isFaded}
-              isHorizontal={isHorizontal}
-              key={barKey}
-              labelTransform={labelTransform}
-              labelX={labelLayout.x}
-              labelY={labelLayout.y}
-              revealEpoch={revealEpoch}
-              rx={effectiveRx}
-              ry={effectiveRy}
-              staggerDelay={calculatedStaggerDelay}
-              valueLabel={labelFits ? valueLabel : undefined}
-              valueLabelClassName={valueLabelClassName}
-              valueLabelColor={valueLabelColor}
-              width={barW}
-              x={x}
-              y={y}
-            />
-          );
-        }
-
-        // Static bar after animation completes
-        return (
-          <g key={barKey}>
-            <rect
-              fill={fill}
-              height={barHeight}
-              opacity={isFaded ? fadedOpacity : 1}
-              rx={effectiveRx}
-              ry={effectiveRy}
-              style={{
-                cursor: "default",
-                transition: "opacity 0.15s ease-in-out",
-              }}
-              width={barW}
-              x={x}
-              y={y}
-            />
-            {labelFits ? (
-              <text
-                className={valueLabelClassName}
-                dominantBaseline="middle"
-                fill={valueLabelColor}
-                fontSize={12}
-                fontWeight={600}
-                opacity={isFaded ? fadedOpacity : 1}
-                style={{ transition: "opacity 0.15s ease-in-out" }}
-                textAnchor="middle"
-                transform={labelTransform}
-                x={labelLayout.x}
-                y={labelLayout.y}
-              >
-                {valueLabel}
-              </text>
-            ) : null}
-          </g>
-        );
-      })}
-    </g>
-  );
-});
-
-export function Bar(props: BarProps) {
-  const { barScale, bandWidth, barXAccessor } = useChartStable();
-
-  if (!(barScale && bandWidth && barXAccessor)) {
-    console.warn("Bar component must be used within a BarChart");
-    return null;
-  }
-
-  return (
-    <BarInner
-      {...props}
-      bandWidth={bandWidth}
-      barScale={barScale}
-      barXAccessor={barXAccessor}
-    />
-  );
-}
-
-Bar.displayName = "Bar";
-
-export type BarValueLabelOrientation = "auto" | "horizontal" | "vertical";
-export type BarValueLabelPosition = "top" | "center" | "bottom";
-
-/** Approximate rendered height of a 12px label. */
 const LABEL_LINE_HEIGHT = 12;
-/** Distance between a top/bottom-aligned label and the bar edge. */
+
 const LABEL_INSET = 6;
-/** Smallest bar thickness (across the text) that still fits a 12px label. */
+
 const MIN_CROSS_SIZE = LABEL_LINE_HEIGHT + 6;
 
 function getBarValueLabelLayout({
@@ -609,6 +297,7 @@ function getBarValueLabelLayout({
   const normalFits = width >= labelWidth + 10 && height >= MIN_CROSS_SIZE;
   const rotatedFits = height >= labelWidth + 10 && width >= MIN_CROSS_SIZE;
   let fits = normalFits || rotatedFits;
+
   if (orientation === "horizontal") {
     fits = normalFits;
   } else if (orientation === "vertical") {
@@ -618,15 +307,14 @@ function getBarValueLabelLayout({
   const rotated =
     fits &&
     (orientation === "vertical" || (orientation === "auto" && !normalFits));
-  // Footprint of the (possibly rotated) label, so top/bottom placement keeps
-  // the whole label inside the bar instead of just its centre point.
+
   const extentX = rotated ? LABEL_LINE_HEIGHT : labelWidth;
   const extentY = rotated ? labelWidth : LABEL_LINE_HEIGHT;
 
   let labelX = x + width / 2;
   let labelY = y + height / 2;
+
   if (isHorizontal) {
-    // Horizontal bars: "top" is the value end (right), "bottom" the base (left).
     if (position === "top") {
       labelX = x + width - LABEL_INSET - extentX / 2;
     } else if (position === "bottom") {
@@ -640,3 +328,232 @@ function getBarValueLabelLayout({
 
   return { fits, rotated, x: labelX, y: labelY };
 }
+
+function resolveValueLabel(
+  box: BarBox,
+  value: number,
+  isHorizontal: boolean,
+  {
+    showValue = false,
+    valueLabelFormatter = valueLabelFmt,
+    valueLabelOrientation = "auto",
+    valueLabelPosition = "center",
+  }: Pick<
+    BarProps,
+    | "showValue"
+    | "valueLabelFormatter"
+    | "valueLabelOrientation"
+    | "valueLabelPosition"
+  >
+) {
+  if (!showValue) {
+    return null;
+  }
+
+  const text = valueLabelFormatter(value);
+
+  const layout = getBarValueLabelLayout({
+    ...box,
+    isHorizontal,
+    labelWidth: text.length * 7.2,
+    orientation: valueLabelOrientation,
+    position: valueLabelPosition,
+  });
+
+  return layout.fits && text !== "" ? { ...layout, text } : null;
+}
+
+const BarInner = memo(
+  ({
+    dataKey,
+    yAxisId,
+    fill = chartCssVars.linePrimary,
+    lineCap = "round",
+    animate = true,
+    animationType = "grow",
+    fadedOpacity = 0.3,
+    staggerDelay,
+    stackGap = 0,
+    groupGap = 4,
+    perspective = false,
+    minBarHeight = 0,
+    valueLabelColor = "white",
+    valueLabelClassName,
+    barScale,
+    bandWidth,
+    barXAccessor,
+    ...labelProps
+  }: BarInnerProps) => {
+    const {
+      data,
+      yScale: chartYScale,
+      innerHeight,
+      innerWidth,
+      isLoaded,
+      hoveredBarIndex,
+      orientation,
+      stacked,
+      stackOffsets,
+      animationDuration,
+      enterTransition,
+      revealEpoch = 0,
+    } = useChart();
+
+    const calculatedStaggerDelay =
+      staggerDelay ?? resolveBarStaggerDelay(animationDuration, data.length);
+
+    const isHorizontal = orientation === "horizontal";
+
+    const { barWidth, isLegendDimmed, seriesCount, seriesIndex, valueScale } =
+      useBarSeries({ bandWidth, dataKey, groupGap, yAxisId });
+
+    const isLastSeries = seriesIndex === seriesCount - 1;
+
+    const cornerRadius = useMemo(() => {
+      if (perspective) {
+        return 0;
+      }
+
+      if (isNumber(lineCap)) {
+        return lineCap;
+      }
+
+      if (lineCap === "round" && barWidth) {
+        return Math.min(barWidth / 2, 8);
+      }
+
+      return 0;
+    }, [lineCap, barWidth, perspective]);
+
+    const scale = isHorizontal ? chartYScale : valueScale;
+    const zeroPos = scale(0) ?? (isHorizontal ? 0 : innerHeight);
+    const isTopOfStack = stacked !== true || isLastSeries;
+    const isRounded = isTopOfStack || stackGap > 0;
+    const isEntering = animate && !isLoaded;
+
+    const getBarBox = (d: ChartDatum, index: number, value: number) => {
+      const slot: BarSlot = {
+        bandPos: barScale(barXAccessor(d)) ?? 0,
+        barWidth,
+        groupGap,
+        seriesCount,
+        seriesIndex,
+        stackGap,
+        stackOffset:
+          stacked === true && stackOffsets
+            ? (stackOffsets.get(index)?.get(dataKey) ?? 0)
+            : undefined,
+        stacked: stacked === true,
+        value,
+        valueScale: scale,
+      };
+
+      if (isHorizontal) {
+        return horizontalBarBox(slot);
+      }
+
+      const { box, isFloored } = verticalBarBox(
+        slot,
+        innerHeight,
+        minBarHeight
+      );
+
+      if (!(perspective && value > 0 && !isFloored && isTopOfStack)) {
+        return box;
+      }
+
+      const rise = barDepthPerspectiveRise(
+        barScale,
+        bandWidth,
+        barXAccessor,
+        innerWidth,
+        d,
+        box.y,
+        zeroPos
+      );
+
+      const trim = Math.min(rise, Math.max(0, box.height - 1));
+
+      return { ...box, height: box.height - trim, y: box.y + trim };
+    };
+
+    return (
+      <g data-slot="bar-series">
+        {data.map((d, i) => {
+          const value = d[dataKey];
+
+          if (!isNumber(value)) {
+            return null;
+          }
+
+          const box = getBarBox(d, i, value);
+
+          const isFaded =
+            (hoveredBarIndex !== null && hoveredBarIndex !== i) ||
+            isLegendDimmed;
+
+          const barProps = {
+            box,
+            cornerRadius: isRounded ? cornerRadius : 0,
+            fadedOpacity,
+            fill,
+            isFaded,
+            valueLabel: resolveValueLabel(box, value, isHorizontal, labelProps),
+            valueLabelClassName,
+            valueLabelColor,
+          };
+
+          const barKey = `bar-${dataKey}-${barXAccessor(d)}`;
+
+          return isEntering ? (
+            <AnimatedBar
+              {...barProps}
+              animationType={animationType}
+              enterTransition={enterTransition}
+              growOrigin={isHorizontal && stacked === true ? box.x : zeroPos}
+              index={i}
+              isHorizontal={isHorizontal}
+              key={barKey}
+              revealEpoch={revealEpoch}
+              staggerDelay={calculatedStaggerDelay}
+            />
+          ) : (
+            <StaticBar {...barProps} key={barKey} />
+          );
+        })}
+      </g>
+    );
+  }
+);
+
+BarInner.displayName = "BarInner";
+
+export function Bar(props: BarProps) {
+  const { barScale, bandWidth, barXAccessor } = useChartStable();
+
+  if (!(
+    barScale &&
+    bandWidth !== undefined &&
+    bandWidth !== 0 &&
+    barXAccessor
+  )) {
+    console.warn("Bar component must be used within a BarChart");
+
+    return null;
+  }
+
+  return (
+    <BarInner
+      {...props}
+      bandWidth={bandWidth}
+      barScale={barScale}
+      barXAccessor={barXAccessor}
+    />
+  );
+}
+
+Bar.displayName = "Bar";
+
+export type BarValueLabelOrientation = "auto" | "horizontal" | "vertical";
+
+export type BarValueLabelPosition = "top" | "center" | "bottom";

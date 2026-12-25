@@ -19,20 +19,26 @@ import {
 export function Particle() {
   const [brand, setBrand] = useState<string | null>("#2563eb");
   const [submitted, setSubmitted] = useState<string | null>(null);
-  const ratio = brand ? getContrastRatio("#ffffff", brand) : null;
-  // Your own validation: white text on the brand color needs 3:1.
+
+  const ratio =
+    brand !== null && brand !== "" ? getContrastRatio("#ffffff", brand) : null;
+
   const invalid = ratio !== null && ratio < 3;
 
-  const handleReset = useCallback(() => setSubmitted(null), []);
+  const handleReset = useCallback(() => {
+    setSubmitted(null);
+  }, []);
 
   const handleSubmit = useCallback(
-    (event: React.FormEvent<HTMLFormElement>) => {
+    (event: React.SubmitEvent<HTMLFormElement>) => {
       event.preventDefault();
+
       if (invalid) {
         return;
       }
-      const data = new FormData(event.currentTarget);
-      setSubmitted(String(data.get("brandColor")));
+
+      const color = new FormData(event.currentTarget).get("brandColor");
+      setSubmitted(color instanceof File ? null : color);
     },
     [invalid]
   );
@@ -77,8 +83,8 @@ export function Particle() {
           Reset
         </Button>
       </div>
-      {submitted ? (
-        <p className="text-foreground-muted text-sm">
+      {submitted !== null && submitted !== "" ? (
+        <p className="text-sm text-foreground-muted">
           Submitted brandColor={submitted}
         </p>
       ) : null}

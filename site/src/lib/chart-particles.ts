@@ -1,5 +1,4 @@
 import "server-only";
-
 import registry from "@/registry/particles/charts/registry.json";
 
 /** A chart page's particles, in registry order (the hero comes first). */

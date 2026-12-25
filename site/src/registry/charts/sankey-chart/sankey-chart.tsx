@@ -1,34 +1,24 @@
 "use client";
 
+import type { SankeyLink } from "d3-sankey";
 import type { Transition } from "motion/react";
+import type { ReactNode } from "react";
+import type {
+  Margin,
+  SankeyLinkDatum,
+  SankeyNodeDatum,
+  SankeyTooltipData,
+} from "./sankey-context";
 
-import {
-  memo,
-  type ReactNode,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 
 import { cn } from "cn";
-import {
-  type SankeyLink,
-  sankey,
-  sankeyCenter,
-  sankeyLinkHorizontal,
-} from "d3-sankey";
+import { sankey, sankeyCenter, sankeyLinkHorizontal } from "d3-sankey";
 
 import { localPoint } from "../chart-utils/local-point";
 import { ParentSize } from "../chart-utils/parent-size";
 import { useRevealReplay } from "../chart-utils/use-reveal-replay";
-import {
-  type Margin,
-  type SankeyLinkDatum,
-  type SankeyNodeDatum,
-  SankeyProvider,
-  type SankeyTooltipData,
-} from "./sankey-context";
+import { SankeyProvider } from "./sankey-context";
 
 export interface SankeyData {
   links: SankeyLinkDatum[];
@@ -58,7 +48,6 @@ export interface SankeyChartProps {
   nodeWidth?: number;
   /** Called when node hover changes from the chart surface. */
   onNodeHoverChange?: (index: number | null) => void;
-  /** Signature of motion URL state — triggers enter replay when it changes. @internal */
   revealSignature?: string;
 }
 
@@ -89,143 +78,160 @@ function SankeyChartInner(props: SankeyChartInnerProps) {
   return <SankeyChartCore {...props} />;
 }
 
-const SankeyChartCore = memo(function SankeyChartCore({
-  data,
-  width,
-  height,
-  margin,
-  animationDuration,
-  enterTransition,
-  revealSignature = "",
-  nodeWidth,
-  nodePadding,
-  children,
-  hoveredNodeIndexProp,
-  onNodeHoverChange,
-}: SankeyChartInnerProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { isLoaded, revealEpoch } = useRevealReplay({
-    delayMs: animationDuration,
-    replayKey: [animationDuration, revealSignature],
-  });
-  const [internalHoveredNodeIndex, setInternalHoveredNodeIndex] = useState<
-    number | null
-  >(null);
-  const isNodeHoverControlled = hoveredNodeIndexProp !== undefined;
-  const hoveredNodeIndex = isNodeHoverControlled
-    ? hoveredNodeIndexProp
-    : internalHoveredNodeIndex;
-  const setHoveredNodeIndex = useCallback(
-    (index: number | null) => {
-      if (isNodeHoverControlled) {
-        onNodeHoverChange?.(index);
-      } else {
-        setInternalHoveredNodeIndex(index);
-      }
-    },
-    [isNodeHoverControlled, onNodeHoverChange]
-  );
-  const [hoveredLinkIndex, setHoveredLinkIndex] = useState<number | null>(null);
-  const [tooltipData, setTooltipData] = useState<SankeyTooltipData | null>(
-    null
-  );
-  const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(
-    null
-  );
-
-  const innerWidth = width - margin.left - margin.right;
-  const innerHeight = height - margin.top - margin.bottom;
-
-  const sankeyGenerator = useMemo(
-    () =>
-      sankey<SankeyNodeDatum, SankeyLinkDatum>()
-        .nodeWidth(nodeWidth)
-        .nodePadding(nodePadding)
-        .nodeAlign(sankeyCenter)
-        .extent([
-          [0, 0],
-          [innerWidth, innerHeight],
-        ]),
-    [innerWidth, innerHeight, nodeWidth, nodePadding]
-  );
-
-  const graph = useMemo(() => {
-    const clonedData = {
-      links: data.links.map((link) => ({ ...link })),
-      nodes: data.nodes.map((node) => ({ ...node })),
-    };
-    return sankeyGenerator(clonedData);
-  }, [data, sankeyGenerator]);
-
-  const createPath = useCallback(
-    (link: SankeyLink<SankeyNodeDatum, SankeyLinkDatum>) => {
-      try {
-        const pathGenerator = sankeyLinkHorizontal();
-        return pathGenerator(link) || "";
-      } catch {
-        return "";
-      }
-    },
-    []
-  );
-
-  const handleMouseMove = useCallback((event: React.MouseEvent) => {
-    const point = localPoint(event);
-    if (point) {
-      setMousePos({ x: point.x, y: point.y });
-    }
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    setHoveredNodeIndex(null);
-    setHoveredLinkIndex(null);
-    setTooltipData(null);
-    setMousePos(null);
-  }, [setHoveredNodeIndex]);
-
-  const contextValue = {
-    animationDuration,
-    containerRef,
-    createPath,
-    enterTransition,
-    graph,
-    height,
-    hoveredLinkIndex,
-    hoveredNodeIndex,
-    innerHeight,
-    innerWidth,
-    isLoaded,
-    links: graph.links,
-    margin,
-    mousePos,
-    nodes: graph.nodes,
-    revealEpoch,
-    setHoveredLinkIndex,
-    setHoveredNodeIndex,
-    setTooltipData,
-    tooltipData,
+const SankeyChartCore = memo(
+  ({
+    data,
     width,
-  };
+    height,
+    margin,
+    animationDuration,
+    enterTransition,
+    revealSignature = "",
+    nodeWidth,
+    nodePadding,
+    children,
+    hoveredNodeIndexProp,
+    onNodeHoverChange,
+  }: SankeyChartInnerProps) => {
+    const containerRef = useRef<HTMLDivElement>(null);
 
-  return (
-    <SankeyProvider value={contextValue}>
-      <div className="relative h-full w-full" ref={containerRef}>
-        <svg
-          aria-hidden="true"
-          className="overflow-visible"
-          height={height}
-          onMouseLeave={handleMouseLeave}
-          onMouseMove={handleMouseMove}
-          width={width}
-        >
-          <g transform={`translate(${margin.left},${margin.top})`}>
-            {children}
-          </g>
-        </svg>
-      </div>
-    </SankeyProvider>
-  );
-});
+    const { isLoaded, revealEpoch } = useRevealReplay({
+      delayMs: animationDuration,
+      replayKey: [animationDuration, revealSignature],
+    });
+
+    const [internalHoveredNodeIndex, setInternalHoveredNodeIndex] = useState<
+      number | null
+    >(null);
+
+    const isNodeHoverControlled = hoveredNodeIndexProp !== undefined;
+
+    const hoveredNodeIndex = isNodeHoverControlled
+      ? hoveredNodeIndexProp
+      : internalHoveredNodeIndex;
+
+    const setHoveredNodeIndex = useCallback(
+      (index: number | null) => {
+        if (isNodeHoverControlled) {
+          onNodeHoverChange?.(index);
+        } else {
+          setInternalHoveredNodeIndex(index);
+        }
+      },
+      [isNodeHoverControlled, onNodeHoverChange]
+    );
+
+    const [hoveredLinkIndex, setHoveredLinkIndex] = useState<number | null>(
+      null
+    );
+
+    const [tooltipData, setTooltipData] = useState<SankeyTooltipData | null>(
+      null
+    );
+
+    const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(
+      null
+    );
+
+    const innerWidth = width - margin.left - margin.right;
+    const innerHeight = height - margin.top - margin.bottom;
+
+    const sankeyGenerator = useMemo(
+      () =>
+        sankey<SankeyNodeDatum, SankeyLinkDatum>()
+          .nodeWidth(nodeWidth)
+          .nodePadding(nodePadding)
+          .nodeAlign(sankeyCenter)
+          .extent([
+            [0, 0],
+            [innerWidth, innerHeight],
+          ]),
+      [innerWidth, innerHeight, nodeWidth, nodePadding]
+    );
+
+    const graph = useMemo(() => {
+      const clonedData = {
+        links: data.links.map((link) => ({ ...link })),
+        nodes: data.nodes.map((node) => ({ ...node })),
+      };
+
+      return sankeyGenerator(clonedData);
+    }, [data, sankeyGenerator]);
+
+    const createPath = useCallback(
+      (link: SankeyLink<SankeyNodeDatum, SankeyLinkDatum>) => {
+        try {
+          const pathGenerator = sankeyLinkHorizontal();
+
+          return pathGenerator(link) ?? "";
+        } catch {
+          return "";
+        }
+      },
+      []
+    );
+
+    const handleMouseMove = useCallback((event: React.MouseEvent) => {
+      const point = localPoint(event);
+
+      if (point) {
+        setMousePos({ x: point.x, y: point.y });
+      }
+    }, []);
+
+    const handleMouseLeave = useCallback(() => {
+      setHoveredNodeIndex(null);
+      setHoveredLinkIndex(null);
+      setTooltipData(null);
+      setMousePos(null);
+    }, [setHoveredNodeIndex]);
+
+    const contextValue = {
+      animationDuration,
+      containerRef,
+      createPath,
+      enterTransition,
+      graph,
+      height,
+      hoveredLinkIndex,
+      hoveredNodeIndex,
+      innerHeight,
+      innerWidth,
+      isLoaded,
+      links: graph.links,
+      margin,
+      mousePos,
+      nodes: graph.nodes,
+      revealEpoch,
+      setHoveredLinkIndex,
+      setHoveredNodeIndex,
+      setTooltipData,
+      tooltipData,
+      width,
+    };
+
+    return (
+      <SankeyProvider value={contextValue}>
+        <div className="relative size-full" ref={containerRef}>
+          <svg
+            aria-hidden="true"
+            className="overflow-visible"
+            height={height}
+            onMouseLeave={handleMouseLeave}
+            onMouseMove={handleMouseMove}
+            width={width}
+          >
+            <g transform={`translate(${margin.left},${margin.top})`}>
+              {children}
+            </g>
+          </svg>
+        </div>
+      </SankeyProvider>
+    );
+  }
+);
+
+SankeyChartCore.displayName = "SankeyChartCore";
 
 export function SankeyChart({
   data,
@@ -243,8 +249,16 @@ export function SankeyChart({
 }: SankeyChartProps) {
   const margin = { ...DEFAULT_MARGIN, ...marginProp };
 
+  const aspectRatioStyle: React.CSSProperties &
+    Record<`--${string}`, string | number> = {
+    "--chart-aspect-ratio": aspectRatio,
+  };
+
   return (
-    <div className={cn("relative w-full", className)} style={{ aspectRatio }}>
+    <div
+      className={cn("relative aspect-(--chart-aspect-ratio) w-full", className)}
+      style={aspectRatioStyle}
+    >
       <ParentSize>
         {({ width, height }) => (
           <SankeyChartInner

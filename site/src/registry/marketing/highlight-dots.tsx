@@ -1,5 +1,7 @@
 "use client";
 
+import type { MotionStyle, MotionValue } from "motion/react";
+
 import { useRef } from "react";
 
 import { cn } from "cn";
@@ -25,6 +27,11 @@ export function HighlightDots({
   const mouseX = useTransform(mousePosition.x, (x) => `${x}px`);
   const mouseY = useTransform(mousePosition.y, (y) => `${y}px`);
 
+  const cssVars: MotionStyle & Record<`--${string}`, MotionValue<string>> = {
+    "--mouse-x": mouseX,
+    "--mouse-y": mouseY,
+  };
+
   return (
     <div
       className={cn("group absolute inset-0", containerClassName)}
@@ -33,13 +40,8 @@ export function HighlightDots({
     >
       <Dot />
       <motion.svg
-        className="absolute inset-0 size-full fill-primary opacity-0 transition duration-300 [mask-image:radial-gradient(200px_circle_at_var(--mouse-x)_var(--mouse-y),black_0%,transparent_100%)] group-hover:opacity-100"
-        style={
-          {
-            "--mouse-x": mouseX,
-            "--mouse-y": mouseY,
-          } as React.CSSProperties
-        }
+        className="absolute inset-0 size-full [mask-image:radial-gradient(200px_circle_at_var(--mouse-x)_var(--mouse-y),black_0%,transparent_100%)] fill-primary opacity-0 transition duration-300 group-hover:opacity-100"
+        style={cssVars}
       >
         <title>Colored Dotted Background</title>
         <defs>
@@ -54,7 +56,7 @@ export function HighlightDots({
           </pattern>
         </defs>
 
-        <rect fill={"url(#dots)"} height="100%" strokeWidth="0" width="100%" />
+        <rect fill="url(#dots)" height="100%" strokeWidth="0" width="100%" />
       </motion.svg>
 
       <div className={cn("relative", className)}>{children}</div>

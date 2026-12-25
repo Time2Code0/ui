@@ -96,19 +96,19 @@ export interface StaticSeriesPointMarkerProps extends SeriesPointMarkerStyle {
   scale?: number;
 }
 
-export const StaticSeriesPointMarker = memo(function StaticSeriesPointMarker({
-  cx,
-  cy,
-  scale = 1,
-  fill,
-  stroke,
-  strokeWidth = 2,
-  ringGap = 2,
-  outlineWidth = 0,
-  outlineColor,
-  radius = 5,
-}: StaticSeriesPointMarkerProps) {
-  return (
+export const StaticSeriesPointMarker = memo(
+  ({
+    cx,
+    cy,
+    scale = 1,
+    fill,
+    stroke,
+    strokeWidth = 2,
+    ringGap = 2,
+    outlineWidth = 0,
+    outlineColor,
+    radius = 5,
+  }: StaticSeriesPointMarkerProps) => (
     <g transform={`translate(${cx}, ${cy}) scale(${scale})`}>
       <MarkerCircles
         fill={fill}
@@ -120,8 +120,10 @@ export const StaticSeriesPointMarker = memo(function StaticSeriesPointMarker({
         strokeWidth={strokeWidth}
       />
     </g>
-  );
-});
+  )
+);
+
+StaticSeriesPointMarker.displayName = "StaticSeriesPointMarker";
 
 export interface SeriesPointMarkerProps extends SeriesPointMarkerStyle {
   cx: number;
@@ -200,14 +202,15 @@ export function getSeriesMarkerVisualExtent(
     | "outlineWidth"
     | "showActiveHighlight"
   >
-): number {
+) {
   const radius = style.radius ?? 5;
   const strokeWidth = style.strokeWidth ?? 2;
   const ringGap = style.ringGap ?? 2;
   const outlineWidth = style.outlineWidth ?? 0;
   const showActiveHighlight = style.showActiveHighlight ?? true;
   const ring = strokeWidth > 0 ? ringGap + strokeWidth : 0;
-  const outline = outlineWidth > 0 ? outlineWidth : 0;
+  const outline = Math.max(outlineWidth, 0);
   const highlightPad = showActiveHighlight ? radius * 0.35 : 0;
+
   return radius + ring + outline + highlightPad + 2;
 }

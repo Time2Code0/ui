@@ -46,7 +46,7 @@ export function Particle() {
           defaultValue={currencies[0]}
           itemToStringValue={(currency) => currency.value}
         >
-          <SelectTrigger className="w-fit min-w-none">
+          <SelectTrigger className="w-fit min-w-auto">
             <SelectValue>{(currency: Currency) => currency.value}</SelectValue>
           </SelectTrigger>
           <SelectPopup className="min-w-48">
@@ -60,11 +60,10 @@ export function Particle() {
         <GroupSeparator />
         <NumberField
           aria-label="Enter the amount"
-          className="gap-0"
           defaultValue={10}
           render={<NumberFieldGroup />}
         >
-          <NumberFieldInput className="text-left" />
+          <NumberFieldInput />
         </NumberField>
       </Group>
       <Group aria-label="Submit">

@@ -5,6 +5,8 @@ import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { defineDocs } from "fumadocs-mdx/macro";
 import { z } from "zod";
 
+import { isString } from "./type-guards";
+
 const docs = defineDocs({
   docs: {
     async: true,
@@ -21,10 +23,6 @@ const docs = defineDocs({
         })
         .optional(),
       overview: z.string().optional(),
-      /**
-       * Marks the page in the sidebar. Set `status: new` on pages added since
-       * the last release, and remove it again once the release is out.
-       */
       status: z.enum(["new"]).optional(),
     }),
   },
@@ -35,15 +33,11 @@ const docs = defineDocs({
   },
 });
 
-/**
- * Copies the frontmatter `status` onto page tree items, so the sidebar can
- * render a badge without touching `name` (used as plain text in search).
- */
 const statusPlugin: LoaderPlugin = {
   name: "status",
   transformPageTree: {
     file(node, filePath) {
-      if (!filePath) {
+      if (filePath === undefined || filePath === "") {
         return node;
       }
 
@@ -52,7 +46,7 @@ const statusPlugin: LoaderPlugin = {
       if (
         file?.format === "page" &&
         "status" in file.data &&
-        typeof file.data.status === "string"
+        isString(file.data.status)
       ) {
         return { ...node, status: file.data.status };
       }

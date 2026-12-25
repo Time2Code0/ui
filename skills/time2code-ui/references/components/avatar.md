@@ -48,6 +48,8 @@ Size comes from the `--avatar-size` custom property, and the fallback's font siz
 </Avatar>
 ```
 
+Square avatars (team or brand logos) take `radius="md" | "lg" | "xl"` instead of a rounded class; the default is `full`.
+
 Interactive avatar: use `render` instead of wrapping it in a button or link. It needs an accessible name; `alt` supplies one, a fallback-only avatar needs `aria-label`:
 
 ```tsx

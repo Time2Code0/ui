@@ -12,7 +12,6 @@ export const HERO_TILE = 0;
 const PERIOD_WIDTH = PERIOD.columns * TRACK.width;
 const PERIOD_HEIGHT = PERIOD.rows * TRACK.height;
 
-/** Center and size in pixels, relative to the center of the hero. */
 function tileOf({ column, columns, row, rows }: Placement) {
   return {
     height: rows * TRACK.height - GAP,
@@ -22,23 +21,29 @@ function tileOf({ column, columns, row, rows }: Placement) {
   };
 }
 
-export const TILES = [HERO, ...CELLS].map(tileOf);
+const HERO_RECT = tileOf(HERO);
 
-/** Distance to the closest repetition, in the range of half a period in either direction. */
+const TILES = [HERO_RECT, ...CELLS.map(tileOf)];
+
+export const TILE_COUNT = TILES.length;
+
+export const tileAt = (tile: number) => TILES[tile] ?? HERO_RECT;
+
 const wrap = (distance: number, period: number) =>
   distance - Math.round(distance / period) * period;
 
 /** Offsets that move a tile to the repetition closest to the center of the screen. */
 export const wrapX = (tile: number, cameraX: number) =>
-  -Math.round((TILES[tile].x + cameraX) / PERIOD_WIDTH) * PERIOD_WIDTH;
+  -Math.round((tileAt(tile).x + cameraX) / PERIOD_WIDTH) * PERIOD_WIDTH;
+
 export const wrapY = (tile: number, cameraY: number) =>
-  -Math.round((TILES[tile].y + cameraY) / PERIOD_HEIGHT) * PERIOD_HEIGHT;
+  -Math.round((tileAt(tile).y + cameraY) / PERIOD_HEIGHT) * PERIOD_HEIGHT;
 
 /** Position of a tile's center on screen, relative to the center of the screen. */
 export function positionOf(tile: number, camera: { x: number; y: number }) {
   return {
-    x: wrap(TILES[tile].x + camera.x, PERIOD_WIDTH),
-    y: wrap(TILES[tile].y + camera.y, PERIOD_HEIGHT),
+    x: wrap(tileAt(tile).x + camera.x, PERIOD_WIDTH),
+    y: wrap(tileAt(tile).y + camera.y, PERIOD_HEIGHT),
   };
 }
 
@@ -59,7 +64,7 @@ export function closestCell(camera: { x: number; y: number }) {
   let closest = HERO_TILE + 1;
   let closestDistance = Number.POSITIVE_INFINITY;
 
-  for (let tile = HERO_TILE + 1; tile < TILES.length; tile += 1) {
+  for (let tile = HERO_TILE + 1; tile < TILE_COUNT; tile += 1) {
     const { x, y } = positionOf(tile, camera);
     const distance = Math.hypot(x, y);
 
@@ -74,28 +79,31 @@ export function closestCell(camera: { x: number; y: number }) {
 
 /** The next cell in a direction: the closest one sharing a row (or column) with this one. */
 export function neighborOf(from: number, direction: Direction) {
-  const origin = TILES[from];
+  const origin = tileAt(from);
   const horizontal = direction === "left" || direction === "right";
   const sign = direction === "right" || direction === "down" ? 1 : -1;
   let neighbor = from;
   let lowestCost = Number.POSITIVE_INFINITY;
 
-  for (let tile = HERO_TILE + 1; tile < TILES.length; tile += 1) {
+  for (let tile = HERO_TILE + 1; tile < TILE_COUNT; tile += 1) {
     if (tile === from) {
       continue;
     }
 
-    const { x, y, width, height } = TILES[tile];
+    const { x, y, width, height } = tileAt(tile);
     const dx = wrap(x - origin.x, PERIOD_WIDTH);
     const dy = wrap(y - origin.y, PERIOD_HEIGHT);
     const along = (horizontal ? dx : dy) * sign;
     const across = Math.abs(horizontal ? dy : dx);
+
     const reach = horizontal
       ? (width + origin.width) / 2
       : (height + origin.height) / 2;
+
     const overlap = horizontal
       ? (height + origin.height) / 2
       : (width + origin.width) / 2;
+
     const cost = (along - reach) * 4 + across;
 
     if (along >= reach && across < overlap && cost < lowestCost) {

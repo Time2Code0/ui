@@ -1,6 +1,7 @@
 import type { Transition } from "motion/react";
 import type { HeatmapColumn } from "./heatmap-context";
 
+import { isNumber } from "../chart-utils/type-guards";
 import { getHeatmapContributionLevel } from "./heatmap-utils";
 
 /** Default enter duration when no motion props are passed (ms). */
@@ -40,18 +41,21 @@ export const HEATMAP_LOADING_CONCEAL_MS = 450;
 /** Share of the enter window used for random fade-in delays. */
 export const HEATMAP_ENTER_STAGGER_SPREAD = 0.6;
 
-function seededRandom(seed: number): () => number {
+function seededRandom(seed: number) {
   let state = seed % 2_147_483_647;
+
   if (state <= 0) {
     state += 2_147_483_646;
   }
+
   return () => {
     state = (state * 16_807) % 2_147_483_647;
+
     return (state - 1) / 2_147_483_646;
   };
 }
 
-export function heatmapCellSeed(column: number, row: number): number {
+export function heatmapCellSeed(column: number, row: number) {
   return column * 1009 + row * 9176;
 }
 
@@ -61,18 +65,18 @@ export interface HeatmapLevelRange {
 }
 
 /** Min/max contribution levels present in the dataset. */
-export function computeHeatmapLevelRange(
-  data: HeatmapColumn[]
-): HeatmapLevelRange {
+export function computeHeatmapLevelRange(data: HeatmapColumn[]) {
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
 
   for (const column of data) {
     for (const bin of column.bins) {
       const level = getHeatmapContributionLevel(bin.count);
+
       if (level < min) {
         min = level;
       }
+
       if (level > max) {
         max = level;
       }
@@ -90,11 +94,11 @@ export function computeHeatmapLevelRange(
 export function resolveHeatmapEnterFadeDurationSec(
   enterTransition: Transition | undefined,
   animationDurationMs: number
-): number {
+) {
   if (
     enterTransition &&
     "duration" in enterTransition &&
-    typeof enterTransition.duration === "number"
+    isNumber(enterTransition.duration)
   ) {
     return enterTransition.duration;
   }
@@ -117,12 +121,14 @@ export function computeHeatmapEnterFadeDelayMs({
   animationDurationMs: number;
   enterStaggerScale: number;
   fadeDurationSec: number;
-}): number {
+}) {
   const random = seededRandom(
     heatmapCellSeed(column, row) + revealEpoch * 524_287
   );
+
   const fadeMs = fadeDurationSec * 1000;
   const maxDelayMs = Math.max(0, animationDurationMs - fadeMs);
+
   const spreadMs =
     maxDelayMs *
     HEATMAP_ENTER_STAGGER_SPREAD *
@@ -136,14 +142,16 @@ export function heatmapLoadingCellParticipates(
   column: number,
   row: number,
   randomness: number
-): boolean {
+) {
   if (randomness >= 1) {
     return true;
   }
+
   if (randomness <= 0) {
     return false;
   }
 
   const random = seededRandom(heatmapCellSeed(column, row) + 73_133);
+
   return random() < randomness;
 }

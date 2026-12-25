@@ -18,7 +18,7 @@ import { Icon } from "@/registry/ui/icon";
 export function Particle() {
   return (
     <ContextMenu>
-      <ContextMenuTrigger className="flex h-32 w-full max-w-sm items-center justify-center rounded-lg border border-dashed text-foreground-muted text-sm">
+      <ContextMenuTrigger className="flex h-32 w-full max-w-sm items-center justify-center rounded-lg border border-dashed text-sm text-foreground-muted">
         Right click here
       </ContextMenuTrigger>
       <ContextMenuPopup>

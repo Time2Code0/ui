@@ -1,7 +1,5 @@
 "use client";
 
-import type { FormEvent } from "react";
-
 import { useState } from "react";
 
 import { Button } from "@/registry/ui/button";
@@ -11,17 +9,20 @@ import { Textarea } from "@/registry/ui/textarea";
 
 export function Particle() {
   const [loading, setLoading] = useState(false);
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
+
+  const handleFormSubmit = ({ message }: { message: string }) => {
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 800));
-    setLoading(false);
-    alert(`Message: ${formData.get("message") || ""}`);
+    setTimeout(() => {
+      setLoading(false);
+      alert(`Message: ${message}`);
+    }, 800);
   };
 
   return (
-    <Form className="flex w-full max-w-64 flex-col gap-4" onSubmit={onSubmit}>
+    <Form
+      className="flex w-full max-w-64 flex-col gap-4"
+      onFormSubmit={handleFormSubmit}
+    >
       <Field>
         <FieldLabel>Message</FieldLabel>
         <Textarea

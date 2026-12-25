@@ -27,25 +27,28 @@ export const DEFAULT_Y_DOMAIN_TWEEN_MS = 500;
 export const Y_DOMAIN_TWEEN_SKIP_THRESHOLD = 0.02;
 
 /** Resting phase for a given status before transition orchestration runs. */
-export function resolveRestingChartPhase(status: ChartStatus): ChartPhase {
+export function resolveRestingChartPhase(status: ChartStatus) {
   return status === "loading" ? "loading" : "ready";
 }
 
-export function isChartInteractionPhase(phase: ChartPhase): boolean {
+export function isChartInteractionPhase(phase: ChartPhase) {
   return phase === "ready";
 }
 
 /** Phases in which series draw their real stroke / fill (not loading chrome). */
-export function isSeriesContentPhase(phase: ChartPhase): boolean {
+export function isSeriesContentPhase(phase: ChartPhase) {
   return phase === "revealing" || phase === "ready" || phase === "exitingReady";
 }
+
+/** Y-domain of an axis that has no numeric data. */
+export const DEFAULT_Y_DOMAIN: [number, number] = [0, 100];
 
 export const DEFAULT_CHART_LIFECYCLE = {
   chartPhase: "ready",
   chartStatus: "ready",
   loadingLabel: undefined,
-  yDomainSkeletonByAxis: { left: [0, 100] as [number, number] },
-  yDomainTargetByAxis: { left: [0, 100] as [number, number] },
+  yDomainSkeletonByAxis: { left: DEFAULT_Y_DOMAIN },
+  yDomainTargetByAxis: { left: DEFAULT_Y_DOMAIN },
   yDomainTweenDuration: DEFAULT_Y_DOMAIN_TWEEN_MS,
 } as const satisfies {
   chartPhase: ChartPhase;

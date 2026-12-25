@@ -10,25 +10,49 @@ import { cn } from "cn";
 
 import { Icon } from "./icon";
 
-export type {
-  DateRange,
-  DayOfWeek,
-  DropdownProps,
-} from "@daypicker/react";
+export type { DateRange, DayOfWeek, DropdownProps } from "@daypicker/react";
 
 const buttonClassNames = cn(
-  "relative flex size-(--cell-size) items-center justify-center rounded-lg text-foreground text-sm not-in-data-selected:hover:bg-accent disabled:pointer-events-none disabled:opacity-50",
-  "[&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
+  "relative flex size-(--cell-size) items-center justify-center rounded-lg text-sm text-foreground not-in-data-selected:hover:bg-accent disabled:pointer-events-none disabled:opacity-50",
+  "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4"
 );
+
+function CalendarChevron({
+  className,
+  orientation,
+  ...props
+}: {
+  className?: string;
+  orientation?: "left" | "right" | "up" | "down";
+}) {
+  if (orientation === "left" || orientation === "right") {
+    return (
+      <Icon
+        aria-hidden="true"
+        className={cn(className, "rtl:rotate-180")}
+        icon={orientation === "left" ? ChevronLeftIcon : ChevronRightIcon}
+        {...props}
+      />
+    );
+  }
+
+  return (
+    <Icon
+      aria-hidden="true"
+      className={className}
+      icon={UnfoldMoreIcon}
+      {...props}
+    />
+  );
+}
 
 export function Calendar({
   className,
   classNames,
   showOutsideDays = true,
   components: userComponents,
-  mode = "single",
   ...props
-}: React.ComponentProps<typeof DayPicker>): React.ReactElement {
+}: React.ComponentProps<typeof DayPicker>) {
   const defaultClassNames = {
     button_next: buttonClassNames,
     button_previous: buttonClassNames,
@@ -36,12 +60,12 @@ export function Calendar({
     day: "size-(--cell-size) text-sm py-px",
     day_button: cn(
       buttonClassNames,
-      "in-data-disabled:pointer-events-none in-[.range-middle]:rounded-none in-[.range-end:not(.range-start)]:rounded-s-none in-[.range-start:not(.range-end)]:rounded-e-none in-[.range-middle]:in-data-selected:bg-accent in-data-selected:bg-foreground in-[.range-middle]:in-data-selected:text-foreground in-data-disabled:text-foreground-muted/70 in-data-outside:text-foreground-muted/70 in-data-selected:in-data-outside:text-background in-data-selected:text-background in-data-disabled:line-through outline-none in-[[data-selected]:not(.range-middle)]:transition-[color,background-color,border-radius,box-shadow] focus-visible:z-1 focus-visible:ring-[3px] focus-visible:ring-foreground/50"
+      "outline-none focus-visible:z-1 focus-visible:ring-3 focus-visible:ring-foreground/50 in-data-disabled:pointer-events-none in-data-disabled:text-foreground-muted/70 in-data-disabled:line-through in-data-outside:text-foreground-muted/70 in-data-selected:bg-foreground in-data-selected:text-background in-data-selected:in-data-outside:text-background in-[.range-end:not(.range-start)]:rounded-s-none in-[.range-middle]:rounded-none in-[.range-middle]:in-data-selected:bg-accent in-[.range-middle]:in-data-selected:text-foreground in-[.range-start:not(.range-end)]:rounded-e-none in-[[data-selected]:not(.range-middle)]:transition-[color,background-color,border-radius,box-shadow]"
     ),
     dropdown: "absolute bg-background inset-0 opacity-0",
     dropdown_root: cn(
-      "relative h-8 rounded-lg border px-[calc(--spacing(3)-1px)] has-focus:border-foreground has-focus:ring-[3px] has-focus:ring-foreground/50",
-      "[&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-me-1"
+      "relative h-8 rounded-lg border px-[calc(--spacing(3)-1px)] has-focus:border-foreground has-focus:ring-3 has-focus:ring-foreground/50",
+      "[&_svg]:pointer-events-none [&_svg]:-me-1 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4"
     ),
     dropdowns:
       "w-full flex items-center text-sm justify-center h-(--cell-size) gap-1.5 *:[span]:font-medium",
@@ -63,88 +87,34 @@ export function Calendar({
     weekday:
       "size-(--cell-size) p-0 text-xs font-medium text-foreground-muted/70",
   };
-  const mergedClassNames: typeof defaultClassNames = Object.keys(
-    defaultClassNames
-  ).reduce(
-    (acc, key) => {
-      const userClass = classNames?.[key as keyof typeof classNames];
-      const baseClass =
-        defaultClassNames[key as keyof typeof defaultClassNames];
 
-      acc[key as keyof typeof defaultClassNames] = userClass
-        ? cn(baseClass, userClass)
-        : baseClass;
+  const userClassNames = new Map(Object.entries(classNames ?? {}));
 
-      return acc;
-    },
-    { ...defaultClassNames } as typeof defaultClassNames
+  const mergedClassNames = Object.fromEntries(
+    Object.entries(defaultClassNames).map(([key, defaultClassName]) => [
+      key,
+      cn(defaultClassName, userClassNames.get(key)),
+    ])
   );
 
-  const defaultComponents = {
-    // biome-ignore lint/correctness/noNestedComponentDefinitions: we follow the official implementation
-    Chevron: ({
-      className: chevronClassName,
-      orientation,
-      ...chevronProps
-    }: {
-      className?: string;
-      orientation?: "left" | "right" | "up" | "down";
-    }): React.ReactElement => {
-      if (orientation === "left") {
-        return (
-          <Icon
-            aria-hidden="true"
-            className={cn(chevronClassName, "rtl:rotate-180")}
-            icon={ChevronLeftIcon}
-            {...chevronProps}
-          />
-        );
-      }
-
-      if (orientation === "right") {
-        return (
-          <Icon
-            aria-hidden="true"
-            className={cn(chevronClassName, "rtl:rotate-180")}
-            icon={ChevronRightIcon}
-            {...chevronProps}
-          />
-        );
-      }
-
-      return (
-        <Icon
-          aria-hidden="true"
-          className={chevronClassName}
-          icon={UnfoldMoreIcon}
-          {...chevronProps}
-        />
-      );
-    },
-  };
-
   const mergedComponents = {
-    ...defaultComponents,
+    Chevron: CalendarChevron,
     ...userComponents,
-  };
-
-  const dayPickerProps = {
-    className: cn("w-fit [--cell-size:--spacing(9)]", className),
-    classNames: mergedClassNames,
-    components: mergedComponents,
-    "data-slot": "calendar",
-    formatters: {
-      formatMonthDropdown: (date: Date) =>
-        date.toLocaleString("default", { month: "short" }),
-    } as React.ComponentProps<typeof DayPicker>["formatters"],
-    mode,
-    showOutsideDays,
-    ...props,
   };
 
   return (
     <DayPicker
-      {...(dayPickerProps as React.ComponentProps<typeof DayPicker>)}
+      className={cn("w-fit [--cell-size:--spacing(9)]", className)}
+      classNames={mergedClassNames}
+      components={mergedComponents}
+      data-slot="calendar"
+      formatters={{
+        formatMonthDropdown: (date) =>
+          date.toLocaleString("default", { month: "short" }),
+      }}
+      mode="single"
+      showOutsideDays={showOutsideDays}
+      {...props}
     />
   );
 }

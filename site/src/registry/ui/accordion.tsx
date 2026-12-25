@@ -6,16 +6,14 @@ import { cn } from "cn";
 
 import { Icon } from "./icon";
 
-export function Accordion(
-  props: AccordionPrimitive.Root.Props
-): React.ReactElement {
+export function Accordion(props: AccordionPrimitive.Root.Props) {
   return <AccordionPrimitive.Root data-slot="accordion" {...props} />;
 }
 
 export function AccordionItem({
   className,
   ...props
-}: AccordionPrimitive.Item.Props): React.ReactElement {
+}: AccordionPrimitive.Item.Props) {
   return (
     <AccordionPrimitive.Item
       className={cn("border-b last:border-b-0", className)}
@@ -29,12 +27,12 @@ export function AccordionTrigger({
   className,
   children,
   ...props
-}: AccordionPrimitive.Trigger.Props): React.ReactElement {
+}: AccordionPrimitive.Trigger.Props) {
   return (
     <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger
         className={cn(
-          "flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-md py-4 text-left font-medium text-sm outline-none transition-all focus-visible:ring-[3px] focus-visible:ring-foreground disabled:pointer-events-none disabled:opacity-50 data-panel-open:*:data-[slot=accordion-indicator]:rotate-180",
+          "flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-md py-4 text-start text-sm font-medium transition-all outline-none focus-visible:ring-3 focus-visible:ring-foreground disabled:pointer-events-none disabled:opacity-50 data-panel-open:*:data-[slot=accordion-indicator]:rotate-180",
           className
         )}
         data-slot="accordion-trigger"
@@ -55,10 +53,10 @@ export function AccordionPanel({
   className,
   children,
   ...props
-}: AccordionPrimitive.Panel.Props): React.ReactElement {
+}: AccordionPrimitive.Panel.Props) {
   return (
     <AccordionPrimitive.Panel
-      className="h-(--accordion-panel-height) overflow-hidden text-foreground-muted text-sm transition-[height] duration-200 ease-in-out data-ending-style:h-0 data-starting-style:h-0"
+      className="h-(--accordion-panel-height) overflow-hidden text-sm text-foreground-muted transition-[height] duration-200 ease-in-out data-ending-style:h-0 data-starting-style:h-0"
       data-slot="accordion-panel"
       {...props}
     >

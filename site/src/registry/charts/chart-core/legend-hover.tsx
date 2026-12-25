@@ -1,6 +1,8 @@
 "use client";
 
-import { createContext, type ReactNode, use, useMemo } from "react";
+import type { ReactNode } from "react";
+
+import { createContext, use, useMemo } from "react";
 
 interface ChartLegendHoverContextValue {
   hoveredIndex: number | null;
@@ -31,14 +33,11 @@ export function ChartLegendHoverProvider({
   );
 }
 
-export function useChartLegendHover(): ChartLegendHoverContextValue {
+export function useChartLegendHover() {
   const context = use(ChartLegendHoverContext);
-  return (
-    context ?? {
-      hoveredIndex: null,
-      setHoveredIndex: () => {
-        /* noop outside ChartLegendHoverProvider */
-      },
-    }
-  );
+
+  return {
+    hoveredIndex: context?.hoveredIndex ?? null,
+    setHoveredIndex: context?.setHoveredIndex,
+  };
 }

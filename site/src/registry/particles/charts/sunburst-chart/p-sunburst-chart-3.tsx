@@ -2,7 +2,7 @@
 
 import type { SunburstNode } from "@/registry/charts/sunburst-chart/sunburst";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import {
   Legend,
@@ -98,16 +98,23 @@ function findSunburstNodeById(
   id: string,
   parentId: string | null = null
 ): SunburstNode | null {
-  const nodeId = parentId ? `${parentId} / ${node.name}` : node.name;
+  const nodeId =
+    parentId !== null && parentId !== ""
+      ? `${parentId} / ${node.name}`
+      : node.name;
+
   if (nodeId === id) {
     return node;
   }
+
   for (const child of node.children ?? []) {
     const found = findSunburstNodeById(child, id, nodeId);
+
     if (found) {
       return found;
     }
   }
+
   return null;
 }
 
@@ -124,10 +131,13 @@ function sunburstLegendForFocus(data: SunburstNode, focusId: string) {
   for (const child of children) {
     const childId =
       focusId === rootId ? child.name : `${focusId} / ${child.name}`;
+
     const arc = arcs.find((entry) => entry.id === childId);
+
     if (!arc) {
       continue;
     }
+
     items.push({
       color: `var(--color-chart-${(arc.categoryIndex % 5) + 1})`,
       label: child.name,
@@ -146,6 +156,7 @@ export function Particle() {
   const { arcs, rootId } = useMemo(() => buildArcs(sunburstDemoData), []);
   const [focusId, setFocusId] = useState(rootId);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
   const [legendHoveredIndex, setLegendHoveredIndex] = useState<number | null>(
     null
   );
@@ -157,42 +168,47 @@ export function Particle() {
 
   const legendIndexByArc = useMemo(() => {
     const map = new Map<number, number>();
+
     for (const [legendIndex, arcIndex] of legendResult.arcIndices.entries()) {
       map.set(arcIndex, legendIndex);
     }
+
     return map;
   }, [legendResult.arcIndices]);
 
-  useEffect(() => {
-    setFocusId(rootId);
-  }, [rootId]);
+  const handleLegendHoverChange = useCallback(
+    (legendIndex: number | null) => {
+      setLegendHoveredIndex(legendIndex);
 
-  useEffect(() => {
-    if (legendHoveredIndex != null) {
-      const arcIndex = legendResult.arcIndices[legendHoveredIndex];
-      if (arcIndex != null) {
-        setHoveredIndex(arcIndex);
-      }
-      return;
-    }
-    setHoveredIndex((current) =>
-      current != null && legendIndexByArc.has(current) ? null : current
-    );
-  }, [legendHoveredIndex, legendResult.arcIndices, legendIndexByArc]);
+      setHoveredIndex((current) => {
+        if (legendIndex !== null) {
+          return legendResult.arcIndices[legendIndex] ?? current;
+        }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset hover when drill focus changes
-  useEffect(() => {
+        return current !== null && legendIndexByArc.has(current)
+          ? null
+          : current;
+      });
+    },
+    [legendResult.arcIndices, legendIndexByArc]
+  );
+
+  const handleFocusChange = useCallback((id: string) => {
+    setFocusId(id);
     setHoveredIndex(null);
     setLegendHoveredIndex(null);
-  }, [focusId]);
+  }, []);
 
   const handleArcHoverChange = useCallback(
     (arcIndex: number | null) => {
       setHoveredIndex(arcIndex);
-      if (arcIndex == null) {
+
+      if (arcIndex === null) {
         setLegendHoveredIndex(null);
+
         return;
       }
+
       setLegendHoveredIndex(legendIndexByArc.get(arcIndex) ?? null);
     },
     [legendIndexByArc]
@@ -204,7 +220,7 @@ export function Particle() {
         data={sunburstDemoData}
         focusId={focusId}
         hoveredIndex={hoveredIndex}
-        onFocusChange={setFocusId}
+        onFocusChange={handleFocusChange}
         onHoverChange={handleArcHoverChange}
         size={280}
       >
@@ -217,7 +233,7 @@ export function Particle() {
         className="flex-row flex-wrap justify-center gap-x-4 gap-y-1"
         hoveredIndex={legendHoveredIndex}
         items={legendResult.items}
-        onHoverChange={setLegendHoveredIndex}
+        onHoverChange={handleLegendHoverChange}
         title="Categories"
       >
         <LegendItemComponent className="flex items-center gap-1.5">

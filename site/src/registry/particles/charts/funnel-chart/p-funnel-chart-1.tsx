@@ -1,5 +1,7 @@
 "use client";
 
+import type { FunnelStage } from "@/registry/charts/funnel-chart/funnel-chart";
+
 import { useState } from "react";
 
 import {
@@ -8,10 +10,7 @@ import {
   LegendLabel,
   LegendMarker,
 } from "@/registry/charts/chart-legend/legend";
-import {
-  FunnelChart,
-  type FunnelStage,
-} from "@/registry/charts/funnel-chart/funnel-chart";
+import { FunnelChart } from "@/registry/charts/funnel-chart/funnel-chart";
 
 const funnelData: FunnelStage[] = [
   { displayValue: "12.4k", label: "Visitors", value: 12_400 },
@@ -23,15 +22,17 @@ const funnelData: FunnelStage[] = [
 
 export function Particle() {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
   const legendItems = funnelData.map((d) => ({
     color: "var(--color-chart-1)",
     label: d.label,
     value: d.value,
   }));
+
   return (
     <div className="flex flex-col gap-4">
       <FunnelChart
-        className="max-h-[350px]"
+        className="max-h-87.5"
         color="var(--color-chart-1)"
         data={funnelData}
         hoveredIndex={hoveredIndex}

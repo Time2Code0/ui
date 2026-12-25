@@ -35,12 +35,12 @@ Each helper returns a CSS gradient string. `opacities` lists the opacity at each
 masks.linear({ direction: "to-bottom", opacities: [1, 1, 0] })
 ```
 
-| Option      | Type                                                   | Default      | Description                                  |
-| ----------- | ------------------------------------------------------ | ------------ | -------------------------------------------- |
-| `direction` | `"to-top" \| "to-right" \| "to-bottom" \| "to-left"` | `"to-right"` | Direction of the gradient                    |
-| `opacities` | `number[]`                                             | `[1, 0]`     | Opacity at each stop                         |
-| `positions` | `(number \| string)[]`                                 |              | Stop positions from `0` to `1`, or CSS lengths |
-| `rotate`    | `number`                                               | `0`          | Extra rotation in degrees                    |
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `direction` | `"to-top" \| "to-right" \| "to-bottom" \| "to-left"` | `"to-right"` | Direction of the gradient |
+| `opacities` | `number[]` | `[1, 0]` | Opacity at each stop |
+| `positions` | `(number \| string)[]` |  | Stop positions from `0` to `1`, or CSS lengths |
+| `rotate` | `number` | `0` | Extra rotation in degrees |
 
 ### masks.customLinear
 
@@ -50,12 +50,12 @@ Builds a linear mask from a function that maps a position between `0` and `1` to
 masks.customLinear({ opacityFn: (position) => Math.sin(position * Math.PI), stops: 20 })
 ```
 
-| Option      | Type                             | Default      | Description                    |
-| ----------- | -------------------------------- | ------------ | ------------------------------ |
-| `opacityFn` | `(position: number) => number`   |              | Opacity for a position         |
-| `stops`     | `number`                         | `10`         | Number of gradient stops       |
-| `direction` | `Direction`                      | `"to-right"` | Direction of the gradient      |
-| `rotate`    | `number`                         | `0`          | Extra rotation in degrees      |
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `opacityFn` | `(position: number) => number` |  | Opacity for a position |
+| `stops` | `number` | `10` | Number of gradient stops |
+| `direction` | `Direction` | `"to-right"` | Direction of the gradient |
+| `rotate` | `number` | `0` | Extra rotation in degrees |
 
 ### masks.circle and masks.ellipse
 
@@ -65,10 +65,10 @@ Radial masks that fade from the center outwards. `circle` stays round, `ellipse`
 masks.circle({ opacities: [1, 1, 0] })
 ```
 
-| Option      | Type       | Default  | Description                       |
-| ----------- | ---------- | -------- | --------------------------------- |
-| `opacities` | `number[]` | `[1, 0]` | Opacity at each stop              |
-| `positions` | `number[]` |          | Stop positions from `0` to `1`    |
+| Option      | Type       | Default  | Description                    |
+| ----------- | ---------- | -------- | ------------------------------ |
+| `opacities` | `number[]` | `[1, 0]` | Opacity at each stop           |
+| `positions` | `number[]` |          | Stop positions from `0` to `1` |
 
 ## API Reference
 
@@ -76,7 +76,7 @@ masks.circle({ opacities: [1, 1, 0] })
 
 Accepts every prop of `motion.div`.
 
-| Prop    | Type                            | Description                    |
-| ------- | ------------------------------- | ------------------------------ |
-| `image` | `string \| MotionValue<string>` | Value for `mask-image`         |
-| `size`  | `string \| MotionValue<string>` | Value for `mask-size`          |
+| Prop    | Type                            | Description            |
+| ------- | ------------------------------- | ---------------------- |
+| `image` | `string \| MotionValue<string>` | Value for `mask-image` |
+| `size`  | `string \| MotionValue<string>` | Value for `mask-size`  |

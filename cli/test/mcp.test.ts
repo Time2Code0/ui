@@ -1,3 +1,6 @@
+import type { JsonObject } from "../src/utils/json";
+import type { RegistryServer } from "./helpers/registry-server.fixture";
+
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -7,43 +10,45 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { mergeConfig, writeMcpConfig } from "../src/commands/mcp";
 import { createServer } from "../src/mcp/server";
-import { createFixture } from "./helpers/fixtures";
-import {
-  type RegistryServer,
-  startRegistryServer,
-} from "./helpers/registry-server";
-
-let registry: RegistryServer;
-let client: Client;
-
-beforeAll(async () => {
-  registry = await startRegistryServer();
-  vi.stubEnv("REGISTRY_URL", registry.url);
-
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
-  await createServer().connect(serverTransport);
-  client = new Client({ name: "test", version: "1.0.0" });
-  await client.connect(clientTransport);
-});
-
-afterAll(async () => {
-  await client.close();
-  await registry.close();
-  vi.unstubAllEnvs();
-});
-
-async function callTool(name: string, args: Record<string, unknown> = {}) {
-  const result = await client.callTool({ arguments: args, name });
-  const [content] = result.content as { text: string; type: "text" }[];
-  return { isError: result.isError, text: content.text };
-}
+import { createFixture } from "./helpers/project.fixture";
+import { startRegistryServer } from "./helpers/registry-server.fixture";
 
 describe("MCP server", () => {
+  let registry: RegistryServer;
+  let client: Client;
+
+  beforeAll(async () => {
+    registry = await startRegistryServer();
+    vi.stubEnv("REGISTRY_URL", registry.url);
+
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+
+    await createServer().connect(serverTransport);
+    client = new Client({ name: "test", version: "1.0.0" });
+    await client.connect(clientTransport);
+  });
+
+  afterAll(async () => {
+    await client.close();
+    await registry.close();
+    vi.unstubAllEnvs();
+  });
+
+  async function callTool(name: string, args: JsonObject = {}) {
+    const result = await client.callTool({ arguments: args, name });
+    const [content] = result.content;
+
+    return {
+      isError: result.isError,
+      text: content?.type === "text" ? content.text : "",
+    };
+  }
+
   it("registers the registry tools", async () => {
     const { tools } = await client.listTools();
 
-    expect(tools.map((tool) => tool.name).sort()).toEqual([
+    expect(tools.map((tool) => tool.name).toSorted()).toStrictEqual([
       "get_add_command",
       "get_audit_checklist",
       "get_item_examples",
@@ -55,10 +60,12 @@ describe("MCP server", () => {
 
   it("lists and searches items", async () => {
     const list = await callTool("list_items", { kinds: ["ui"] });
+
     expect(list.text).toContain("Found 2 items.");
     expect(list.text).toContain("- button (ui)");
 
     const search = await callTool("search_items", { query: "login" });
+
     expect(search.text).toContain('Found 1 items matching "login"');
     expect(search.text).toContain("- login-01 (block)");
   });
@@ -86,7 +93,8 @@ describe("MCP server", () => {
     const result = await callTool("list_items");
 
     vi.stubEnv("REGISTRY_URL", registry.url);
-    expect(result.isError).toBe(true);
+
+    expect(result.isError).toBeTruthy();
     expect(result.text).toContain("Could not reach the registry");
   });
 });
@@ -101,8 +109,8 @@ describe("mcp init", () => {
 
     expect(file).toBe(path.join(cwd, ".mcp.json"));
     expect(
-      JSON.parse(await readFile(path.join(cwd, ".mcp.json"), "utf8"))
-    ).toEqual({
+      JSON.parse(await readFile(path.join(cwd, ".mcp.json"), "utf-8"))
+    ).toStrictEqual({
       mcpServers: {
         other: { command: "other" },
         time2code: { args: ["time2code@latest", "mcp"], command: "npx" },
@@ -113,15 +121,15 @@ describe("mcp init", () => {
   it("creates nested config files and skips global ones", async () => {
     const cwd = await createFixture({});
 
-    expect(await writeMcpConfig(cwd, "vscode")).toBe(
+    await expect(writeMcpConfig(cwd, "vscode")).resolves.toBe(
       path.join(cwd, ".vscode/mcp.json")
     );
-    expect(await writeMcpConfig(cwd, "codex")).toBeNull();
+    await expect(writeMcpConfig(cwd, "codex")).resolves.toBeNull();
   });
 
   it("merges objects deeply and replaces arrays", () => {
     expect(
       mergeConfig({ a: { b: 1, list: [1] } }, { a: { c: 2, list: [2] } })
-    ).toEqual({ a: { b: 1, c: 2, list: [2] } });
+    ).toStrictEqual({ a: { b: 1, c: 2, list: [2] } });
   });
 });

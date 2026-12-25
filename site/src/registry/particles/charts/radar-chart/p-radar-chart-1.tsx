@@ -21,7 +21,6 @@ import { RadarChart } from "@/registry/charts/radar-chart/radar-chart";
 import { RadarGrid } from "@/registry/charts/radar-chart/radar-grid";
 import { RadarLabels } from "@/registry/charts/radar-chart/radar-labels";
 
-// Campaign data with normalized values (0-100)
 const campaignData: RadarData[] = [
   {
     color: "#3b82f6",
@@ -69,7 +68,6 @@ const campaignData: RadarData[] = [
   },
 ];
 
-// Campaign performance metrics
 const metrics: RadarMetric[] = [
   { key: "engagement", label: "Engagement" },
   { key: "pagesPerSession", label: "Pages/Session" },
@@ -81,7 +79,6 @@ const metrics: RadarMetric[] = [
 export function Particle() {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
-  // Convert radar data to legend items
   const legendItems: LegendItemData[] = campaignData.map((d, index) => ({
     color: d.color ?? `var(--color-chart-${index + 1})`,
     label: d.label,
@@ -90,10 +87,9 @@ export function Particle() {
   }));
 
   return (
-    <div className="flex w-full min-w-0 max-w-full flex-col items-center justify-center gap-8 lg:w-auto lg:flex-row lg:gap-12">
-      {/* Chart */}
+    <div className="flex w-full max-w-full min-w-0 flex-col items-center justify-center gap-8 lg:w-auto lg:flex-row lg:gap-12">
       <RadarChart
-        className="w-full max-w-[400px] lg:w-[400px] lg:shrink-0"
+        className="w-full max-w-100 lg:w-100 lg:shrink-0"
         data={campaignData}
         hoveredIndex={hoveredIndex}
         metrics={metrics}
@@ -107,7 +103,6 @@ export function Particle() {
         ))}
       </RadarChart>
 
-      {/* Legend */}
       <Legend
         hoveredIndex={hoveredIndex}
         items={legendItems}

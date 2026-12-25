@@ -1,5 +1,14 @@
 "use client";
 
+import type { SpringConfig } from "../chart-core/chart-config-context";
+import type {
+  BandConfig,
+  LineConfig,
+  Margin,
+  TooltipData,
+} from "../chart-core/chart-context";
+import type { ChartDatum } from "../chart-utils/chart-data";
+import type { TooltipRow } from "./tooltip-content";
 import type { IndicatorFadeEdges } from "./tooltip-indicator";
 
 import { memo, useEffect, useMemo } from "react";
@@ -9,22 +18,20 @@ import { motion, useSpring } from "motion/react";
 
 import {
   resolveTooltipBoxMotion,
-  type SpringConfig,
   useChartConfig,
 } from "../chart-core/chart-config-context";
 import {
   chartCssVars,
-  type LineConfig,
-  type Margin,
-  type TooltipData,
   useChart,
   useChartPortalContainer,
   useChartStable,
 } from "../chart-core/chart-context";
+import { readNumber } from "../chart-utils/chart-data";
 import { formatBandRange, weekdayDateFmt } from "../chart-utils/formatters";
+import { isFunction, isNumber, isString } from "../chart-utils/type-guards";
 import { DateTicker } from "./date-ticker";
-import { TooltipBox, type TooltipBoxProps } from "./tooltip-box";
-import { TooltipContent, type TooltipRow } from "./tooltip-content";
+import { TooltipBox } from "./tooltip-box";
+import { TooltipContent } from "./tooltip-content";
 import { TooltipDot } from "./tooltip-dot";
 import { TooltipIndicator } from "./tooltip-indicator";
 
@@ -41,10 +48,7 @@ export interface ChartTooltipProps {
   /** Custom class name */
   className?: string;
   /** Custom content renderer for the tooltip box */
-  content?: (props: {
-    point: Record<string, unknown>;
-    index: number;
-  }) => React.ReactNode;
+  content?: (props: { point: ChartDatum; index: number }) => React.ReactNode;
   /**
    * Spring damping for the floating tooltip panel when `matchCrosshair` is `false`.
    * `0` disables spring motion (instant).
@@ -57,9 +61,7 @@ export interface ChartTooltipProps {
    * Override tooltip dot fill. When omitted and `rows` is set, dot colors match row colors.
    * When a function, receives the hovered point and line config.
    */
-  dotColor?:
-    | string
-    | ((point: Record<string, unknown>, line: LineConfig) => string);
+  dotColor?: string | ((point: ChartDatum, line: LineConfig) => string);
   /** `dot` variant: halo opacity (0–1). @default 0.3 */
   dotHaloOpacity?: number;
   /**
@@ -90,7 +92,7 @@ export interface ChartTooltipProps {
    * (e.g. for candlestick: match candle color from close vs open).
    * @default --color-foreground
    */
-  indicatorColor?: string | ((point: Record<string, unknown>) => string);
+  indicatorColor?: string | ((point: ChartDatum) => string);
   /** SVG stroke dash pattern for the crosshair. Omit for solid. */
   indicatorDasharray?: string;
   /** Vertical crosshair fade: `both`, `top`, `bottom`, or `none` (solid). @default "both" */
@@ -106,7 +108,7 @@ export interface ChartTooltipProps {
   /** Inline styles for the tooltip panel (background, blur, etc.). */
   panelStyle?: React.CSSProperties;
   /** Custom row renderer - return array of TooltipRow */
-  rows?: (point: Record<string, unknown>) => TooltipRow[];
+  rows?: (point: ChartDatum) => TooltipRow[];
   /**
    * Whether to show the crosshair indicator line. Defaults to `true` for
    * line / area / composed / scatter charts, `false` inside `BarChart`
@@ -126,26 +128,27 @@ interface ChartTooltipInnerProps extends ChartTooltipProps {
   container: HTMLElement;
 }
 
-/**
- * Hovered point for nearest-point hover: `activeDataKey`'s point, else the
- * first series with a value in the row. Positions are plot-relative.
- */
 function resolveActivePoint(
   tooltipData: TooltipData | null,
   lines: LineConfig[]
-): { line: LineConfig; index: number; x: number; y: number } | null {
+) {
   if (!tooltipData) {
     return null;
   }
+
   const { activeDataKey, xPositions, yPositions } = tooltipData;
   const hasY = (line: LineConfig) => yPositions[line.dataKey] !== undefined;
+
   const line =
     lines.find((l) => l.dataKey === activeDataKey && hasY(l)) ??
     lines.find(hasY);
+
   const y = line ? yPositions[line.dataKey] : undefined;
+
   if (!line || y === undefined) {
     return null;
   }
+
   return {
     index: lines.indexOf(line),
     line,
@@ -154,7 +157,6 @@ function resolveActivePoint(
   };
 }
 
-/** TooltipBox position props for the hovered row / point. */
 function resolveBoxPlacement({
   activePoint,
   tooltipData,
@@ -169,11 +171,8 @@ function resolveBoxPlacement({
   margin: Margin;
   isHorizontal: boolean;
   xWithMargin: number;
-}): Pick<TooltipBoxProps, "x" | "y" | "top" | "flipX" | "replayOnFlip"> {
+}) {
   if (activePoint) {
-    // Beside the hovered point, vertically centred + clamped. The side is
-    // picked from the column so a column's points share it, and a flip springs
-    // across rather than replaying the entrance.
     return {
       flipX: xWithMargin,
       replayOnFlip: false,
@@ -181,416 +180,19 @@ function resolveBoxPlacement({
       y: activePoint.y + margin.top,
     };
   }
+
   if (isHorizontal) {
-    // Horizontal charts: centre on the first line's y (middle of the bar).
     const firstLineDataKey = lines[0]?.dataKey;
-    const firstLineY = firstLineDataKey
-      ? (tooltipData?.yPositions[firstLineDataKey] ?? 0)
-      : 0;
+
+    const firstLineY =
+      firstLineDataKey !== undefined && firstLineDataKey !== ""
+        ? (tooltipData?.yPositions[firstLineDataKey] ?? 0)
+        : 0;
+
     return { x: xWithMargin, y: firstLineY + margin.top };
   }
+
   return { top: margin.top, x: xWithMargin, y: margin.top };
-}
-
-const ChartTooltipInner = memo(function ChartTooltipInner({
-  showDatePill = true,
-  showCrosshair: showCrosshairProp,
-  showDots = true,
-  dotVariant = "dot",
-  dotSize = 5,
-  dotHaloScale,
-  dotHaloOpacity,
-  dotRadiusFraction,
-  dotScale = 1,
-  dotStrokeWidth,
-  indicatorColor: indicatorColorProp,
-  content,
-  rows: rowsRenderer,
-  dotColor: dotColorProp,
-  children,
-  className = "",
-  container,
-  springConfig,
-  matchCrosshair = false,
-  damping,
-  indicatorDasharray,
-  indicatorFadeEdges,
-  indicatorFadeLength,
-  boxSpringConfig,
-  panelStyle,
-  backgroundColor,
-  dateLabels: dateLabelsProp,
-  exit = true,
-}: ChartTooltipInnerProps) {
-  const {
-    tooltipData,
-    width,
-    height,
-    innerHeight,
-    margin,
-    columnWidth,
-    lines,
-    bands,
-    xAccessor,
-    dateLabels: contextDateLabels,
-    containerRef,
-    orientation,
-    barXAccessor,
-    bandWidth,
-    squareSnap,
-    nearestPointHover,
-  } = useChart();
-  const tooltipBands = useMemo(
-    () => (bands ?? []).filter((band) => band.showInTooltip),
-    [bands]
-  );
-  const { tooltipSpring } = useChartConfig();
-  const dateLabels = dateLabelsProp ?? contextDateLabels;
-
-  const isHorizontal = orientation === "horizontal";
-  // Bar charts (any orientation) and nearest-point hover (jittered scatter)
-  // hide the crosshair line by default.
-  const showCrosshair =
-    showCrosshairProp ?? !(barXAccessor || nearestPointHover);
-  const discreteInteraction = dateLabels.length > 60;
-
-  const resolvedDotSize = useMemo(() => {
-    if (dotVariant !== "ring" || !bandWidth || lines.length === 0) {
-      return dotSize * dotScale;
-    }
-    const seriesCount = lines.length;
-    const gap = squareSnap?.groupGap ?? (seriesCount > 1 ? 4 : 0);
-    const squareSize = (bandWidth - gap * (seriesCount - 1)) / seriesCount;
-    return (squareSize / 2) * dotScale;
-  }, [
-    bandWidth,
-    dotScale,
-    dotSize,
-    dotVariant,
-    lines.length,
-    squareSnap?.groupGap,
-  ]);
-  const boxMotion = useMemo(() => {
-    if (boxSpringConfig) {
-      return {
-        animate: !discreteInteraction,
-        springConfig: boxSpringConfig,
-      };
-    }
-    if (matchCrosshair) {
-      return {
-        animate: !discreteInteraction,
-        springConfig: springConfig ?? tooltipSpring,
-      };
-    }
-    return resolveTooltipBoxMotion(damping);
-  }, [
-    boxSpringConfig,
-    damping,
-    discreteInteraction,
-    matchCrosshair,
-    springConfig,
-    tooltipSpring,
-  ]);
-
-  const visible = tooltipData !== null;
-  const x = tooltipData?.x ?? 0;
-  const xWithMargin = x + margin.left;
-
-  // Nearest-point hover (jittered scatter): the dot and panel follow the
-  // hovered point, not the column / first series.
-  const activePoint = nearestPointHover
-    ? resolveActivePoint(tooltipData, lines)
-    : null;
-  const boxPlacement = resolveBoxPlacement({
-    activePoint,
-    isHorizontal,
-    lines,
-    margin,
-    tooltipData,
-    xWithMargin,
-  });
-
-  const tooltipRows = useMemo(() => {
-    if (!tooltipData) {
-      return [];
-    }
-
-    if (rowsRenderer) {
-      return rowsRenderer(tooltipData.point);
-    }
-
-    // Default: generate rows from registered lines, then `<Band>` ranges.
-    // With nearest-point hover (jittered scatter) a row may hold only some
-    // series — skip the rest.
-    const rowLines = nearestPointHover
-      ? lines.filter(
-          (line) => typeof tooltipData.point[line.dataKey] === "number"
-        )
-      : lines;
-    const rows: TooltipRow[] = rowLines.map((line) => ({
-      color: line.stroke,
-      label: line.dataKey,
-      value: (tooltipData.point[line.dataKey] as number) ?? 0,
-    }));
-    for (const band of tooltipBands) {
-      const value = formatBandRange(
-        tooltipData.point,
-        band.upperKey,
-        band.lowerKey
-      );
-      if (value != null) {
-        rows.push({ color: band.color, label: band.label, value });
-      }
-    }
-    return rows;
-  }, [tooltipData, lines, tooltipBands, rowsRenderer, nearestPointHover]);
-
-  // One dot per band edge (deduped; edges shared with a `<Line>` use its dot).
-  const bandDots = useMemo(() => {
-    const lineKeys = new Set(lines.map((line) => line.dataKey));
-    const seen = new Set<string>();
-    const dots: { key: string; color: string }[] = [];
-    for (const band of tooltipBands) {
-      for (const key of [band.upperKey, band.lowerKey]) {
-        if (lineKeys.has(key) || seen.has(key)) {
-          continue;
-        }
-        seen.add(key);
-        dots.push({ color: band.color, key });
-      }
-    }
-    return dots;
-  }, [lines, tooltipBands]);
-
-  const resolveDotColor = useMemo(
-    () =>
-      (line: LineConfig, index: number): string => {
-        if (rowsRenderer && tooltipRows[index]?.color) {
-          return tooltipRows[index].color;
-        }
-        if (dotColorProp != null) {
-          if (typeof dotColorProp === "function" && tooltipData) {
-            return dotColorProp(tooltipData.point, line);
-          }
-          if (typeof dotColorProp === "string") {
-            return dotColorProp;
-          }
-        }
-        return line.stroke;
-      },
-    [dotColorProp, rowsRenderer, tooltipData, tooltipRows]
-  );
-
-  // Resolve indicator color (static or from hovered point)
-  const indicatorColor = useMemo(() => {
-    if (indicatorColorProp == null) {
-      return chartCssVars.crosshair;
-    }
-    if (typeof indicatorColorProp === "function") {
-      return tooltipData
-        ? indicatorColorProp(tooltipData.point)
-        : chartCssVars.crosshair;
-    }
-    return indicatorColorProp;
-  }, [indicatorColorProp, tooltipData]);
-
-  // Title from date or category
-  const title = useMemo(() => {
-    if (!tooltipData) {
-      return;
-    }
-    // For bar charts (horizontal or vertical), use the category name
-    if (barXAccessor) {
-      return barXAccessor(tooltipData.point);
-    }
-    // For line/area charts, use the date
-    return weekdayDateFmt.format(xAccessor(tooltipData.point));
-  }, [tooltipData, barXAccessor, xAccessor]);
-
-  const tooltipContent = (
-    <>
-      {/* Crosshair indicator - rendered as SVG overlay */}
-      {showCrosshair && (
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-visible"
-          height="100%"
-          width="100%"
-        >
-          <g transform={`translate(${margin.left},${margin.top})`}>
-            <TooltipIndicator
-              animate={!discreteInteraction}
-              colorEdge={indicatorColor}
-              colorMid={indicatorColor}
-              columnWidth={columnWidth}
-              fadeEdges={
-                indicatorDasharray ? "none" : (indicatorFadeEdges ?? "both")
-              }
-              fadeLength={indicatorFadeLength}
-              height={innerHeight}
-              springConfig={springConfig}
-              strokeDasharray={indicatorDasharray}
-              visible={visible}
-              width="line"
-              x={x}
-            />
-          </g>
-        </svg>
-      )}
-
-      {/* Dots on bars/lines - show for vertical charts only */}
-      {showDots && visible && !isHorizontal && (
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-visible"
-          height="100%"
-          width="100%"
-        >
-          <g transform={`translate(${margin.left},${margin.top})`}>
-            {nearestPointHover
-              ? // One dot that springs between points (any series) instead of
-                // one per series mounting / unmounting as rows change.
-                activePoint && (
-                  <TooltipDot
-                    color={resolveDotColor(activePoint.line, activePoint.index)}
-                    cornerRadiusFraction={
-                      dotVariant === "ring" ? dotRadiusFraction : undefined
-                    }
-                    haloOpacity={dotHaloOpacity}
-                    haloScale={dotHaloScale}
-                    size={resolvedDotSize}
-                    springConfig={springConfig}
-                    strokeColor={chartCssVars.background}
-                    strokeWidth={dotStrokeWidth}
-                    variant={dotVariant}
-                    visible={visible}
-                    x={activePoint.x}
-                    y={activePoint.y}
-                  />
-                )
-              : lines.map((line, index) => (
-                  <TooltipDot
-                    color={resolveDotColor(line, index)}
-                    cornerRadiusFraction={
-                      dotVariant === "ring" ? dotRadiusFraction : undefined
-                    }
-                    haloOpacity={dotHaloOpacity}
-                    haloScale={dotHaloScale}
-                    key={line.dataKey}
-                    size={resolvedDotSize}
-                    springConfig={springConfig}
-                    strokeColor={chartCssVars.background}
-                    strokeWidth={dotStrokeWidth}
-                    variant={dotVariant}
-                    visible={visible}
-                    x={tooltipData?.xPositions?.[line.dataKey] ?? x}
-                    y={tooltipData?.yPositions[line.dataKey] ?? 0}
-                  />
-                ))}
-            {bandDots.map((dot) => {
-              const y = tooltipData?.yPositions[dot.key];
-              if (y == null) {
-                return null;
-              }
-              return (
-                <TooltipDot
-                  color={
-                    typeof dotColorProp === "string" ? dotColorProp : dot.color
-                  }
-                  cornerRadiusFraction={
-                    dotVariant === "ring" ? dotRadiusFraction : undefined
-                  }
-                  haloOpacity={dotHaloOpacity}
-                  haloScale={dotHaloScale}
-                  key={`band-${dot.key}`}
-                  size={resolvedDotSize}
-                  springConfig={springConfig}
-                  strokeColor={chartCssVars.background}
-                  strokeWidth={dotStrokeWidth}
-                  variant={dotVariant}
-                  visible={visible}
-                  x={x}
-                  y={y}
-                />
-              );
-            })}
-          </g>
-        </svg>
-      )}
-
-      {/* Tooltip Box */}
-      <TooltipBox
-        animate={boxMotion.animate}
-        backgroundColor={backgroundColor}
-        className={className}
-        containerHeight={height}
-        containerRef={containerRef}
-        containerWidth={width}
-        exit={exit}
-        panelStyle={panelStyle}
-        springConfig={boxMotion.springConfig}
-        {...boxPlacement}
-        visible={visible}
-      >
-        {content && tooltipData
-          ? content({
-              index: tooltipData.index,
-              point: tooltipData.point,
-            })
-          : !content && (
-              <TooltipContent rows={tooltipRows} title={title}>
-                {children}
-              </TooltipContent>
-            )}
-      </TooltipBox>
-
-      {/* Date/Category Ticker - only show for vertical charts */}
-      <DatePillTracker
-        currentIndex={tooltipData?.index ?? 0}
-        discreteInteraction={discreteInteraction}
-        enabled={showDatePill && !isHorizontal}
-        labels={dateLabels}
-        springConfig={springConfig}
-        visible={visible}
-        xWithMargin={xWithMargin}
-      />
-    </>
-  );
-
-  return createPortal(tooltipContent, container);
-});
-
-export function ChartTooltip(props: ChartTooltipProps) {
-  const { containerRef } = useChartStable();
-
-  const container = useChartPortalContainer(containerRef);
-  if (!container) {
-    return null;
-  }
-
-  return <ChartTooltipInner {...props} container={container} />;
-}
-
-ChartTooltip.displayName = "ChartTooltip";
-
-interface DatePillTrackerProps {
-  currentIndex: number;
-  discreteInteraction: boolean;
-  enabled: boolean;
-  labels: string[];
-  springConfig?: SpringConfig;
-  visible: boolean;
-  xWithMargin: number;
-}
-
-// Inner-only-on-visible so `useSpring` initializes at the real cursor x
-// instead of `margin.left` on first hover.
-function DatePillTracker(props: DatePillTrackerProps) {
-  if (!(props.enabled && props.visible && props.labels.length > 0)) {
-    return null;
-  }
-  return <DatePillTrackerInner {...props} />;
 }
 
 function DatePillTrackerInner({
@@ -609,18 +211,15 @@ function DatePillTrackerInner({
     animatedX.set(xWithMargin);
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: we need to jump the animatedX when the visible prop changes
   useEffect(() => {
     animatedX.set(xWithMargin);
-  }, [animatedX, visible]);
+  }, [animatedX, xWithMargin]);
 
   return (
     <motion.div
-      className="pointer-events-none absolute z-50 w-max"
+      className="pointer-events-none absolute bottom-1 z-50 w-max -translate-x-1/2"
       style={{
-        bottom: 4,
         left: discreteInteraction ? xWithMargin : animatedX,
-        transform: "translateX(-50%)",
       }}
     >
       <DateTicker
@@ -630,4 +229,444 @@ function DatePillTrackerInner({
       />
     </motion.div>
   );
+}
+
+// WARNING: mount the inner component only while visible, or its spring starts at the margin instead of the cursor.
+function DatePillTracker(props: DatePillTrackerProps) {
+  if (!(props.enabled && props.visible && props.labels.length > 0)) {
+    return null;
+  }
+
+  return <DatePillTrackerInner {...props} />;
+}
+
+function TooltipOverlay({ children }: { children: React.ReactNode }) {
+  const { margin } = useChartStable();
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-visible"
+      height="100%"
+      width="100%"
+    >
+      <g transform={`translate(${margin.left},${margin.top})`}>{children}</g>
+    </svg>
+  );
+}
+
+function getBandDots(lines: LineConfig[], bands: BandConfig[]) {
+  const lineKeys = new Set(lines.map((line) => line.dataKey));
+  const dots = new Map<string, string>();
+
+  for (const { color, lowerKey, upperKey } of bands) {
+    for (const key of [upperKey, lowerKey]) {
+      if (!(lineKeys.has(key) || dots.has(key))) {
+        dots.set(key, color);
+      }
+    }
+  }
+
+  return [...dots];
+}
+
+interface TooltipDotsProps extends Pick<
+  ChartTooltipProps,
+  | "dotColor"
+  | "dotHaloOpacity"
+  | "dotHaloScale"
+  | "dotRadiusFraction"
+  | "dotScale"
+  | "dotSize"
+  | "dotStrokeWidth"
+  | "dotVariant"
+  | "springConfig"
+> {
+  activePoint: ReturnType<typeof resolveActivePoint>;
+  bands: BandConfig[];
+  rows?: TooltipRow[];
+  tooltipData: TooltipData;
+}
+
+function TooltipDots({
+  activePoint,
+  bands,
+  dotColor,
+  dotHaloOpacity,
+  dotHaloScale,
+  dotRadiusFraction,
+  dotScale = 1,
+  dotSize = 5,
+  dotStrokeWidth,
+  dotVariant = "dot",
+  rows,
+  springConfig,
+  tooltipData,
+}: TooltipDotsProps) {
+  const { bandWidth, lines, nearestPointHover, squareSnap } = useChart();
+  const bandDots = useMemo(() => getBandDots(lines, bands), [lines, bands]);
+  const isRing = dotVariant === "ring";
+  let size = dotSize;
+
+  if (isRing && bandWidth !== undefined && bandWidth > 0 && lines.length > 0) {
+    const gap = squareSnap?.groupGap ?? (lines.length > 1 ? 4 : 0);
+    size = (bandWidth - gap * (lines.length - 1)) / lines.length / 2;
+  }
+
+  const dotProps = {
+    cornerRadiusFraction: isRing ? dotRadiusFraction : undefined,
+    haloOpacity: dotHaloOpacity,
+    haloScale: dotHaloScale,
+    size: size * dotScale,
+    springConfig,
+    strokeColor: chartCssVars.background,
+    strokeWidth: dotStrokeWidth,
+    variant: dotVariant,
+    visible: true,
+  };
+
+  const getLineColor = (line: LineConfig, index: number) => {
+    const rowColor = rows?.[index]?.color;
+
+    if (rowColor !== undefined && rowColor !== "") {
+      return rowColor;
+    }
+
+    if (isFunction(dotColor)) {
+      return dotColor(tooltipData.point, line);
+    }
+
+    return dotColor ?? line.stroke;
+  };
+
+  const { x, xPositions, yPositions } = tooltipData;
+
+  const bandDotNodes = bandDots.map(([key, color]) => {
+    const y = yPositions[key];
+
+    return y === undefined ? null : (
+      <TooltipDot
+        {...dotProps}
+        color={isString(dotColor) ? dotColor : color}
+        key={`band-${key}`}
+        x={x}
+        y={y}
+      />
+    );
+  });
+
+  if (nearestPointHover === true) {
+    return (
+      <>
+        {activePoint ? (
+          <TooltipDot
+            {...dotProps}
+            color={getLineColor(activePoint.line, activePoint.index)}
+            x={activePoint.x}
+            y={activePoint.y}
+          />
+        ) : null}
+        {bandDotNodes}
+      </>
+    );
+  }
+
+  return (
+    <>
+      {lines.map((line, index) => (
+        <TooltipDot
+          {...dotProps}
+          color={getLineColor(line, index)}
+          key={line.dataKey}
+          x={xPositions?.[line.dataKey] ?? x}
+          y={yPositions[line.dataKey] ?? 0}
+        />
+      ))}
+      {bandDotNodes}
+    </>
+  );
+}
+
+function resolveIndicatorFade(
+  dasharray: string | undefined,
+  fadeEdges: IndicatorFadeEdges = "both"
+) {
+  return dasharray !== undefined && dasharray !== "" ? "none" : fadeEdges;
+}
+
+const ChartTooltipInner = memo(
+  ({
+    showDatePill = true,
+    showCrosshair: showCrosshairProp,
+    showDots = true,
+    dotVariant,
+    dotSize,
+    dotHaloScale,
+    dotHaloOpacity,
+    dotRadiusFraction,
+    dotScale,
+    dotStrokeWidth,
+    indicatorColor: indicatorColorProp,
+    content,
+    rows: rowsRenderer,
+    dotColor,
+    children,
+    className,
+    container,
+    springConfig,
+    matchCrosshair = false,
+    damping,
+    indicatorDasharray,
+    indicatorFadeEdges,
+    indicatorFadeLength,
+    boxSpringConfig,
+    panelStyle,
+    backgroundColor,
+    dateLabels: dateLabelsProp,
+    exit,
+  }: ChartTooltipInnerProps) => {
+    const {
+      tooltipData,
+      width,
+      height,
+      innerHeight,
+      margin,
+      columnWidth,
+      lines,
+      bands,
+      xAccessor,
+      dateLabels: contextDateLabels,
+      containerRef,
+      orientation,
+      barXAccessor,
+      nearestPointHover,
+    } = useChart();
+
+    const tooltipBands = useMemo(
+      () => (bands ?? []).filter((band) => band.showInTooltip),
+      [bands]
+    );
+
+    const { tooltipSpring } = useChartConfig();
+    const dateLabels = dateLabelsProp ?? contextDateLabels;
+
+    const isHorizontal = orientation === "horizontal";
+
+    const showCrosshair =
+      showCrosshairProp ??
+      (barXAccessor === undefined && nearestPointHover !== true);
+
+    const discreteInteraction = dateLabels.length > 60;
+
+    const boxMotion = useMemo(() => {
+      if (boxSpringConfig) {
+        return {
+          animate: !discreteInteraction,
+          springConfig: boxSpringConfig,
+        };
+      }
+
+      if (matchCrosshair) {
+        return {
+          animate: !discreteInteraction,
+          springConfig: springConfig ?? tooltipSpring,
+        };
+      }
+
+      return resolveTooltipBoxMotion(damping);
+    }, [
+      boxSpringConfig,
+      damping,
+      discreteInteraction,
+      matchCrosshair,
+      springConfig,
+      tooltipSpring,
+    ]);
+
+    const visible = tooltipData !== null;
+    const x = tooltipData?.x ?? 0;
+    const xWithMargin = x + margin.left;
+
+    const activePoint =
+      nearestPointHover === true
+        ? resolveActivePoint(tooltipData, lines)
+        : null;
+
+    const boxPlacement = resolveBoxPlacement({
+      activePoint,
+      isHorizontal,
+      lines,
+      margin,
+      tooltipData,
+      xWithMargin,
+    });
+
+    const tooltipRows = useMemo(() => {
+      if (!tooltipData) {
+        return [];
+      }
+
+      if (rowsRenderer) {
+        return rowsRenderer(tooltipData.point);
+      }
+
+      const rowLines =
+        nearestPointHover === true
+          ? lines.filter((line) => isNumber(tooltipData.point[line.dataKey]))
+          : lines;
+
+      const rows: TooltipRow[] = rowLines.map((line) => ({
+        color: line.stroke,
+        label: line.dataKey,
+        value: readNumber(tooltipData.point, line.dataKey) ?? 0,
+      }));
+
+      for (const band of tooltipBands) {
+        const value = formatBandRange(
+          tooltipData.point,
+          band.upperKey,
+          band.lowerKey
+        );
+
+        if (value !== null) {
+          rows.push({ color: band.color, label: band.label, value });
+        }
+      }
+
+      return rows;
+    }, [tooltipData, lines, tooltipBands, rowsRenderer, nearestPointHover]);
+
+    const indicatorColor = useMemo(() => {
+      if (indicatorColorProp === undefined) {
+        return chartCssVars.crosshair;
+      }
+
+      if (isFunction(indicatorColorProp)) {
+        return tooltipData
+          ? indicatorColorProp(tooltipData.point)
+          : chartCssVars.crosshair;
+      }
+
+      return indicatorColorProp;
+    }, [indicatorColorProp, tooltipData]);
+
+    const title = useMemo(() => {
+      if (!tooltipData) {
+        return "";
+      }
+
+      if (barXAccessor) {
+        return barXAccessor(tooltipData.point);
+      }
+
+      return weekdayDateFmt.format(xAccessor(tooltipData.point));
+    }, [tooltipData, barXAccessor, xAccessor]);
+
+    const tooltipContent = (
+      <>
+        {showCrosshair && (
+          <TooltipOverlay>
+            <TooltipIndicator
+              animate={!discreteInteraction}
+              colorEdge={indicatorColor}
+              colorMid={indicatorColor}
+              columnWidth={columnWidth}
+              fadeEdges={resolveIndicatorFade(
+                indicatorDasharray,
+                indicatorFadeEdges
+              )}
+              fadeLength={indicatorFadeLength}
+              height={innerHeight}
+              springConfig={springConfig}
+              strokeDasharray={indicatorDasharray}
+              visible={visible}
+              width="line"
+              x={x}
+            />
+          </TooltipOverlay>
+        )}
+
+        {showDots && tooltipData && !isHorizontal ? (
+          <TooltipOverlay>
+            <TooltipDots
+              activePoint={activePoint}
+              bands={tooltipBands}
+              dotColor={dotColor}
+              dotHaloOpacity={dotHaloOpacity}
+              dotHaloScale={dotHaloScale}
+              dotRadiusFraction={dotRadiusFraction}
+              dotScale={dotScale}
+              dotSize={dotSize}
+              dotStrokeWidth={dotStrokeWidth}
+              dotVariant={dotVariant}
+              rows={rowsRenderer ? tooltipRows : undefined}
+              springConfig={springConfig}
+              tooltipData={tooltipData}
+            />
+          </TooltipOverlay>
+        ) : null}
+
+        <TooltipBox
+          animate={boxMotion.animate}
+          backgroundColor={backgroundColor}
+          className={className}
+          containerHeight={height}
+          containerRef={containerRef}
+          containerWidth={width}
+          exit={exit}
+          panelStyle={panelStyle}
+          springConfig={boxMotion.springConfig}
+          {...boxPlacement}
+          visible={visible}
+        >
+          {content ? (
+            tooltipData &&
+            content({ index: tooltipData.index, point: tooltipData.point })
+          ) : (
+            <TooltipContent rows={tooltipRows} title={title}>
+              {children}
+            </TooltipContent>
+          )}
+        </TooltipBox>
+
+        <DatePillTracker
+          currentIndex={tooltipData?.index ?? 0}
+          discreteInteraction={discreteInteraction}
+          enabled={showDatePill && !isHorizontal}
+          labels={dateLabels}
+          springConfig={springConfig}
+          visible={visible}
+          xWithMargin={xWithMargin}
+        />
+      </>
+    );
+
+    return createPortal(tooltipContent, container);
+  }
+);
+
+ChartTooltipInner.displayName = "ChartTooltipInner";
+
+export function ChartTooltip(props: ChartTooltipProps) {
+  const { containerRef } = useChartStable();
+
+  const container = useChartPortalContainer(containerRef);
+
+  if (!container) {
+    return null;
+  }
+
+  return <ChartTooltipInner {...props} container={container} />;
+}
+
+ChartTooltip.displayName = "ChartTooltip";
+
+interface DatePillTrackerProps {
+  currentIndex: number;
+  discreteInteraction: boolean;
+  enabled: boolean;
+  labels: string[];
+  springConfig?: SpringConfig;
+  visible: boolean;
+  xWithMargin: number;
 }

@@ -1,5 +1,12 @@
 "use client";
 
+import type {
+  ColorPalette,
+  ColorPaletteMode,
+  ColorPaletteVarName,
+  ColorThemePreview,
+} from "@/lib/color-theme";
+
 import {
   createContext,
   use,
@@ -16,13 +23,8 @@ import { useTheme } from "next-themes";
 
 import {
   COLOR_PALETTE_VAR_NAMES,
-  type ColorPalette,
-  type ColorPaletteColors,
-  type ColorPaletteMode,
-  type ColorPaletteVarName,
-  type ColorThemePreview,
-  CUSTOM_COLOR_PALETTE_ID,
   colorPalettesById,
+  CUSTOM_COLOR_PALETTE_ID,
   DEFAULT_COLOR_PALETTE_ID,
   getColorPalette,
 } from "@/lib/color-theme";
@@ -53,6 +55,20 @@ export function useColorTheme() {
   return context;
 }
 
+function resolveVars(
+  theme: ColorPalette,
+  mode: ColorPaletteMode,
+  preview: ColorThemePreview
+) {
+  const base = mode === "dark" ? theme.dark : theme.light;
+
+  if (!preview || preview.mode !== mode) {
+    return base;
+  }
+
+  return { ...base, ...preview.vars };
+}
+
 export function ColorThemeProvider({
   children,
 }: {
@@ -73,6 +89,7 @@ export function ColorThemeProvider({
 
   const editMode: ColorPaletteMode =
     resolvedTheme === "dark" ? "dark" : "light";
+
   const theme = customTheme ?? getColorPalette(themeId);
 
   const applyTheme = useCallback(
@@ -82,6 +99,7 @@ export function ColorThemeProvider({
         resolvedTheme === "dark" ? "dark" : "light",
         previewRef.current
       );
+
       const nextStyle = Object.fromEntries(
         COLOR_PALETTE_VAR_NAMES.map((name) => [`--color-${name}`, vars[name]])
       );
@@ -96,10 +114,10 @@ export function ColorThemeProvider({
       const { current } = previewRef;
       previewRef.current = {
         mode: editMode,
-        vars: {
-          ...(current?.mode === editMode ? current.vars : {}),
-          [name]: value,
-        },
+        vars:
+          current?.mode === editMode
+            ? { ...current.vars, [name]: value }
+            : { [name]: value },
       };
       applyTheme(theme);
     },
@@ -114,6 +132,7 @@ export function ColorThemeProvider({
         light: { ...theme.light },
         name: "Custom",
       };
+
       nextTheme[editMode] = { ...nextTheme[editMode], [name]: value };
       setThemeId(CUSTOM_COLOR_PALETTE_ID);
       setCustomTheme(nextTheme);
@@ -124,16 +143,16 @@ export function ColorThemeProvider({
 
   const resetCustomTheme = useCallback(() => {
     setCustomTheme(null);
+
     if (themeId === CUSTOM_COLOR_PALETTE_ID) {
       setThemeId(DEFAULT_COLOR_PALETTE_ID);
       applyTheme(getColorPalette(DEFAULT_COLOR_PALETTE_ID));
     }
   }, [themeId, setThemeId, applyTheme]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `resolvedTheme` re-applies the palette when the site light/dark mode changes.
   useEffect(() => {
     applyTheme(theme);
-  }, [applyTheme, theme, resolvedTheme]);
+  }, [applyTheme, theme]);
 
   const values = useMemo(
     () => ({
@@ -161,18 +180,4 @@ export function ColorThemeProvider({
   );
 
   return <ColorThemeContext value={values}>{children}</ColorThemeContext>;
-}
-
-function resolveVars(
-  theme: ColorPalette,
-  mode: ColorPaletteMode,
-  preview: ColorThemePreview
-): ColorPaletteColors {
-  const base = mode === "dark" ? theme.dark : theme.light;
-
-  if (!preview || preview.mode !== mode) {
-    return base;
-  }
-
-  return { ...base, ...preview.vars };
 }

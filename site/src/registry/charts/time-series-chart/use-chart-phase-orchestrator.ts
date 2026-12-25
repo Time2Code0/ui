@@ -1,49 +1,49 @@
 "use client";
 
+import type { ChartPhase, ChartStatus } from "../chart-core/chart-phase";
+import type { ChartDatum } from "../chart-utils/chart-data";
+
 import { useCallback, useEffect, useState } from "react";
 
-import {
-  type ChartPhase,
-  type ChartStatus,
-  resolveRestingChartPhase,
-} from "../chart-core/chart-phase";
+import { resolveRestingChartPhase } from "../chart-core/chart-phase";
 
 export interface UseChartPhaseOrchestratorOptions {
   animationDuration: number;
   chartStatus: ChartStatus;
   /** Signature of motion URL state — replays clip reveal in Studio. */
   revealSignature?: string;
-  skeletonData: Record<string, unknown>[];
+  skeletonData: ChartDatum[];
   /** Skip mount/signature enter reveal (static docs previews). */
   skipEnterReveal?: boolean;
-  targetData: Record<string, unknown>[];
+  targetData: ChartDatum[];
   yDomainTweenDuration: number;
 }
 
-/** Phase the reveal starts from on mount (or the resting phase when skipped). */
 function resolveInitialChartPhase(
   chartStatus: ChartStatus,
   skipEnterReveal: boolean
-): ChartPhase {
+) {
   if (chartStatus === "ready" && !skipEnterReveal) {
-    return "revealing";
+    return "revealing" satisfies ChartPhase;
   }
+
   return resolveRestingChartPhase(chartStatus);
 }
 
-/** Series data plotted for a phase: skeleton while loading / exiting. */
 function resolvePlotData<T>(
   chartPhase: ChartPhase,
   chartStatus: ChartStatus,
   skeletonData: T,
   targetData: T
-): T {
+) {
   if (chartPhase === "exiting") {
     return skeletonData;
   }
+
   if (chartPhase === "loading" && chartStatus === "loading") {
     return skeletonData;
   }
+
   return targetData;
 }
 
@@ -62,7 +62,7 @@ interface PhaseTransition {
   resetLoaded: boolean;
 }
 
-function phaseInputsEqual(a: PhaseInputs, b: PhaseInputs): boolean {
+function phaseInputsEqual(a: PhaseInputs, b: PhaseInputs) {
   return (
     a.chartStatus === b.chartStatus &&
     a.chartPhase === b.chartPhase &&
@@ -72,42 +72,52 @@ function phaseInputsEqual(a: PhaseInputs, b: PhaseInputs): boolean {
   );
 }
 
-/** loading ↔ ready status flip: the phase to enter, or null when unchanged. */
 function resolveStatusTransition(
   prevStatus: ChartStatus,
   chartStatus: ChartStatus,
   animationDuration: number,
   yDomainTweenDuration: number
-): { phase: ChartPhase; conceal: boolean } | null {
+) {
   if (chartStatus === "ready" && prevStatus === "loading") {
     if (animationDuration > 0) {
-      return { conceal: false, phase: "exiting" };
+      return { conceal: false, phase: "exiting" } satisfies {
+        phase: ChartPhase;
+        conceal: boolean;
+      } | null;
     }
+
     return {
       conceal: false,
       phase: yDomainTweenDuration <= 0 ? "revealing" : "gridTweenReady",
-    };
+    } satisfies { phase: ChartPhase; conceal: boolean } | null;
   }
+
   if (chartStatus === "loading" && prevStatus === "ready") {
     if (animationDuration > 0) {
-      return { conceal: true, phase: "exitingReady" };
+      return { conceal: true, phase: "exitingReady" } satisfies {
+        phase: ChartPhase;
+        conceal: boolean;
+      } | null;
     }
+
     return {
       conceal: false,
       phase: yDomainTweenDuration <= 0 ? "loading" : "gridTweenLoading",
-    };
+    } satisfies { phase: ChartPhase; conceal: boolean } | null;
   }
+
   return null;
 }
 
-/** Motion replay (Studio motion URL state / duration change) while resting. */
-function shouldReplayReveal(prev: PhaseInputs, next: PhaseInputs): boolean {
+function shouldReplayReveal(prev: PhaseInputs, next: PhaseInputs) {
   if (next.skipEnterReveal || next.chartStatus !== "ready") {
     return false;
   }
+
   if (next.chartPhase !== "ready") {
     return false;
   }
+
   return (
     prev.animationDuration !== next.animationDuration ||
     prev.revealSignature !== next.revealSignature ||
@@ -115,15 +125,11 @@ function shouldReplayReveal(prev: PhaseInputs, next: PhaseInputs): boolean {
   );
 }
 
-/**
- * Pure transition for a change in inputs (props or the phase itself) —
- * mirrors the former status / replay / reveal-epoch effects.
- */
 function resolvePhaseTransition(
   prev: PhaseInputs,
   next: PhaseInputs,
   yDomainTweenDuration: number
-): PhaseTransition {
+) {
   let nextPhase = next.chartPhase;
   let resetLoaded = false;
   let bumpConceal = false;
@@ -140,6 +146,7 @@ function resolvePhaseTransition(
       next.animationDuration,
       yDomainTweenDuration
     );
+
     if (status) {
       nextPhase = status.phase;
       resetLoaded = true;
@@ -147,14 +154,18 @@ function resolvePhaseTransition(
     }
   }
 
-  // Entering (or re-timing) the reveal starts a new reveal epoch.
   const bumpReveal =
     nextPhase === "revealing" &&
     (prev.chartPhase !== "revealing" ||
       nextPhase !== next.chartPhase ||
       prev.animationDuration !== next.animationDuration);
 
-  return { bumpConceal, bumpReveal, nextPhase, resetLoaded };
+  return {
+    bumpConceal,
+    bumpReveal,
+    nextPhase,
+    resetLoaded,
+  } satisfies PhaseTransition;
 }
 
 /**
@@ -180,15 +191,17 @@ export function useChartPhaseOrchestrator({
   const [chartPhase, setChartPhase] = useState<ChartPhase>(() =>
     resolveInitialChartPhase(chartStatus, skipEnterReveal)
   );
+
   const [revealEpoch, setRevealEpoch] = useState(() =>
     chartStatus === "ready" && !skipEnterReveal ? 1 : 0
   );
+
   const [concealEpoch, setConcealEpoch] = useState(0);
+
   const [isLoaded, setIsLoaded] = useState(
     () => chartStatus === "ready" && skipEnterReveal
   );
 
-  // Previous inputs — compared during render to derive transitions.
   const [prev, setPrev] = useState<PhaseInputs>({
     animationDuration,
     chartPhase,
@@ -204,24 +217,30 @@ export function useChartPhaseOrchestrator({
     revealSignature,
     skipEnterReveal,
   };
+
   if (!phaseInputsEqual(prev, current)) {
     const transition = resolvePhaseTransition(
       prev,
       current,
       yDomainTweenDuration
     );
+
     if (transition.resetLoaded) {
       setIsLoaded(false);
     }
+
     if (transition.bumpConceal) {
       setConcealEpoch((epoch) => epoch + 1);
     }
+
     if (transition.bumpReveal) {
       setRevealEpoch((epoch) => epoch + 1);
     }
+
     if (transition.nextPhase !== chartPhase) {
       setChartPhase(transition.nextPhase);
     }
+
     setPrev({ ...current, chartPhase: transition.nextPhase });
   }
 
@@ -232,44 +251,45 @@ export function useChartPhaseOrchestrator({
     targetData
   );
 
-  /** Loading pulse exit finished — tween grid to ready spacing next. */
   const notifyLoadingPulseComplete = useCallback(() => {
     setChartPhase((phase) => (phase === "exiting" ? "gridTweenReady" : phase));
   }, []);
 
-  /** Ready series conceal finished — tween grid to loading spacing next. */
   const notifyRevealConcealComplete = useCallback(() => {
     setChartPhase((phase) =>
       phase === "exitingReady" ? "gridTweenLoading" : phase
     );
   }, []);
 
-  /** Grid tween finished — enter the next resting phase. */
   const notifyYDomainTweenComplete = useCallback(() => {
     setChartPhase((phase) => {
       if (phase === "gridTweenLoading") {
         return "loading";
       }
+
       if (phase === "gridTweenReady") {
         return "revealing";
       }
+
       return phase;
     });
   }, []);
 
-  // Reveal timer — the only async transition owned by this hook.
   useEffect(() => {
-    if (chartPhase !== "revealing") {
-      return;
-    }
-    const timer = window.setTimeout(
-      () => {
-        setChartPhase("ready");
-        setIsLoaded(true);
-      },
-      Math.max(0, animationDuration)
-    );
-    return () => window.clearTimeout(timer);
+    const timer =
+      chartPhase === "revealing"
+        ? window.setTimeout(
+            () => {
+              setChartPhase("ready");
+              setIsLoaded(true);
+            },
+            Math.max(0, animationDuration)
+          )
+        : undefined;
+
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [animationDuration, chartPhase]);
 
   return {

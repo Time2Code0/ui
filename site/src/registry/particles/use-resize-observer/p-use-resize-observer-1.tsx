@@ -13,7 +13,7 @@ export function Particle() {
 
   return (
     <div
-      className="flex h-32 w-64 min-w-32 max-w-full resize items-center justify-center overflow-auto rounded-xl border bg-background-muted font-mono text-sm"
+      className="flex h-32 w-64 max-w-full min-w-32 resize items-center justify-center overflow-auto rounded-xl border bg-background-muted font-mono text-sm"
       ref={ref}
     >
       {width} × {height}

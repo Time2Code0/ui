@@ -1,10 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { ChartStatFlowFormat } from "../chart-center/chart-stat-flow";
 
 import {
   ChartCenterContent,
-  type ChartStatFlowFormat,
   chartCenterLabelClassName,
   chartCenterValueClassName,
   defaultChartStatFlowFormat,
@@ -64,12 +64,13 @@ export function PieCenter({
   const { hoveredIndex } = usePieHover();
 
   const effectiveHoveredIndex = geometryScrubbing ? null : hoveredIndex;
+
   const hoveredData =
     effectiveHoveredIndex === null ? null : data[effectiveHoveredIndex];
+
   const displayValue = hoveredData ? hoveredData.value : totalValue;
   const displayLabel = hoveredData ? hoveredData.label : defaultLabel;
 
-  // Don't render if there's no inner radius (solid pie, not donut)
   if (innerRadius <= 0) {
     return null;
   }
@@ -83,16 +84,21 @@ export function PieCenter({
       prefix={prefix}
       renderCustom={
         children
-          ? () =>
-              children({
-                data: hoveredData ?? { label: defaultLabel, value: totalValue },
-                isHovered: Boolean(hoveredData),
-                label: displayLabel,
-                value: displayValue,
-              })
+          ? () => (
+              <>
+                {children({
+                  data: hoveredData ?? {
+                    label: defaultLabel,
+                    value: totalValue,
+                  },
+                  isHovered: Boolean(hoveredData),
+                  label: displayLabel,
+                  value: displayValue,
+                })}
+              </>
+            )
           : undefined
       }
-      // Leave some padding so text doesn't touch the inner edge.
       size={innerRadius * 2 - 16}
       suffix={suffix}
       value={displayValue}

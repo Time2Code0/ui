@@ -6,18 +6,12 @@ import { cn } from "cn";
 
 import { LineSparkline } from "@/registry/charts/sparkline/sparkline";
 
-interface SparklineGalleryPoint {
-  day: string;
-  value: number;
-}
-
-/** Deterministic wavy series so SSR and client render the same paths. */
 function sparklineGalleryData(
   seed: number,
   length = 24,
   base = 100,
   trend = 1.5
-): SparklineGalleryPoint[] {
+) {
   return Array.from({ length }, (_, i) => ({
     day: `Day ${i + 1}`,
     value: Math.round(
@@ -47,11 +41,12 @@ function GalleryShell({
 
 export function Particle() {
   const last = latency.at(-1)?.value ?? 0;
+
   return (
     <GalleryShell className="flex max-w-md items-center gap-4">
       <div className="flex shrink-0 flex-col">
-        <span className="text-foreground-muted text-xs">p95 latency</span>
-        <span className="font-semibold text-lg tabular-nums">{last}ms</span>
+        <span className="text-xs text-foreground-muted">p95 latency</span>
+        <span className="text-lg font-semibold tabular-nums">{last}ms</span>
       </div>
       <LineSparkline
         className="min-w-0 flex-1"

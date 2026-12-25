@@ -2,19 +2,17 @@
 
 import type { Feature, FeatureCollection, GeoJSON, Geometry } from "geojson";
 import type { Transition } from "motion/react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
+import type { ChartValue } from "../chart-utils/chart-data";
 import type { ChoroplethZoomInstance } from "./use-choropleth-zoom-state";
 
-import {
-  createContext,
-  type Dispatch,
-  type RefObject,
-  type SetStateAction,
-  use,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, use, useMemo, useState } from "react";
 
-// Zoom context to share zoom controls with child components
+import {
+  CHART_SCALE_VARS,
+  chartScaleCssVars,
+} from "../chart-utils/color-scale";
+
 interface ChoroplethZoomContextValue {
   zoom: ChoroplethZoomInstance | null;
 }
@@ -37,7 +35,7 @@ export interface Margin {
 export interface ChoroplethFeatureProperties {
   id?: string | number;
   name?: string;
-  [key: string]: unknown;
+  [key: string]: ChartValue;
 }
 
 export type ChoroplethFeature = Feature<Geometry, ChoroplethFeatureProperties>;
@@ -65,27 +63,21 @@ export interface ChoroplethStableContextValue {
 
   /** Precomputed SVG path strings — one per feature index. */
   featurePaths: readonly (string | null)[];
-  // Geo data
   features: ChoroplethFeature[];
   height: number;
   innerHeight: number;
   innerWidth: number;
 
-  // Animation
   isLoaded: boolean;
   margin: Margin;
 
-  // Projection function (returns path string)
   pathGenerator: (feature: ChoroplethFeature) => string | undefined;
 
-  // Project geo coordinates to screen coordinates
   projectPoint: (coords: [number, number]) => [number, number] | null;
 
-  // Raw path function for graticule (accepts any geo object)
   rawPathGenerator: (geo: GeoJSON) => string | null;
   revealEpoch: number;
 
-  // Dimensions
   width: number;
 }
 
@@ -94,6 +86,7 @@ export type ChoroplethContextValue = ChoroplethStableContextValue &
 
 const ChoroplethStableContext =
   createContext<ChoroplethStableContextValue | null>(null);
+
 const ChoroplethInteractionContext =
   createContext<ChoroplethInteractionContextValue | null>(null);
 
@@ -119,6 +112,7 @@ export function ChoroplethInteractionShell({
   const [hoveredFeatureIndex, setHoveredFeatureIndex] = useState<number | null>(
     null
   );
+
   const [tooltipData, setTooltipData] = useState<ChoroplethTooltipData | null>(
     null
   );
@@ -210,36 +204,34 @@ export function ChoroplethProvider({
   );
 }
 
-export function useChoroplethStable(): ChoroplethStableContextValue {
+export function useChoroplethStable() {
   const context = use(ChoroplethStableContext);
+
   if (!context) {
     throw new Error(
       "useChoroplethStable must be used within a ChoroplethProvider"
     );
   }
+
   return context;
 }
 
-export function useChoroplethInteraction(): ChoroplethInteractionContextValue {
+export function useChoroplethInteraction() {
   const context = use(ChoroplethInteractionContext);
+
   if (!context) {
     throw new Error(
       "useChoroplethInteraction must be used within a ChoroplethProvider"
     );
   }
+
   return context;
 }
 
-export function useChoropleth(): ChoroplethContextValue {
+export function useChoropleth() {
   return { ...useChoroplethStable(), ...useChoroplethInteraction() };
 }
 
-import {
-  CHART_SCALE_VARS,
-  chartScaleCssVars,
-} from "../chart-utils/color-scale";
-
-// CSS variables for choropleth theming
 export const choroplethCssVars = {
   background: "var(--color-background)",
   patternColor: chartScaleCssVars.patternColor,
@@ -251,5 +243,4 @@ export const choroplethCssVars = {
   stroke: "color-mix(in oklab, var(--color-foreground) 10%, transparent)",
 };
 
-// Default colors array for cycling through features
 export const defaultChoroplethColors = [...CHART_SCALE_VARS];

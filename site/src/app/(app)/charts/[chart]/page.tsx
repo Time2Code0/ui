@@ -14,14 +14,33 @@ import {
   ChartParticleCardSkeleton,
 } from "./_components/chart-particle-card";
 
-export default async function ChartPage({
-  params,
-}: PageProps<"/charts/[chart]">) {
-  return (
-    <Suspense>
-      <ChartPageImp params={params} />
-    </Suspense>
-  );
+const titleSeparatorPattern = /\s+[-–—]\s+/u;
+
+function chartGalleryAnchorLabel(title: string) {
+  const parts = title.split(titleSeparatorPattern);
+  const label = parts.length > 1 ? parts.slice(1).join(" – ") : title;
+
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .replaceAll("&", " and ")
+    .replaceAll(/[^a-z0-9]+/gu, "-")
+    .replaceAll(/^-+|-+$/gu, "");
+}
+
+function createChartGalleryAnchorIds(titles: string[]) {
+  const seen = new Map<string, number>();
+
+  return titles.map((title) => {
+    const base = slugify(chartGalleryAnchorLabel(title)) || "chart";
+    const count = (seen.get(base) ?? 0) + 1;
+    seen.set(base, count);
+
+    return count === 1 ? base : `${base}-${count}`;
+  });
 }
 
 async function ChartPageImp({
@@ -42,6 +61,7 @@ async function ChartPageImp({
   const anchorIds = createChartGalleryAnchorIds(
     particles.map((particle) => particle.title)
   );
+
   const anchors = particles.map((particle, index) => ({
     featured: particle.meta?.hero === true,
     id: anchorIds[index] ?? particle.name,
@@ -55,7 +75,8 @@ async function ChartPageImp({
 
         <div className="flex min-w-0 flex-col gap-6 lg:gap-8">
           {notice ? (
-            <div className="rounded-xl border bg-background px-4 py-3 text-foreground-muted text-sm shadow-xs/5">
+            // oxlint-disable-next-line outtrue/text-contrast -- the library's muted text color
+            <div className="rounded-xl border bg-background px-4 py-3 text-sm text-foreground-muted shadow-xs/5">
               {notice}
             </div>
           ) : null}
@@ -77,31 +98,10 @@ async function ChartPageImp({
   );
 }
 
-const titleSeparatorPattern = /\s+[-–—]\s+/;
-
-function slugify(value: string) {
-  return value
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-/** "Area Chart - Pattern Background" → "Pattern Background". */
-function chartGalleryAnchorLabel(title: string) {
-  const parts = title.split(titleSeparatorPattern);
-  const label = parts.length > 1 ? parts.slice(1).join(" – ") : title;
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-/** Stable, unique anchor ids for a chart page's variations (in render order). */
-function createChartGalleryAnchorIds(titles: string[]) {
-  const seen = new Map<string, number>();
-
-  return titles.map((title) => {
-    const base = slugify(chartGalleryAnchorLabel(title)) || "chart";
-    const count = (seen.get(base) ?? 0) + 1;
-    seen.set(base, count);
-    return count === 1 ? base : `${base}-${count}`;
-  });
+export default function ChartPage({ params }: PageProps<"/charts/[chart]">) {
+  return (
+    <Suspense>
+      <ChartPageImp params={params} />
+    </Suspense>
+  );
 }

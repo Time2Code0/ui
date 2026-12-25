@@ -37,21 +37,17 @@ const CHANNELS = [
 ] as const;
 
 export function Particle() {
-  // Tailwind's blue-500, a P3 color: its chroma runs past sRGB.
   const [primary, setPrimary] = useState<string | null>(
     "oklch(62.3% 0.214 259.815)"
   );
+
   const color = parseColor(primary);
   const foreground = color ? getForegroundColor(color) : null;
-  // Button, Badge and Checkbox fill with --color-foreground and draw on
-  // --color-background, so the preview points both at the primary pair.
-  const theme =
-    primary && foreground
-      ? ({
-          "--color-background": foreground,
-          "--color-foreground": primary,
-        } as CSSProperties)
-      : undefined;
+
+  const themeStyle: CSSProperties & Record<`--${string}`, string> =
+    primary !== null && foreground !== null
+      ? { "--color-background": foreground, "--color-foreground": primary }
+      : {};
 
   return (
     <Card className="w-full max-w-md">
@@ -77,7 +73,7 @@ export function Particle() {
               >
                 <span
                   aria-hidden="true"
-                  className="font-medium text-foreground-muted text-xs"
+                  className="text-xs font-medium text-foreground-muted"
                 >
                   {short}
                 </span>
@@ -104,10 +100,10 @@ export function Particle() {
           </InputGroup>
         </ColorPicker>
         <div className="flex flex-wrap items-center gap-3">
-          <Button style={theme}>Save changes</Button>
-          <Badge style={theme}>New</Badge>
+          <Button style={themeStyle}>Save changes</Button>
+          <Badge style={themeStyle}>New</Badge>
           <div className="flex items-center gap-2">
-            <Checkbox defaultChecked id="primary-notify" style={theme} />
+            <Checkbox defaultChecked id="primary-notify" style={themeStyle} />
             <Label htmlFor="primary-notify">Notify team</Label>
           </div>
           {color && !isColorInSrgb(color) ? (

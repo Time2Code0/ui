@@ -38,13 +38,13 @@ import { XAxis } from "@/components/charts/chart-axis/x-axis";
 ## Which pieces go with which root
 
 | Root | Series | X axis | Notes |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `LineChart` | `Line` | `XAxis` | `XAxis`/`YAxis` need `chart-axis`, `ChartTooltip` needs `chart-tooltip` |
 | `AreaChart` | `Area` | `XAxis` | same as line |
 | `BarChart` | `Bar` | `BarXAxis` / `BarYAxis` | categorical band scale; `xDataKey` is the category key |
 | `ComposedChart` | `SeriesBar`, `Line`, `Area` | `XAxis` | `SeriesBar` aligns bars to dates, **not** `Bar` |
 | `ScatterChart` | `Scatter` | `XAxis` | colors default to `chart-1…5` in child order; `inactiveMode="blur"` blurs instead of dimming; `jitter` on the root spreads points that share a date; `formatXLabel` formats axis labels |
-| `CandlestickChart` | `Candlestick` | `XAxis` | |
+| `CandlestickChart` | `Candlestick` | `XAxis` |  |
 | `LiveLineChart` | `LiveLine` | `LiveXAxis`, `LiveYAxis` | never `Line` / `XAxis` |
 | `PieChart` | `PieSlice` per item | none | `PieCenter` for a center stat |
 | `RingChart` | `Ring` per item | none | `RingCenter` |

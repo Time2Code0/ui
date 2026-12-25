@@ -39,7 +39,7 @@ export function Particle() {
               ))}
               <ComboboxChipsInput
                 aria-label="Select a item"
-                placeholder={value.length > 0 ? undefined : "Select a item..."}
+                placeholder={value.length > 0 ? undefined : "Select a item…"}
               />
             </>
           )}
@@ -48,7 +48,7 @@ export function Particle() {
       <ComboboxPopup>
         <ComboboxEmpty>No items found.</ComboboxEmpty>
         <ComboboxList>
-          {(item) => (
+          {(item: (typeof items)[number]) => (
             <ComboboxItem key={item.value} value={item}>
               {item.label}
             </ComboboxItem>

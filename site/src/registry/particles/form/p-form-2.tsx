@@ -1,7 +1,5 @@
 "use client";
 
-import type { FormEvent } from "react";
-
 import { useState } from "react";
 
 import { z } from "zod";
@@ -13,55 +11,42 @@ import { Input } from "@/registry/ui/input";
 
 const schema = z.object({
   age: z.coerce
-    .number({ message: "Please enter a number." })
-    .positive({ message: "Number must be positive." }),
-  name: z.string().min(1, { message: "Please enter a name." }),
+    .number({ error: "Please enter a number." })
+    .positive({ error: "Number must be positive." }),
+  name: z.string().min(1, { error: "Please enter a name." }),
 });
-
-type Errors = Record<string, string | string[]>;
-
-async function submitForm(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
-
-  const formData = new FormData(event.currentTarget);
-  const result = schema.safeParse(Object.fromEntries(formData));
-
-  if (!result.success) {
-    const { fieldErrors } = z.flattenError(result.error);
-    return { errors: fieldErrors as Errors };
-  }
-
-  return {
-    errors: {} as Errors,
-  };
-}
 
 export function Particle() {
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+  const handleFormSubmit = (values: { age: string; name: string }) => {
+    const result = schema.safeParse(values);
     setLoading(true);
-    const response = await submitForm(event);
-    await new Promise((r) => setTimeout(r, 800));
-    setErrors(response.errors);
-    setLoading(false);
-    if (Object.keys(response.errors).length === 0) {
-      alert(
-        `Name: ${String(formData.get("name") || "")}\nAge: ${String(
-          formData.get("age") || ""
-        )}`
-      );
-    }
+    setTimeout(() => {
+      setLoading(false);
+
+      if (result.success) {
+        setErrors({});
+        alert(`Name: ${result.data.name}\nAge: ${result.data.age}`);
+      } else {
+        setErrors(
+          Object.fromEntries(
+            result.error.issues.map(({ message, path }) => [
+              path.join("."),
+              message,
+            ])
+          )
+        );
+      }
+    }, 800);
   };
 
   return (
     <Form
       className="flex w-full max-w-64 flex-col gap-4"
       errors={errors}
-      onSubmit={onSubmit}
+      onFormSubmit={handleFormSubmit}
     >
       <Field name="name">
         <FieldLabel>Name</FieldLabel>

@@ -82,9 +82,10 @@ Nest multiple groups to create complex layouts with spacing. See the [nested gro
 
 The `GroupSeparator` component visually divides controls within a group.
 
-| Prop          | Type                         | Default      |
-| ------------- | ---------------------------- | ------------ |
-| `orientation` | `"horizontal" \| "vertical"` | `"vertical"` |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `orientation` | `"horizontal" \| "vertical"` | `"vertical"` | Direction of the line |
+| `variant` | `"default" \| "solid"` | `"default"` | `solid` is a stronger line for groups of filled buttons |
 
 ```tsx
 <Group>
@@ -100,8 +101,8 @@ The `GroupSeparator` component visually divides controls within a group.
 
 Use this component to display text within a group, such as labels or prefixes.
 
-| Prop     | Type                       | Default |
-| -------- | -------------------------- | ------- |
+| Prop     | Type                      | Default |
+| -------- | ------------------------- | ------- |
 | `render` | `React.ReactNode \| null` | `null`  |
 
 ```tsx

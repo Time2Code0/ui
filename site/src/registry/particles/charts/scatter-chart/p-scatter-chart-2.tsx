@@ -1,10 +1,14 @@
 "use client";
 
+import type { ChartDatum } from "@/registry/charts/chart-utils/chart-data";
+
 import { XAxis } from "@/registry/charts/chart-axis/x-axis";
 import { YAxis } from "@/registry/charts/chart-axis/y-axis";
 import { Grid } from "@/registry/charts/chart-grid/grid";
 import { ChartTooltip } from "@/registry/charts/chart-tooltip/chart-tooltip";
 import { TooltipContent } from "@/registry/charts/chart-tooltip/tooltip-content";
+import { toDate } from "@/registry/charts/chart-utils/chart-data";
+import { isNumber } from "@/registry/charts/chart-utils/type-guards";
 import { Scatter } from "@/registry/charts/scatter-chart/scatter";
 import { ScatterChart } from "@/registry/charts/scatter-chart/scatter-chart";
 
@@ -12,30 +16,34 @@ interface PrLocRow {
   date: Date;
   fastlane?: number;
   human?: number;
-  [key: string]: unknown;
 }
 
-function seededRandom(seed: number): () => number {
+function seededRandom(seed: number) {
   let state = seed;
+
   return () => {
     state = (state * 48_271) % 2_147_483_647;
+
     return state / 2_147_483_647;
   };
 }
 
-function buildPrLocData(seed = 42): PrLocRow[] {
+function buildPrLocData(seed = 42) {
   const random = seededRandom(seed);
   const rows: PrLocRow[] = [];
-  for (let month = 0; month < 12; month++) {
+
+  for (let month = 0; month < 12; month += 1) {
     const date = new Date(2025, month, 1);
     const fastlaneCount = 15 + Math.floor(random() * 16);
-    for (let i = 0; i < fastlaneCount; i++) {
+
+    for (let i = 0; i < fastlaneCount; i += 1) {
       const r = random();
-      // r² skews toward small diffs: 10–490 LOC
       rows.push({ date, fastlane: Math.round(10 + r * r * 480) });
     }
+
     const humanCount = 15 + Math.floor(random() * 16);
-    for (let i = 0; i < humanCount; i++) {
+
+    for (let i = 0; i < humanCount; i += 1) {
       const r = random();
       const isOutlier = random() < 0.06;
       rows.push({
@@ -46,6 +54,7 @@ function buildPrLocData(seed = 42): PrLocRow[] {
       });
     }
   }
+
   return rows;
 }
 
@@ -55,7 +64,6 @@ const shortMonthFmt = new Intl.DateTimeFormat("en-US", { month: "short" });
 
 const formatPrMonth = (date: Date) => shortMonthFmt.format(date);
 
-/** Room for Y-axis tick labels on the left; default right margin. */
 const chartMarginLeftYAxis = {
   bottom: 40,
   left: 56,
@@ -78,10 +86,11 @@ const monthYearFmt = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-function PrLocTooltip({ point }: { point: Record<string, unknown> }) {
+function PrLocTooltip({ point }: { point: ChartDatum }) {
   const rows = (["fastlane", "human"] as const).flatMap((key) => {
     const value = point[key];
-    return typeof value === "number"
+
+    return isNumber(value)
       ? [
           {
             color: prLocSeries[key].color,
@@ -91,10 +100,11 @@ function PrLocTooltip({ point }: { point: Record<string, unknown> }) {
         ]
       : [];
   });
+
   return (
     <TooltipContent
       rows={rows}
-      title={monthYearFmt.format(point.date as Date)}
+      title={monthYearFmt.format(toDate(point.date))}
     />
   );
 }
@@ -120,7 +130,7 @@ export function Particle() {
       <Scatter dataKey="human" fill={prLocSeries.human.color} radius={3} />
       <YAxis formatValue={formatLoc} />
       <XAxis numTicks={12} />
-      <ChartTooltip content={({ point }) => <PrLocTooltip point={point} />} />
+      <ChartTooltip content={PrLocTooltip} />
     </ScatterChart>
   );
 }

@@ -10,20 +10,18 @@ import { cn } from "cn";
 
 import { Icon } from "./icon";
 
-export function Breadcrumb({
-  ...props
-}: React.ComponentProps<"nav">): React.ReactElement {
+export function Breadcrumb({ ...props }: React.ComponentProps<"nav">) {
   return <nav aria-label="breadcrumb" data-slot="breadcrumb" {...props} />;
 }
 
 export function BreadcrumbList({
   className,
   ...props
-}: React.ComponentProps<"ol">): React.ReactElement {
+}: React.ComponentProps<"ol">) {
   return (
     <ol
       className={cn(
-        "wrap-break-word flex flex-wrap items-center gap-1.5 text-foreground-muted text-sm sm:gap-2.5",
+        "flex flex-wrap items-center gap-1.5 text-sm wrap-break-word text-foreground-muted sm:gap-2.5",
         className
       )}
       data-slot="breadcrumb-list"
@@ -35,7 +33,7 @@ export function BreadcrumbList({
 export function BreadcrumbItem({
   className,
   ...props
-}: React.ComponentProps<"li">): React.ReactElement {
+}: React.ComponentProps<"li">) {
   return (
     <li
       className={cn("inline-flex items-center gap-1.5", className)}
@@ -49,7 +47,7 @@ export function BreadcrumbLink({
   className,
   render,
   ...props
-}: useRender.ComponentProps<"a">): React.ReactElement {
+}: useRender.ComponentProps<"a">) {
   const defaultProps = {
     className: cn("transition-colors hover:text-foreground", className),
     "data-slot": "breadcrumb-link",
@@ -65,7 +63,7 @@ export function BreadcrumbLink({
 export function BreadcrumbPage({
   className,
   ...props
-}: React.ComponentProps<"span">): React.ReactElement {
+}: React.ComponentProps<"span">) {
   return (
     <span
       aria-current="page"
@@ -80,7 +78,7 @@ export function BreadcrumbSeparator({
   children,
   className,
   ...props
-}: React.ComponentProps<"li">): React.ReactElement {
+}: React.ComponentProps<"li">) {
   return (
     <li
       aria-hidden="true"
@@ -97,7 +95,7 @@ export function BreadcrumbSeparator({
 export function BreadcrumbEllipsis({
   className,
   ...props
-}: React.ComponentProps<"span">): React.ReactElement {
+}: React.ComponentProps<"span">) {
   return (
     <span
       aria-hidden="true"

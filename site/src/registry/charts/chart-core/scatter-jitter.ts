@@ -2,6 +2,8 @@
 
 import { createContext, use } from "react";
 
+import { isNumber } from "../chart-utils/type-guards";
+
 /**
  * Jitter for `ScatterChart` — spreads points that share the same (or nearby)
  * x values so overlapping markers become readable (strip plot).
@@ -43,23 +45,26 @@ export interface ScatterJitterOffsets {
 
 export const DEFAULT_SCATTER_JITTER_X = 0.35;
 
-export function resolveScatterJitterConfig(
-  jitter: ScatterJitter | undefined
-): ResolvedScatterJitterConfig | null {
+export function resolveScatterJitterConfig(jitter: ScatterJitter | undefined) {
   if (jitter === undefined || jitter === false) {
     return null;
   }
+
   if (jitter === true) {
     return { seed: 0, x: DEFAULT_SCATTER_JITTER_X, y: 0 };
   }
-  if (typeof jitter === "number") {
+
+  if (isNumber(jitter)) {
     return jitter > 0 ? { seed: 0, x: jitter, y: 0 } : null;
   }
+
   const x = Math.max(0, jitter.x ?? DEFAULT_SCATTER_JITTER_X);
   const y = Math.max(0, jitter.y ?? 0);
+
   if (x === 0 && y === 0) {
     return null;
   }
+
   return { seed: jitter.seed ?? 0, x, y };
 }
 
@@ -67,26 +72,33 @@ export function resolveScatterJitterConfig(
  * Smallest gap between adjacent distinct x values, as a fraction of the full
  * x domain (0 when there are fewer than two distinct values).
  */
-export function minDistinctStepRatio(times: number[]): number {
-  const distinct = [...new Set(times.filter(Number.isFinite))].sort(
+export function minDistinctStepRatio(times: number[]) {
+  const distinct = [...new Set(times.filter(Number.isFinite))].toSorted(
     (a, b) => a - b
   );
+
   if (distinct.length < 2) {
     return 0;
   }
+
   const first = distinct[0] ?? 0;
   const last = distinct.at(-1) ?? 0;
   const span = last - first;
+
   if (span <= 0) {
     return 0;
   }
+
   let minGap = Number.POSITIVE_INFINITY;
-  for (let i = 1; i < distinct.length; i++) {
+
+  for (let i = 1; i < distinct.length; i += 1) {
     const gap = (distinct[i] ?? 0) - (distinct[i - 1] ?? 0);
+
     if (gap < minGap) {
       minGap = gap;
     }
   }
+
   return minGap / span;
 }
 
@@ -99,27 +111,25 @@ export function scatterJitterRangePadding(
   innerWidth: number,
   stepRatio: number,
   jitterX: number
-): number {
+) {
   if (jitterX <= 0 || stepRatio <= 0) {
     return basePadding;
   }
+
   return (
     (basePadding + (jitterX / 2) * innerWidth * stepRatio) /
     (1 + jitterX * stepRatio)
   );
 }
 
-const HASH_MODULUS = 2_147_483_647; // 2^31 − 1 (prime)
+const HASH_MODULUS = 2_147_483_647;
 const HASH_SPLIT = 65_536;
 const HASH_ROUND_CONSTANT = 1_013_904_223;
 
-/**
- * `(a * b) mod HASH_MODULUS` for `a, b < 2^31`, splitting `b` into 16-bit
- * halves so every intermediate stays below 2^53 (exact in float64).
- */
-function mulMod(a: number, b: number): number {
+function mulMod(a: number, b: number) {
   const high = Math.floor(b / HASH_SPLIT);
   const low = b % HASH_SPLIT;
+
   return (((a * high) % HASH_MODULUS) * HASH_SPLIT + a * low) % HASH_MODULUS;
 }
 
@@ -133,7 +143,7 @@ export function scatterJitterUnit(
   index: number,
   seriesIndex: number,
   axis: 0 | 1
-): number {
+) {
   let state =
     (Math.abs(Math.trunc(seed)) * 7919 +
       index * 104_729 +
@@ -141,12 +151,12 @@ export function scatterJitterUnit(
       axis * 15_485_863 +
       1) %
     HASH_MODULUS;
-  // Modular squaring is non-linear, so neighbouring indices don't produce
-  // evenly stepped (diagonal) offsets.
-  for (let round = 0; round < 4; round++) {
+
+  for (let round = 0; round < 4; round += 1) {
     state = (mulMod(state, state) + HASH_ROUND_CONSTANT) % HASH_MODULUS;
     state = mulMod(state, 48_271);
   }
+
   return (state / (HASH_MODULUS - 1)) * 2 - 1;
 }
 
@@ -154,7 +164,7 @@ export function scatterJitterOffset(
   jitter: ScatterJitterOffsets,
   index: number,
   seriesIndex: number
-): { x: number; y: number } {
+) {
   return {
     x:
       jitter.x > 0
@@ -171,6 +181,6 @@ export const ScatterJitterContext = createContext<ScatterJitterOffsets | null>(
   null
 );
 
-export function useScatterJitter(): ScatterJitterOffsets | null {
+export function useScatterJitter() {
   return use(ScatterJitterContext);
 }

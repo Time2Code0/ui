@@ -1,5 +1,7 @@
 "use client";
 
+import type { HeatmapLevelStyle, HeatmapLevelStyles } from "./heatmap-colors";
+
 import { memo, useCallback } from "react";
 
 import { cn } from "cn";
@@ -9,11 +11,10 @@ import { renderPatternPreset } from "../chart-patterns/pattern-preset";
 import { HEATMAP_INACTIVE_TRANSITION } from "./heatmap-animation";
 import {
   defaultHeatmapColorScale,
-  type HeatmapLevelStyle,
-  type HeatmapLevelStyles,
   heatmapLevelPatternId,
   heatmapLevelPatternRenderOptions,
   isHeatmapLevelPattern,
+  levelStylesFromColors,
 } from "./heatmap-colors";
 import { useHeatmapInteractionOptional } from "./heatmap-context";
 import {
@@ -67,54 +68,111 @@ export interface HeatmapLegendProps {
   variant?: HeatmapLegendVariant;
 }
 
-export const HeatmapLegend = memo(function HeatmapLegend({
-  lessLabel = "Less",
-  moreLabel = "More",
-  cellSize = 11,
-  gap = 2,
-  cornerRadius = 2,
-  align = "end",
-  variant = "swatches",
-  gradientSpan = 5,
-  fontSize,
-  labelClassName,
-  levelStyles: levelStylesProp,
-  colorScale = defaultHeatmapColorScale,
+const LEGEND_ALIGN_CLASSES = {
+  center: "justify-center",
+  end: "justify-end",
+  start: "justify-start",
+} as const;
+
+const NO_INTERACTION: Partial<
+  NonNullable<ReturnType<typeof useHeatmapInteractionOptional>>
+> = {};
+
+function levelStylesFromScale(
+  colorScale: NonNullable<HeatmapLegendProps["colorScale"]>
+) {
+  return levelStylesFromColors([
+    colorScale(0),
+    colorScale(1),
+    colorScale(2),
+    colorScale(3),
+    colorScale(4),
+  ]);
+}
+
+function HeatmapLegendSwatches({
+  activeScale,
+  cellSize,
+  cornerRadius,
+  highlightedLevel,
+  inactiveOpacity,
+  inactiveScale,
+  isDimming,
+  isInteractive,
+  levelStyles,
+  onEnter,
+  onLeave,
+}: HeatmapLegendLevelsProps) {
+  return (
+    <div className="flex items-center gap-(--chart-gap)">
+      {HEATMAP_LEGEND_LEVELS.map((level) => {
+        const isHighlighted = highlightedLevel === level;
+
+        const { opacity, scale } = resolveHeatmapHoverStyle(
+          isHighlighted,
+          isDimming && !isHighlighted,
+          { activeScale, inactiveOpacity, inactiveScale }
+        );
+
+        return (
+          <motion.span
+            animate={{ opacity, scale }}
+            aria-hidden="true"
+            className={cn(
+              "block shrink-0 leading-none",
+              isInteractive && "cursor-pointer"
+            )}
+            initial={{ opacity: 1, scale: 1 }}
+            key={level}
+            onPointerEnter={() => {
+              onEnter(level);
+            }}
+            onPointerLeave={onLeave}
+            transition={HEATMAP_INACTIVE_TRANSITION}
+          >
+            <HeatmapLegendSwatch
+              cellSize={cellSize}
+              cornerRadius={cornerRadius}
+              level={level}
+              levelStyle={levelStyles[level]}
+            />
+          </motion.span>
+        );
+      })}
+    </div>
+  );
+}
+
+function useLegendInteraction({
+  activeScale = 1,
   inactiveOpacity = HEATMAP_INACTIVE_OPACITY,
   inactiveScale = 1,
-  activeScale = 1,
   interactive,
-  className,
-}: HeatmapLegendProps) {
+}: Pick<
+  HeatmapLegendProps,
+  "activeScale" | "inactiveOpacity" | "inactiveScale" | "interactive"
+>) {
   const interaction = useHeatmapInteractionOptional();
-  const isInteractive = interactive ?? interaction != null;
-  const levelStyles =
-    levelStylesProp ??
-    (HEATMAP_LEGEND_LEVELS.map((level) => ({
-      color: colorScale(level),
-      fillMode: "solid" as const,
-      pattern: "none" as const,
-    })) as unknown as HeatmapLevelStyles);
+  const isInteractive = interactive ?? interaction !== null;
 
   const {
-    hoveredLegendLevel,
-    tooltipData,
+    hoveredLegendLevel = null,
     setHoveredCell,
     setHoveredLegendLevel,
     setTooltipData,
-  } = interaction ?? {
-    hoveredLegendLevel: null,
-    setHoveredCell: () => undefined,
-    setHoveredLegendLevel: () => undefined,
-    setTooltipData: () => undefined,
-    tooltipData: null,
-  };
+    tooltipData = null,
+  } = interaction ?? NO_INTERACTION;
 
   const highlightedLevel =
     hoveredLegendLevel ??
     (tooltipData ? getHeatmapContributionLevel(tooltipData.count) : null);
-  const hoverParams = { activeScale, inactiveOpacity, inactiveScale };
-  const inactiveEnabled = isHeatmapHoverEffectEnabled(hoverParams);
+
+  const inactiveEnabled = isHeatmapHoverEffectEnabled({
+    activeScale,
+    inactiveOpacity,
+    inactiveScale,
+  });
+
   const isDimming =
     isInteractive && highlightedLevel !== null && inactiveEnabled;
 
@@ -124,9 +182,9 @@ export const HeatmapLegend = memo(function HeatmapLegend({
         return;
       }
 
-      setHoveredLegendLevel(level);
-      setHoveredCell(null);
-      setTooltipData(null);
+      setHoveredLegendLevel?.(level);
+      setHoveredCell?.(null);
+      setTooltipData?.(null);
     },
     [isInteractive, setHoveredCell, setHoveredLegendLevel, setTooltipData]
   );
@@ -136,244 +194,266 @@ export const HeatmapLegend = memo(function HeatmapLegend({
       return;
     }
 
-    setHoveredLegendLevel(null);
+    setHoveredLegendLevel?.(null);
   }, [isInteractive, setHoveredLegendLevel]);
 
-  const labelStyle = fontSize == null ? undefined : { fontSize };
+  return {
+    activeScale,
+    highlightedLevel,
+    inactiveOpacity,
+    inactiveScale,
+    isDimming,
+    isInteractive,
+    onEnter: handleLegendEnter,
+    onLeave: handleLegendLeave,
+  };
+}
 
-  return (
-    <div
-      className={cn(
-        "flex w-full items-center gap-1.5 text-foreground-muted text-xs",
-        align === "start" && "justify-start",
-        align === "center" && "justify-center",
-        align === "end" && "justify-end",
-        className
-      )}
-      style={labelStyle}
-    >
-      <span className={labelClassName}>{lessLabel}</span>
-      {variant === "gradient" ? (
-        <HeatmapLegendGradient
-          activeScale={activeScale}
-          cellSize={cellSize}
-          cornerRadius={cornerRadius}
-          gap={gap}
-          gradientSpan={gradientSpan}
-          highlightedLevel={highlightedLevel}
-          inactiveOpacity={inactiveOpacity}
-          inactiveScale={inactiveScale}
-          isDimming={isDimming}
-          isInteractive={isInteractive}
-          levelStyles={levelStyles}
-          levels={HEATMAP_LEGEND_LEVELS}
-          onEnter={handleLegendEnter}
-          onLeave={handleLegendLeave}
-        />
-      ) : (
-        <div className="flex items-center" style={{ gap }}>
-          {HEATMAP_LEGEND_LEVELS.map((level) => {
-            const isHighlighted = highlightedLevel === level;
-            const isDimmed = isDimming && !isHighlighted;
-            const hoverStyle = resolveHeatmapHoverStyle(
-              isHighlighted,
-              isDimmed,
-              hoverParams
-            );
-            const style = levelStyles[level];
+export const HeatmapLegend = memo(
+  ({
+    lessLabel = "Less",
+    moreLabel = "More",
+    cellSize = 11,
+    gap = 2,
+    cornerRadius = 2,
+    align = "end",
+    variant = "swatches",
+    gradientSpan = 5,
+    fontSize,
+    labelClassName,
+    levelStyles: levelStylesProp,
+    colorScale = defaultHeatmapColorScale,
+    inactiveOpacity,
+    inactiveScale,
+    activeScale,
+    interactive,
+    className,
+  }: HeatmapLegendProps) => {
+    const levelStyles = levelStylesProp ?? levelStylesFromScale(colorScale);
 
-            return (
-              <motion.span
-                animate={{
-                  opacity: hoverStyle.opacity,
-                  scale: hoverStyle.scale,
-                }}
-                aria-hidden="true"
-                className="block shrink-0 leading-none"
-                initial={{ opacity: 1, scale: 1 }}
-                key={level}
-                onPointerEnter={() => handleLegendEnter(level)}
-                onPointerLeave={handleLegendLeave}
-                style={{
-                  cursor: isInteractive ? "pointer" : undefined,
-                }}
-                transition={HEATMAP_INACTIVE_TRANSITION}
-              >
-                <HeatmapLegendSwatch
-                  cellSize={cellSize}
-                  cornerRadius={cornerRadius}
-                  level={level}
-                  style={style}
-                />
-              </motion.span>
-            );
-          })}
-        </div>
-      )}
-      <span className={labelClassName}>{moreLabel}</span>
-    </div>
-  );
-});
+    const interactionProps = useLegendInteraction({
+      activeScale,
+      inactiveOpacity,
+      inactiveScale,
+      interactive,
+    });
+
+    const levelProps = {
+      ...interactionProps,
+      cellSize,
+      cornerRadius,
+      levelStyles,
+    };
+
+    const legendStyle: React.CSSProperties &
+      Record<`--${string}`, string | number> = {
+      "--chart-font-size":
+        fontSize === undefined ? "var(--text-xs)" : `${fontSize}px`,
+      "--chart-gap": `${gap}px`,
+    };
+
+    return (
+      <div
+        className={cn(
+          "flex w-full items-center gap-1.5 text-(length:--chart-font-size)/(--text-xs--line-height) text-foreground-muted",
+          LEGEND_ALIGN_CLASSES[align],
+          className
+        )}
+        style={legendStyle}
+      >
+        <span className={labelClassName}>{lessLabel}</span>
+        {variant === "gradient" ? (
+          <HeatmapLegendGradient
+            {...levelProps}
+            gap={gap}
+            gradientSpan={gradientSpan}
+            levels={HEATMAP_LEGEND_LEVELS}
+          />
+        ) : (
+          <HeatmapLegendSwatches {...levelProps} />
+        )}
+        <span className={labelClassName}>{moreLabel}</span>
+      </div>
+    );
+  }
+);
 
 HeatmapLegend.displayName = "HeatmapLegend";
 
-interface HeatmapLegendGradientProps {
+interface HeatmapLegendLevelsProps {
   activeScale: number;
   cellSize: number;
   cornerRadius: number;
-  gap: number;
-  gradientSpan: number;
   highlightedLevel: number | null;
   inactiveOpacity: number;
   inactiveScale: number;
   isDimming: boolean;
   isInteractive: boolean;
   levelStyles: HeatmapLevelStyles;
-  levels: readonly number[];
   onEnter: (level: number) => void;
   onLeave: () => void;
 }
 
-const HeatmapLegendGradient = memo(function HeatmapLegendGradient({
-  levels,
-  levelStyles,
-  cellSize,
-  gap,
-  cornerRadius,
-  gradientSpan,
-  highlightedLevel,
-  isDimming,
-  inactiveOpacity,
-  inactiveScale,
-  activeScale,
-  isInteractive,
-  onEnter,
-  onLeave,
-}: HeatmapLegendGradientProps) {
-  const barWidth = gradientSpan * cellSize + (gradientSpan - 1) * gap;
-  const barHeight = cellSize;
-  const pillRadius = Math.min(cornerRadius, barHeight / 2);
-  const segmentWidth = barWidth / levels.length;
-  const gradient = buildHeatmapLegendGradient(levelStyles);
+interface HeatmapLegendGradientProps extends HeatmapLegendLevelsProps {
+  gap: number;
+  gradientSpan: number;
+  levels: readonly number[];
+}
 
-  return (
-    <div
-      className="relative shrink-0"
-      style={{ height: barHeight, width: barWidth }}
-    >
-      <motion.div
-        animate={{
-          opacity: isDimming && highlightedLevel === null ? inactiveOpacity : 1,
-          scale: 1,
-        }}
-        aria-hidden="true"
-        className="absolute inset-0"
-        initial={{ opacity: 1, scale: 1 }}
-        style={{
-          background: gradient,
-          borderRadius: pillRadius,
-        }}
-        transition={HEATMAP_INACTIVE_TRANSITION}
-      />
-      {levels.map((level, index) => {
-        const isHighlighted = highlightedLevel === level;
-        const isDimmed = isDimming && !isHighlighted;
-        const hoverStyle = resolveHeatmapHoverStyle(isHighlighted, isDimmed, {
-          activeScale,
-          inactiveOpacity,
-          inactiveScale,
-        });
+const HeatmapLegendGradient = memo(
+  ({
+    levels,
+    levelStyles,
+    cellSize,
+    gap,
+    cornerRadius,
+    gradientSpan,
+    highlightedLevel,
+    isDimming,
+    inactiveOpacity,
+    inactiveScale,
+    activeScale,
+    isInteractive,
+    onEnter,
+    onLeave,
+  }: HeatmapLegendGradientProps) => {
+    const barWidth = gradientSpan * cellSize + (gradientSpan - 1) * gap;
+    const barHeight = cellSize;
+    const pillRadius = Math.min(cornerRadius, barHeight / 2);
+    const segmentWidth = barWidth / levels.length;
+    const gradient = buildHeatmapLegendGradient(levelStyles);
 
-        return (
-          <motion.span
-            animate={{
-              opacity: hoverStyle.opacity,
-              scale: hoverStyle.scale,
-            }}
-            className="absolute top-0 block"
-            initial={{ opacity: 1, scale: 1 }}
-            key={level}
-            onPointerEnter={() => onEnter(level)}
-            onPointerLeave={onLeave}
-            style={{
-              cursor: isInteractive ? "pointer" : undefined,
-              height: barHeight,
-              left: index * segmentWidth,
-              transformOrigin: "center center",
-              width: segmentWidth,
-            }}
-            transition={HEATMAP_INACTIVE_TRANSITION}
-          />
-        );
-      })}
-    </div>
-  );
-});
+    const sizeStyle: React.CSSProperties &
+      Record<`--${string}`, string | number> = {
+      "--chart-gradient": gradient,
+      "--chart-height": `${barHeight}px`,
+      "--chart-radius": `${pillRadius}px`,
+      "--chart-width": `${barWidth}px`,
+    };
+
+    return (
+      <div
+        className="relative h-(--chart-height) w-(--chart-width) shrink-0"
+        style={sizeStyle}
+      >
+        <motion.div
+          animate={{
+            opacity:
+              isDimming && highlightedLevel === null ? inactiveOpacity : 1,
+            scale: 1,
+          }}
+          aria-hidden="true"
+          className="absolute inset-0 rounded-(--chart-radius) bg-(image:--chart-gradient)"
+          initial={{ opacity: 1, scale: 1 }}
+          transition={HEATMAP_INACTIVE_TRANSITION}
+        />
+        {levels.map((level, index) => {
+          const isHighlighted = highlightedLevel === level;
+          const isDimmed = isDimming && !isHighlighted;
+
+          const hoverStyle = resolveHeatmapHoverStyle(isHighlighted, isDimmed, {
+            activeScale,
+            inactiveOpacity,
+            inactiveScale,
+          });
+
+          return (
+            <motion.span
+              animate={{
+                opacity: hoverStyle.opacity,
+                scale: hoverStyle.scale,
+              }}
+              className={cn(
+                "absolute top-0 block",
+                isInteractive && "cursor-pointer"
+              )}
+              initial={{ opacity: 1, scale: 1 }}
+              key={level}
+              onPointerEnter={() => {
+                onEnter(level);
+              }}
+              onPointerLeave={onLeave}
+              style={{
+                height: barHeight,
+                left: index * segmentWidth,
+                transformOrigin: "center center",
+                width: segmentWidth,
+              }}
+              transition={HEATMAP_INACTIVE_TRANSITION}
+            />
+          );
+        })}
+      </div>
+    );
+  }
+);
 
 HeatmapLegendGradient.displayName = "HeatmapLegendGradient";
 
-const HeatmapLegendSwatch = memo(function HeatmapLegendSwatch({
-  level,
-  style,
-  cellSize,
-  cornerRadius,
-}: {
-  level: number;
-  style: HeatmapLevelStyle;
-  cellSize: number;
-  cornerRadius: number;
-}) {
-  const shellStyle = {
-    borderRadius: cornerRadius,
-    height: cellSize,
-    width: cellSize,
-  };
+const HeatmapLegendSwatch = memo(
+  ({
+    level,
+    levelStyle: style,
+    cellSize,
+    cornerRadius,
+  }: {
+    level: number;
+    levelStyle: HeatmapLevelStyle;
+    cellSize: number;
+    cornerRadius: number;
+  }) => {
+    const swatchStyle: React.CSSProperties &
+      Record<`--${string}`, string | number> = {
+      "--chart-color": style.color,
+      "--chart-opacity": style.patternOpacity ?? 1,
+      "--chart-radius": `${cornerRadius}px`,
+      "--chart-size": `${cellSize}px`,
+    };
 
-  if (isHeatmapLevelPattern(style) && style.pattern) {
-    const patternId = heatmapLevelPatternId(level);
-    const patternNode = renderPatternPreset(
-      style.pattern,
-      patternId,
-      heatmapLevelPatternRenderOptions(style)
-    );
-    const opacity = style.patternOpacity ?? 1;
+    if (isHeatmapLevelPattern(style) && style.pattern) {
+      const patternId = heatmapLevelPatternId(level);
+
+      const patternNode = renderPatternPreset(
+        style.pattern,
+        patternId,
+        heatmapLevelPatternRenderOptions(style)
+      );
+
+      return (
+        <span
+          aria-hidden="true"
+          className="block size-(--chart-size) shrink-0 overflow-hidden rounded-(--chart-radius) opacity-(--chart-opacity)"
+          style={swatchStyle}
+        >
+          <svg
+            aria-hidden="true"
+            className="block size-full"
+            viewBox={`0 0 ${cellSize} ${cellSize}`}
+          >
+            {patternNode ? <defs>{patternNode}</defs> : null}
+            <rect
+              fill={patternNode ? `url(#${patternId})` : style.color}
+              height={cellSize}
+              rx={cornerRadius}
+              ry={cornerRadius}
+              width={cellSize}
+            />
+          </svg>
+        </span>
+      );
+    }
 
     return (
       <span
         aria-hidden="true"
-        className="block shrink-0 overflow-hidden"
-        style={{ ...shellStyle, opacity }}
-      >
-        <svg
-          aria-hidden="true"
-          className="block size-full"
-          viewBox={`0 0 ${cellSize} ${cellSize}`}
-        >
-          {patternNode ? <defs>{patternNode}</defs> : null}
-          <rect
-            fill={patternNode ? `url(#${patternId})` : style.color}
-            height={cellSize}
-            rx={cornerRadius}
-            ry={cornerRadius}
-            width={cellSize}
-          />
-        </svg>
-      </span>
+        className={cn(
+          "box-border block size-(--chart-size) shrink-0 rounded-(--chart-radius) bg-(--chart-color)",
+          level === 0 && "border border-(--chart-color)"
+        )}
+        style={swatchStyle}
+      />
     );
   }
-
-  return (
-    <span
-      aria-hidden="true"
-      className="block shrink-0"
-      style={{
-        ...shellStyle,
-        backgroundColor: style.color,
-        border: level === 0 ? `1px solid ${style.color}` : undefined,
-        boxSizing: "border-box",
-      }}
-    />
-  );
-});
+);
 
 HeatmapLegendSwatch.displayName = "HeatmapLegendSwatch";

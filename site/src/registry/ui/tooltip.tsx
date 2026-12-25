@@ -11,9 +11,7 @@ export const TooltipProvider: typeof TooltipPrimitive.Provider =
 
 export const Tooltip: typeof TooltipPrimitive.Root = TooltipPrimitive.Root;
 
-export function TooltipTrigger(
-  props: TooltipPrimitive.Trigger.Props
-): React.ReactElement {
+export function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
 }
 
@@ -32,7 +30,7 @@ export function TooltipPopup({
   sideOffset?: TooltipPrimitive.Positioner.Props["sideOffset"];
   anchor?: TooltipPrimitive.Positioner.Props["anchor"];
   portalProps?: TooltipPrimitive.Portal.Props;
-}): React.ReactElement {
+}) {
   return (
     <TooltipPrimitive.Portal {...portalProps}>
       <TooltipPrimitive.Positioner
@@ -45,7 +43,7 @@ export function TooltipPopup({
       >
         <TooltipPrimitive.Popup
           className={cn(
-            "relative flex h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) text-balance rounded-md border bg-background text-foreground text-xs",
+            "relative flex h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) rounded-md border bg-background text-xs text-balance text-foreground",
             "transition-[width,height,scale,opacity,translate] duration-200 ease-in-out data-instant:duration-0",
             "data-[side=bottom]:data-ending-style:-translate-y-2 data-[side=bottom]:data-starting-style:-translate-y-2",
             "data-[side=left]:data-ending-style:translate-x-2 data-[side=left]:data-starting-style:translate-x-2",
@@ -62,7 +60,7 @@ export function TooltipPopup({
         >
           <TooltipPrimitive.Arrow
             className={cn(
-              "pointer-events-none relative z-50 block h-1.5 w-3 overflow-clip fill-background data-[side=bottom]:top-[-6px] data-[side=inline-start]:right-[-9px] data-[side=left]:right-[-9px] data-[side=top]:bottom-[-6px] data-[side=inline-end]:left-[-9px] data-[side=right]:left-[-9px] data-[side=inline-end]:-rotate-90 data-[side=inline-start]:rotate-90 data-[side=left]:rotate-90 data-[side=right]:-rotate-90 data-[side=top]:rotate-180",
+              "pointer-events-none relative z-50 block h-1.5 w-3 overflow-clip fill-background data-[side=bottom]:-top-1.5 data-[side=inline-end]:-left-2.25 data-[side=inline-end]:-rotate-90 data-[side=inline-start]:-right-2.25 data-[side=inline-start]:rotate-90 data-[side=left]:-right-2.25 data-[side=left]:rotate-90 data-[side=right]:-left-2.25 data-[side=right]:-rotate-90 data-[side=top]:-bottom-1.5 data-[side=top]:rotate-180",
               "before:absolute before:bottom-0 before:left-1/2 before:size-[calc(6px*sqrt(2))] before:-translate-x-1/2 before:translate-y-1/2 before:rotate-45 before:border before:bg-background before:content-['']"
             )}
             data-slot="tooltip-arrow"
@@ -70,8 +68,8 @@ export function TooltipPopup({
           <TooltipPrimitive.Viewport
             className={cn(
               "relative size-full overflow-clip px-(--viewport-inline-padding) py-1 [--viewport-inline-padding:--spacing(2)] data-instant:transition-none",
-              "*:inline-flex *:items-center *:gap-1 has-data-[slot=kbd]:pr-1",
-              "**:data-current:data-ending-style:opacity-0 **:data-current:data-starting-style:opacity-0 **:data-previous:data-ending-style:opacity-0 **:data-previous:data-starting-style:opacity-0 **:data-current:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-previous:truncate **:data-current:opacity-100 **:data-previous:opacity-100 **:data-current:transition-opacity **:data-previous:transition-opacity"
+              "*:inline-flex *:items-center *:gap-1 has-data-[slot=kbd]:pe-1",
+              "**:data-current:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-current:opacity-100 **:data-current:transition-opacity **:data-current:data-ending-style:opacity-0 **:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-previous:truncate **:data-previous:opacity-100 **:data-previous:transition-opacity **:data-previous:data-ending-style:opacity-0 **:data-current:data-starting-style:opacity-0 **:data-previous:data-starting-style:opacity-0"
             )}
             data-slot="tooltip-viewport"
           >

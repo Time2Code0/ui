@@ -98,4 +98,3 @@ For form-bound selects, prefer wrapping with `Field` + `FieldLabel` + `FieldErro
 - icons in trigger / options: `p-select-8`, `p-select-9`
 - object values: `p-select-10`
 - related pattern: `p-combobox-18` (`SelectButton` with combobox trigger)
-

@@ -76,10 +76,10 @@ function useEventListener(
 ): void
 ```
 
-| Parameter   | Type                                    | Default  | Description                                         |
-| ----------- | --------------------------------------- | -------- | --------------------------------------------------- |
-| `eventName` | `string`                                |          | Name of the event, typed per target                 |
-| `handler`   | `(event) => void`                       |          | Called with the event. Always the latest version    |
-| `element`   | `RefObject<Element \| Document \| MediaQueryList>` | `window` | Target to listen on                     |
-| `options`   | `boolean \| AddEventListenerOptions`    |          | Passed to `addEventListener`                        |
-| `deps`      | `React.DependencyList`                  |          | Extra values that re-attach the listener on change  |
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `eventName` | `string` |  | Name of the event, typed per target |
+| `handler` | `(event) => void` |  | Called with the event. Always the latest version |
+| `element` | `RefObject<Element \| Document \| MediaQueryList>` | `window` | Target to listen on |
+| `options` | `boolean \| AddEventListenerOptions` |  | Passed to `addEventListener` |
+| `deps` | `React.DependencyList` |  | Extra values that re-attach the listener on change |

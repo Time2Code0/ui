@@ -22,12 +22,12 @@ export function Particle() {
       defaultValue={items[0]}
       itemToStringValue={(item) => item.value}
     >
-      <SelectTrigger className="py-1">
+      <SelectTrigger>
         <SelectValue>
-          {(item) => (
-            <span className="flex flex-col">
+          {(item: (typeof items)[number]) => (
+            <span className="flex flex-col py-1">
               <span className="truncate">{item.label}</span>
-              <span className="truncate text-foreground-muted text-xs">
+              <span className="truncate text-xs text-foreground-muted">
                 {item.description}
               </span>
             </span>
@@ -39,7 +39,7 @@ export function Particle() {
           <SelectItem key={item.value} value={item}>
             <span className="flex flex-col">
               <span className="truncate">{item.label}</span>
-              <span className="truncate text-foreground-muted text-xs">
+              <span className="truncate text-xs text-foreground-muted">
                 {item.description}
               </span>
             </span>

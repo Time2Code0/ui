@@ -1,11 +1,15 @@
 "use client";
 
+import type { CurveFactory } from "d3-shape";
 import type { LoadingStyle } from "../chart-core/chart-phase";
 import type { SeriesPointMarkerStyle } from "../chart-series-markers/series-point-marker";
+import type { LineLoadingPulseMode } from "../chart-series/series-loading-pulse";
+import type { ChartDatum } from "../chart-utils/chart-data";
+import type { FadeEdges } from "../chart-utils/fade-edges";
 
-import { useCallback, useId, useMemo, useRef } from "react";
+import { useId, useMemo, useRef } from "react";
 
-import { type CurveFactory, curveMonotoneX } from "d3-shape";
+import { curveMonotoneX } from "d3-shape";
 
 import {
   chartCssVars,
@@ -15,6 +19,10 @@ import {
 import { isSeriesContentPhase } from "../chart-core/chart-phase";
 import { areaPath, linePath } from "../chart-core/line-path";
 import {
+  resolveMarkerColors,
+  SeriesMarkers,
+} from "../chart-series-markers/series-markers";
+import {
   resolveDashTailBounds,
   SeriesDashTailOverlay,
   usePathStrokeMetrics,
@@ -22,17 +30,15 @@ import {
 import { SeriesHighlightLayer } from "../chart-series/series-highlight";
 import { SeriesHoverDim } from "../chart-series/series-hover-dim";
 import {
-  type LineLoadingPulseMode,
   SeriesLoadingOverlays,
   useSeriesLoadingPulse,
 } from "../chart-series/series-loading-pulse";
-import { SeriesMarkers } from "../chart-series-markers/series-markers";
 import {
-  type FadeEdges,
   fadeGradientStops,
   resolveFadeSides,
   viewportFadeGradientAttrs,
 } from "../chart-utils/fade-edges";
+import { isNumber } from "../chart-utils/type-guards";
 
 export interface AreaProps {
   /** Whether to animate the area. @default true */
@@ -74,7 +80,6 @@ export interface AreaProps {
    * default; set `false` to disable even during loading.
    */
   loading?: boolean;
-  /** Override pulse animation mode (loop / exit / enter). @internal */
   loadingPulseMode?: LineLoadingPulseMode;
   /** Pulse stroke color while chart is loading. @default var(--color-foreground) */
   loadingStroke?: string;
@@ -117,7 +122,194 @@ export interface AreaProps {
   yAxisId?: string | number;
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: mirrors Line series layout (fill, stroke, dash, markers, pulse)
+function AreaGradientDefs({
+  gradientId,
+  strokeGradientId,
+  edgeMaskId,
+  edgeGradientId,
+  fill,
+  fillOpacity,
+  gradientToOpacity = 0,
+  gradientSpan = 1,
+  resolvedStroke,
+  isPatternFill,
+  fadeEdges,
+  innerWidth,
+  innerHeight,
+}: AreaGradientDefsProps) {
+  const sides = resolveFadeSides(fadeEdges);
+  const strokeStops = sides.any ? fadeGradientStops(sides) : null;
+  const showEdgeMask = sides.any && !isPatternFill;
+  const edgeStops = showEdgeMask ? fadeGradientStops(sides) : null;
+  const span = Math.min(1, Math.max(0.01, gradientSpan));
+  const midOffset = `${span * 100}%`;
+
+  return (
+    <defs>
+      {isPatternFill ? null : (
+        <linearGradient id={gradientId} x1="0%" x2="0%" y1="0%" y2="100%">
+          <stop offset="0%" stopColor={fill} stopOpacity={fillOpacity} />
+          <stop
+            offset={midOffset}
+            stopColor={fill}
+            stopOpacity={gradientToOpacity}
+          />
+          {span < 1 ? (
+            <stop
+              offset="100%"
+              stopColor={fill}
+              stopOpacity={gradientToOpacity}
+            />
+          ) : null}
+        </linearGradient>
+      )}
+
+      {strokeStops ? (
+        <linearGradient
+          id={strokeGradientId}
+          {...viewportFadeGradientAttrs(innerWidth)}
+        >
+          {strokeStops.map((stop) => (
+            <stop
+              key={stop.offset}
+              offset={stop.offset}
+              stopColor={resolvedStroke}
+              stopOpacity={stop.opacity}
+            />
+          ))}
+        </linearGradient>
+      ) : null}
+
+      {edgeStops ? (
+        <>
+          <linearGradient
+            id={edgeGradientId}
+            {...viewportFadeGradientAttrs(innerWidth)}
+          >
+            {edgeStops.map((stop) => (
+              <stop
+                key={stop.offset}
+                offset={stop.offset}
+                stopColor="var(--color-white)"
+                stopOpacity={stop.opacity}
+              />
+            ))}
+          </linearGradient>
+          <mask id={edgeMaskId}>
+            <rect
+              fill={`url(#${edgeGradientId})`}
+              height={innerHeight}
+              width={innerWidth}
+              x="0"
+              y="0"
+            />
+          </mask>
+        </>
+      ) : null}
+    </defs>
+  );
+}
+
+interface AreaSeriesLayersProps extends Pick<
+  AreaProps,
+  "dashArray" | "dashFromIndex" | "dataKey" | "yAxisId"
+> {
+  areaFill: string | null;
+  curve: CurveFactory;
+  pathD: string | null;
+  pathLength: number;
+  pathRef: React.RefObject<SVGPathElement | null>;
+  showLine: boolean;
+  showLoadingPulse: boolean;
+  strokePaint: string;
+  strokeWidth: number;
+}
+
+function AreaSeriesLayers({
+  areaFill,
+  curve,
+  dashArray = "6,4",
+  dashFromIndex,
+  dataKey,
+  pathD,
+  pathLength,
+  pathRef,
+  showLine,
+  showLoadingPulse,
+  strokePaint,
+  strokeWidth,
+  yAxisId,
+}: AreaSeriesLayersProps) {
+  const {
+    chartPhase,
+    data,
+    innerHeight,
+    innerWidth,
+    renderData,
+    xAccessor,
+    xScale,
+  } = useChartStable();
+
+  const yScale = useYScale(yAxisId);
+  const showSeriesContent = isSeriesContentPhase(chartPhase);
+  const showStroke = showSeriesContent && showLine;
+  const shouldMeasurePath = showLine && (showSeriesContent || showLoadingPulse);
+  const hasDashTail = resolveDashTailBounds(dashFromIndex, data.length);
+  const x = (d: ChartDatum) => xScale(xAccessor(d)) ?? 0;
+
+  const y = (d: ChartDatum) => {
+    const value = d[dataKey];
+
+    return isNumber(value) ? (yScale(value) ?? 0) : 0;
+  };
+
+  return (
+    <>
+      {showSeriesContent && areaFill !== null ? (
+        <path
+          d={areaPath(renderData, { curve, x, y, yScale })}
+          fill={areaFill}
+        />
+      ) : null}
+
+      {shouldMeasurePath ? (
+        <path
+          d={linePath(renderData, { curve, x, y })}
+          fill="none"
+          ref={pathRef}
+          stroke={showStroke && !hasDashTail ? strokePaint : "transparent"}
+          strokeLinecap="round"
+          strokeWidth={strokeWidth}
+        />
+      ) : null}
+
+      {showStroke ? (
+        <SeriesDashTailOverlay
+          dashArray={dashArray}
+          dashFromIndex={dashFromIndex}
+          data={data}
+          innerHeight={innerHeight}
+          innerWidth={innerWidth}
+          pathD={pathD}
+          pathLength={pathLength}
+          stroke={strokePaint}
+          strokeWidth={strokeWidth}
+          xAccessor={xAccessor}
+          xScale={xScale}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function resolveAreaFill(fill: string, opacity: number, gradientId: string) {
+  if (fill.startsWith("url(")) {
+    return fill;
+  }
+
+  return opacity > 0 ? `url(#${gradientId})` : null;
+}
+
 export function Area({
   dataKey,
   yAxisId,
@@ -126,40 +318,31 @@ export function Area({
   stroke,
   strokeWidth = 2,
   curve = curveMonotoneX,
-  animate = true,
+  animate,
   showLine = true,
   showHighlight = true,
-  gradientToOpacity = 0,
-  gradientSpan = 1,
+  gradientToOpacity,
+  gradientSpan,
   fadeEdges = false,
   showMarkers = false,
   markers,
   dashFromIndex,
-  dashArray = "6,4",
+  dashArray,
   loading,
-  loadingStroke = chartCssVars.foreground,
-  loadingStrokeOpacity = 0.5,
+  loadingStroke,
+  loadingStrokeOpacity,
   loadingPulseMode,
-  loadingStyle = "pulse",
+  loadingStyle,
 }: AreaProps) {
-  // Stable slice only: hover state lives inside `<SeriesHoverDim>` and
-  // `<SeriesHighlightLayer>` so this component (and its expensive
-  // <SeriesDashTailOverlay> child) does not re-render on cursor motion.
-  // The reveal-clip is now a single shared clipPath at the chart-shell
-  // level (`time-series-chart-shell.tsx`); we no longer render a per-area
-  // `<ChartRevealClip>` or read `revealEpoch` here.
   const {
-    data,
     renderData,
-    xScale,
     innerHeight,
     innerWidth,
-    xAccessor,
     lines,
     chartPhase,
     notifyLoadingPulseComplete,
   } = useChartStable();
-  const yScale = useYScale(yAxisId);
+
   const {
     handleLoadingPulseComplete,
     pulseEpoch,
@@ -171,14 +354,17 @@ export function Area({
     loadingPulseMode,
     notifyLoadingPulseComplete,
   });
+
   const showSeriesContent = isSeriesContentPhase(chartPhase);
 
   const seriesIndex = useMemo(() => {
     const index = lines.findIndex((line) => line.dataKey === dataKey);
-    return index >= 0 ? index : 0;
+
+    return index === -1 ? 0 : index;
   }, [lines, dataKey]);
 
   const pathRef = useRef<SVGPathElement>(null);
+
   const { pathLength, pathD } = usePathStrokeMetrics(pathRef, [
     renderData,
     innerWidth,
@@ -188,7 +374,6 @@ export function Area({
     showLoadingPulse,
   ]);
 
-  // Unique IDs for this area
   const uniqueId = useId();
   const gradientId = `area-gradient-${dataKey}-${uniqueId}`;
   const strokeGradientId = `area-stroke-gradient-${dataKey}-${uniqueId}`;
@@ -196,77 +381,36 @@ export function Area({
   const edgeGradientId = `${edgeMaskId}-gradient`;
 
   const isPatternFill = fill.startsWith("url(");
-  const showAreaFill = isPatternFill || fillOpacity > 0;
-  const areaFill = isPatternFill ? fill : `url(#${gradientId})`;
 
-  // Resolved stroke color (defaults to fill; pattern URLs need a real color)
   const resolvedStroke =
-    stroke || (isPatternFill ? chartCssVars.linePrimary : fill);
+    stroke ?? (isPatternFill ? chartCssVars.linePrimary : fill);
 
-  const getX = (d: Record<string, unknown>) => xScale(xAccessor(d)) ?? 0;
-  const getY = useCallback(
-    (d: Record<string, unknown>) => {
-      const value = d[dataKey];
-      return typeof value === "number" ? (yScale(value) ?? 0) : 0;
-    },
-    [dataKey, yScale]
-  );
+  const hasFadedEdges = resolveFadeSides(fadeEdges).any;
+  const useViewportEdgeFade = hasFadedEdges && !isPatternFill;
 
-  const hasDashTail = resolveDashTailBounds(dashFromIndex, data.length);
-  // The stroke gradient is only emitted when at least one edge fades, so fall
-  // back to the resolved solid color otherwise — avoids an invalid url(#...).
-  const fadeSides = resolveFadeSides(fadeEdges);
-  const useViewportEdgeFade = fadeSides.any && !isPatternFill;
-  let strokePaint = resolvedStroke;
-  if (!useViewportEdgeFade && fadeSides.any) {
-    strokePaint = `url(#${strokeGradientId})`;
-  }
   const highlightEnabled =
     showHighlight && showLine && !showLoadingPulse && showSeriesContent;
-  const showSeriesStroke = showSeriesContent && showLine;
-  let visibleStroke = "transparent";
-  if (showSeriesStroke && !hasDashTail) {
-    visibleStroke = strokePaint;
-  }
-  const shouldMeasurePath = showLine && (showSeriesContent || showLoadingPulse);
 
   const seriesLayers = (
-    <>
-      {showSeriesContent && showAreaFill ? (
-        <path
-          d={areaPath(renderData, { curve, x: getX, y: getY, yScale })}
-          fill={areaFill}
-        />
-      ) : null}
-
-      {shouldMeasurePath ? (
-        <>
-          <path
-            d={linePath(renderData, { curve, x: getX, y: getY })}
-            fill="none"
-            ref={pathRef}
-            stroke={visibleStroke}
-            strokeLinecap="round"
-            strokeWidth={strokeWidth}
-          />
-          {showSeriesStroke ? (
-            <SeriesDashTailOverlay
-              dashArray={dashArray}
-              dashFromIndex={dashFromIndex}
-              data={data}
-              innerHeight={innerHeight}
-              innerWidth={innerWidth}
-              pathD={pathD}
-              pathLength={pathLength}
-              stroke={strokePaint}
-              strokeWidth={strokeWidth}
-              xAccessor={xAccessor}
-              xScale={xScale}
-            />
-          ) : null}
-        </>
-      ) : null}
-    </>
+    <AreaSeriesLayers
+      areaFill={resolveAreaFill(fill, fillOpacity, gradientId)}
+      curve={curve}
+      dashArray={dashArray}
+      dashFromIndex={dashFromIndex}
+      dataKey={dataKey}
+      pathD={pathD}
+      pathLength={pathLength}
+      pathRef={pathRef}
+      showLine={showLine}
+      showLoadingPulse={showLoadingPulse}
+      strokePaint={
+        hasFadedEdges && isPatternFill
+          ? `url(#${strokeGradientId})`
+          : resolvedStroke
+      }
+      strokeWidth={strokeWidth}
+      yAxisId={yAxisId}
+    />
   );
 
   return (
@@ -299,7 +443,6 @@ export function Area({
         )}
       </SeriesHoverDim>
 
-      {/* Highlight segment on hover — isolated hover subscriber. */}
       <SeriesHighlightLayer
         enabled={highlightEnabled}
         height={innerHeight}
@@ -313,8 +456,7 @@ export function Area({
           animate={animate}
           dataKey={dataKey}
           {...markers}
-          fill={markers?.fill ?? resolvedStroke}
-          stroke={markers?.stroke ?? markers?.fill ?? resolvedStroke}
+          {...resolveMarkerColors(markers, resolvedStroke)}
         />
       ) : null}
 
@@ -345,102 +487,11 @@ interface AreaGradientDefsProps {
   fill: string;
   fillOpacity: number;
   gradientId: string;
-  /** 0–1: where the bottom stop sits (1 = full-height gradient). */
   gradientSpan?: number;
-  gradientToOpacity: number;
+  gradientToOpacity?: number;
   innerHeight: number;
   innerWidth: number;
   isPatternFill: boolean;
   resolvedStroke: string;
   strokeGradientId: string;
-}
-
-function AreaGradientDefs({
-  gradientId,
-  strokeGradientId,
-  edgeMaskId,
-  edgeGradientId,
-  fill,
-  fillOpacity,
-  gradientToOpacity,
-  gradientSpan = 1,
-  resolvedStroke,
-  isPatternFill,
-  fadeEdges,
-  innerWidth,
-  innerHeight,
-}: AreaGradientDefsProps) {
-  const sides = resolveFadeSides(fadeEdges);
-  // Stroke gradient mirrors the area's edge fade so the line doesn't pop in
-  // past the faded fill. Skip emitting it when neither edge fades — the line
-  // can then paint a solid stroke instead of an unnecessary url(#...) ref.
-  const strokeStops = sides.any ? fadeGradientStops(sides) : null;
-  const showEdgeMask = sides.any && !isPatternFill;
-  const edgeStops = showEdgeMask ? fadeGradientStops(sides) : null;
-  const span = Math.min(1, Math.max(0.01, gradientSpan));
-  const midOffset = `${span * 100}%`;
-
-  return (
-    <defs>
-      {isPatternFill ? null : (
-        <linearGradient id={gradientId} x1="0%" x2="0%" y1="0%" y2="100%">
-          <stop
-            offset="0%"
-            style={{ stopColor: fill, stopOpacity: fillOpacity }}
-          />
-          <stop
-            offset={midOffset}
-            style={{ stopColor: fill, stopOpacity: gradientToOpacity }}
-          />
-          {span < 1 ? (
-            <stop
-              offset="100%"
-              style={{ stopColor: fill, stopOpacity: gradientToOpacity }}
-            />
-          ) : null}
-        </linearGradient>
-      )}
-
-      {strokeStops ? (
-        <linearGradient
-          id={strokeGradientId}
-          {...viewportFadeGradientAttrs(innerWidth)}
-        >
-          {strokeStops.map((stop) => (
-            <stop
-              key={stop.offset}
-              offset={stop.offset}
-              style={{ stopColor: resolvedStroke, stopOpacity: stop.opacity }}
-            />
-          ))}
-        </linearGradient>
-      ) : null}
-
-      {edgeStops ? (
-        <>
-          <linearGradient
-            id={edgeGradientId}
-            {...viewportFadeGradientAttrs(innerWidth)}
-          >
-            {edgeStops.map((stop) => (
-              <stop
-                key={stop.offset}
-                offset={stop.offset}
-                style={{ stopColor: "white", stopOpacity: stop.opacity }}
-              />
-            ))}
-          </linearGradient>
-          <mask id={edgeMaskId}>
-            <rect
-              fill={`url(#${edgeGradientId})`}
-              height={innerHeight}
-              width={innerWidth}
-              x="0"
-              y="0"
-            />
-          </mask>
-        </>
-      ) : null}
-    </defs>
-  );
 }

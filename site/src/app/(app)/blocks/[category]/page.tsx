@@ -16,6 +16,7 @@ export async function generateMetadata({
   params,
 }: PageProps<"/blocks/[category]">) {
   const { category } = await params;
+
   const label =
     categories.find((item) => item.name === category)?.label ?? category;
 
@@ -24,14 +25,6 @@ export async function generateMetadata({
     openGraph: { url: `/blocks/${category}` },
     title: `${label} Blocks`,
   });
-}
-
-export default function Page({ params }: PageProps<"/blocks/[category]">) {
-  return (
-    <Suspense>
-      <CategoryBlocks params={params} />
-    </Suspense>
-  );
 }
 
 async function CategoryBlocks({
@@ -44,4 +37,12 @@ async function CategoryBlocks({
   }
 
   return <BlocksList category={category} />;
+}
+
+export default function Page({ params }: PageProps<"/blocks/[category]">) {
+  return (
+    <Suspense>
+      <CategoryBlocks params={params} />
+    </Suspense>
+  );
 }

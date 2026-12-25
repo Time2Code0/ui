@@ -1,8 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { ChartExamplePreviewLayout } from "./chart-example-preview";
 
-import { Fragment, type ReactNode, useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 
 import { InformationCircleIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 
@@ -25,6 +26,29 @@ import { Icon } from "@/registry/ui/icon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/registry/ui/tooltip";
 
 import { ChartPreviewGate } from "./chart-preview-gate";
+
+function CodeCollapsibleWrapper({ children }: { children: React.ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <Collapsible
+      className="group/collapsible relative md:-mx-1"
+      onOpenChange={setIsOpen}
+      open={isOpen}
+    >
+      <CollapsiblePanel
+        className="relative h-full overflow-hidden data-closed:max-h-32"
+        hidden={false}
+        keepMounted
+      >
+        {children}
+      </CollapsiblePanel>
+      <CollapsibleTrigger className="absolute inset-x-0 -bottom-2 flex h-20 cursor-pointer items-center justify-center rounded-b-2xl bg-linear-to-b from-transparent via-background-muted/80 to-background-muted text-sm font-medium text-foreground-muted transition-colors hover:text-foreground">
+        {isOpen ? "Collapse" : "Expand"}
+      </CollapsibleTrigger>
+    </Collapsible>
+  );
+}
 
 export function ChartExampleFrame({
   anchorId,
@@ -52,7 +76,9 @@ export function ChartExampleFrame({
 }) {
   const [replayKey, setReplayKey] = useState(0);
 
-  const replay = useCallback(() => setReplayKey((key) => key + 1), []);
+  const replay = useCallback(() => {
+    setReplayKey((key) => key + 1);
+  }, []);
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -61,23 +87,22 @@ export function ChartExampleFrame({
         id={anchorId}
       >
         <CardFrameHeader className="p-2">
-          <CardFrameDescription
-            className="flex gap-1.5 truncate"
-            render={<p />}
-          >
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Icon
-                    className="size-3.5 h-lh shrink-0"
-                    icon={InformationCircleIcon}
-                  />
-                }
-              />
-              <TooltipPopup>{description}</TooltipPopup>
-            </Tooltip>
+          <CardFrameDescription className="min-w-0" render={<p />}>
+            <span className="flex gap-1.5 truncate">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Icon
+                      className="size-3.5 h-lh shrink-0"
+                      icon={InformationCircleIcon}
+                    />
+                  }
+                />
+                <TooltipPopup>{description}</TooltipPopup>
+              </Tooltip>
 
-            <span className="truncate">{title}</span>
+              <span className="truncate">{title}</span>
+            </span>
           </CardFrameDescription>
           <CardFrameAction className="gap-1.5">
             <Tooltip>
@@ -95,7 +120,9 @@ export function ChartExampleFrame({
               />
               <TooltipPopup>Replay animation</TooltipPopup>
             </Tooltip>
-            {registryUrl ? <CopyRegistryButton value={registryUrl} /> : null}
+            {registryUrl !== undefined && registryUrl !== "" ? (
+              <CopyRegistryButton value={registryUrl} />
+            ) : null}
           </CardFrameAction>
         </CardFrameHeader>
 
@@ -110,37 +137,16 @@ export function ChartExampleFrame({
           </div>
         </Card>
 
-        <CardFrameFooter className="overflow-hidden rounded-b-2xl p-0">
-          <CodeCollapsibleWrapper>{code}</CodeCollapsibleWrapper>
+        <CardFrameFooter className="p-0">
+          <div className="overflow-hidden rounded-b-2xl">
+            <CodeCollapsibleWrapper>{code}</CodeCollapsibleWrapper>
+          </div>
         </CardFrameFooter>
       </CardFrame>
 
-      {footer ? (
-        <p className="text-foreground-muted text-xs">{footer}</p>
+      {footer !== undefined && footer !== "" ? (
+        <p className="text-xs text-foreground-muted">{footer}</p>
       ) : null}
     </div>
-  );
-}
-
-function CodeCollapsibleWrapper({ children }: { children: React.ReactNode }) {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <Collapsible
-      className="group/collapsible relative md:-mx-1"
-      onOpenChange={setIsOpen}
-      open={isOpen}
-    >
-      <CollapsiblePanel
-        className="relative h-full overflow-hidden data-closed:max-h-32"
-        hidden={false}
-        keepMounted
-      >
-        {children}
-      </CollapsiblePanel>
-      <CollapsibleTrigger className="absolute inset-x-0 -bottom-2 flex h-20 cursor-pointer items-center justify-center rounded-b-2xl bg-linear-to-b from-transparent via-background-muted/80 to-background-muted font-medium text-foreground-muted text-sm transition-colors hover:text-foreground">
-        {isOpen ? "Collapse" : "Expand"}
-      </CollapsibleTrigger>
-    </Collapsible>
   );
 }

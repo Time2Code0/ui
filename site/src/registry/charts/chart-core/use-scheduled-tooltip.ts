@@ -10,29 +10,21 @@ export interface ScheduledTooltipControls<T> {
   tooltipData: T | null;
 }
 
-function defaultDedupeKey<T>(tooltip: T): string {
-  if (
-    typeof tooltip === "object" &&
-    tooltip !== null &&
-    "index" in tooltip &&
-    typeof (tooltip as { index: unknown }).index === "number"
-  ) {
-    const { index, x, activeDataKey } = tooltip as {
-      index: number;
-      x?: number;
-      activeDataKey?: string;
-    };
-    // Nearest-point hover: several series can share a row — key on the series too.
-    const suffix = activeDataKey === undefined ? "" : `:${activeDataKey}`;
-    if (typeof x === "number") {
-      return `${index}:${Math.round(x)}${suffix}`;
-    }
-    return `${index}${suffix}`;
-  }
-  return JSON.stringify(tooltip);
+interface IndexedTooltip {
+  activeDataKey?: string;
+  index: number;
+  x?: number;
 }
 
-export function useScheduledTooltip<T>(): ScheduledTooltipControls<T> {
+function defaultDedupeKey({ activeDataKey, index, x }: IndexedTooltip) {
+  const position = x === undefined ? index : `${index}:${Math.round(x)}`;
+
+  return activeDataKey === undefined
+    ? `${position}`
+    : `${position}:${activeDataKey}`;
+}
+
+export function useScheduledTooltip<T extends IndexedTooltip>() {
   const [tooltipData, setTooltipData] = useState<T | null>(null);
   const lastKeyRef = useRef<string | null>(null);
   const pendingRef = useRef<T | null>(null);
@@ -52,6 +44,7 @@ export function useScheduledTooltip<T>(): ScheduledTooltipControls<T> {
     if (dedupeKey === lastKeyRef.current) {
       return;
     }
+
     lastKeyRef.current = dedupeKey;
     setTooltipData(tooltip);
   }, []);
@@ -61,17 +54,21 @@ export function useScheduledTooltip<T>(): ScheduledTooltipControls<T> {
       const key = dedupeKey ?? defaultDedupeKey(tooltip);
       pendingRef.current = tooltip;
       pendingKeyRef.current = key;
+
       if (key === lastKeyRef.current) {
         return;
       }
+
       if (rafRef.current !== null) {
         return;
       }
+
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = null;
         const next = pendingRef.current;
         const nextKey = pendingKeyRef.current;
-        if (next && nextKey) {
+
+        if (next !== null && nextKey !== null && nextKey !== "") {
           commitTooltip(next, nextKey);
         }
       });
@@ -84,6 +81,7 @@ export function useScheduledTooltip<T>(): ScheduledTooltipControls<T> {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
+
     pendingRef.current = null;
     pendingKeyRef.current = null;
     lastKeyRef.current = null;

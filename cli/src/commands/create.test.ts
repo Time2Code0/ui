@@ -1,13 +1,15 @@
+import type { CreateOptions } from "./create";
+
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { x } from "tinyexec";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { type CreateOptions, runCreate } from "../src/commands/create";
-import { createFixture } from "./helpers/fixtures";
+import { createFixture } from "../../test/helpers/project.fixture";
+import { readJsonObject } from "../utils/json";
+import { runCreate } from "./create";
 
 const options: Omit<CreateOptions, "cwd"> = {
   git: false,
@@ -15,9 +17,8 @@ const options: Omit<CreateOptions, "cwd"> = {
   interactive: false,
 };
 
-/** A template like next-starter-template, with a local build left over. */
-const templateFiles = () =>
-  createFixture({
+const templateFiles = async () =>
+  await createFixture({
     ".next/cache.json": "{}",
     "node_modules/pkg/index.js": "",
     "package.json": {
@@ -29,13 +30,13 @@ const templateFiles = () =>
   });
 
 const readPackageJson = async (dir: string) =>
-  JSON.parse(await readFile(path.join(dir, "package.json"), "utf8"));
+  await readJsonObject(path.join(dir, "package.json"));
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
+describe(runCreate, () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
-describe("runCreate", () => {
   it("copies a local template and names the project", async () => {
     vi.stubEnv("TIME2CODE_TEMPLATE_DIR", await templateFiles());
     const cwd = await createFixture({});
@@ -50,17 +51,17 @@ describe("runCreate", () => {
       projectPath: path.join(cwd, "my-app"),
       template: "next",
     });
-    expect(await readPackageJson(result.projectPath)).toEqual({
+    await expect(readPackageJson(result.projectPath)).resolves.toStrictEqual({
       name: "my-app",
       packageManager: "pnpm@10.33.4",
     });
-    expect(existsSync(path.join(result.projectPath, "src/app/page.tsx"))).toBe(
-      true
-    );
-    expect(existsSync(path.join(result.projectPath, "node_modules"))).toBe(
-      false
-    );
-    expect(existsSync(path.join(result.projectPath, ".next"))).toBe(false);
+    expect(
+      existsSync(path.join(result.projectPath, "src/app/page.tsx"))
+    ).toBeTruthy();
+    expect(
+      existsSync(path.join(result.projectPath, "node_modules"))
+    ).toBeFalsy();
+    expect(existsSync(path.join(result.projectPath, ".next"))).toBeFalsy();
   });
 
   it("drops pnpm files for other package managers", async () => {
@@ -73,10 +74,12 @@ describe("runCreate", () => {
       packageManager: "npm",
     });
 
-    expect((await readPackageJson(projectPath)).packageManager).toBeUndefined();
-    expect(existsSync(path.join(projectPath, "pnpm-workspace.yaml"))).toBe(
-      false
-    );
+    const packageJson = await readPackageJson(projectPath);
+
+    expect(packageJson.packageManager).toBeUndefined();
+    expect(
+      existsSync(path.join(projectPath, "pnpm-workspace.yaml"))
+    ).toBeFalsy();
   });
 
   it("clones the template repository without its history", async () => {
@@ -84,8 +87,10 @@ describe("runCreate", () => {
       "package.json": { name: "next-starter-template" },
       "src/app/page.tsx": "export default function Page() {}\n",
     });
+
     const git = (args: string[]) =>
       x("git", args, { nodeOptions: { cwd: repo }, throwOnError: true });
+
     await git(["init", "--quiet"]);
     await git(["add", "-A"]);
     await git([
@@ -108,9 +113,11 @@ describe("runCreate", () => {
       packageManager: "pnpm",
     });
 
-    expect(await readPackageJson(projectPath)).toEqual({ name: "cloned" });
-    expect(existsSync(path.join(projectPath, "src/app/page.tsx"))).toBe(true);
-    expect(existsSync(path.join(projectPath, ".git"))).toBe(false);
+    await expect(readPackageJson(projectPath)).resolves.toStrictEqual({
+      name: "cloned",
+    });
+    expect(existsSync(path.join(projectPath, "src/app/page.tsx"))).toBeTruthy();
+    expect(existsSync(path.join(projectPath, ".git"))).toBeFalsy();
   });
 
   it("removes the project directory when cloning fails", async () => {
@@ -124,7 +131,7 @@ describe("runCreate", () => {
     await expect(runCreate("app", { ...options, cwd })).rejects.toThrow(
       "Could not clone the template"
     );
-    expect(existsSync(path.join(cwd, "app"))).toBe(false);
+    expect(existsSync(path.join(cwd, "app"))).toBeFalsy();
   });
 
   it("rejects invalid names, unknown templates and non-empty directories", async () => {

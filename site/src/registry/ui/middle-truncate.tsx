@@ -13,37 +13,47 @@ const segmenter =
 
 let canvasContext: CanvasRenderingContext2D | null = null;
 
+function isFontKerning(value: string): value is CanvasFontKerning {
+  return value === "auto" || value === "none" || value === "normal";
+}
+
+function isCallbackRef<T>(ref: React.Ref<T>): ref is React.RefCallback<T> {
+  return typeof ref === "function";
+}
+
 function createMeasurer(element: HTMLElement) {
   canvasContext ??= document.createElement("canvas").getContext("2d");
   const context = canvasContext;
+
   if (!context) {
     return null;
   }
 
   const style = getComputedStyle(element);
   context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  context.fontKerning = style.fontKerning as CanvasFontKerning;
+  context.fontKerning = isFontKerning(style.fontKerning)
+    ? style.fontKerning
+    : "auto";
   context.letterSpacing =
     style.letterSpacing === "normal" ? "0px" : style.letterSpacing;
 
   return (text: string) => context.measureText(text).width;
 }
 
-function split(graphemes: string[], count: number): [string, string] {
+function split(graphemes: string[], count: number) {
   const tailCount = Math.floor(count / 2);
 
   return [
     graphemes.slice(0, count - tailCount).join(""),
     graphemes.slice(graphemes.length - tailCount).join(""),
-  ];
+  ] satisfies [string, string];
 }
 
-// Binary-searches how many graphemes fit around the ellipsis.
 function fit(
   graphemes: string[],
   width: number,
   measure: (text: string) => number
-): number {
+) {
   let low = 0;
   let high = graphemes.length - 1;
 
@@ -60,8 +70,10 @@ function fit(
   return low;
 }
 
-export interface MiddleTruncateProps
-  extends Omit<React.ComponentProps<"span">, "children"> {
+export interface MiddleTruncateProps extends Omit<
+  React.ComponentProps<"span">,
+  "children"
+> {
   value: string;
 }
 
@@ -71,28 +83,23 @@ export function MiddleTruncate({
   onCopy,
   ref,
   ...props
-}: MiddleTruncateProps): React.ReactElement {
+}: MiddleTruncateProps) {
   const [container, setContainer] = useState<HTMLSpanElement | null>(null);
   const [count, setCount] = useState<number | null>(null);
 
-  // Graphemes, so emoji and combining marks are never cut in half.
   const graphemes = useMemo(
     () =>
       segmenter
         ? Array.from(segmenter.segment(value), ({ segment }) => segment)
-        : Array.from(value),
+        : (value.match(/[\s\S]/gu) ?? []),
     [value]
   );
 
   useLayoutEffect(() => {
-    if (!container) {
-      return;
-    }
-
     const update = () => {
-      // The invisible full-width copy overflows exactly when the value doesn't fit.
-      if (container.scrollWidth <= container.clientWidth) {
+      if (!container || container.scrollWidth <= container.clientWidth) {
         setCount(null);
+
         return;
       }
 
@@ -106,9 +113,11 @@ export function MiddleTruncate({
     update();
 
     const observer = new ResizeObserver(update);
-    observer.observe(container);
 
-    // Web fonts change glyph widths once they load.
+    if (container) {
+      observer.observe(container);
+    }
+
     document.fonts.addEventListener("loadingdone", update);
 
     return () => {
@@ -120,7 +129,8 @@ export function MiddleTruncate({
   const setContainerRef = useCallback(
     (node: HTMLSpanElement | null) => {
       setContainer(node);
-      if (typeof ref === "function") {
+
+      if (ref && isCallbackRef(ref)) {
         ref(node);
       } else if (ref) {
         ref.current = node;
@@ -134,16 +144,15 @@ export function MiddleTruncate({
   const hidden = value.slice(head.length, value.length - tail.length);
   const text = truncated ? `${head}${ELLIPSIS}${tail}` : value;
 
-  // The visible text is always `head…tail`, so copying swaps the ellipsis
-  // back for the hidden middle of `value`.
   const handleCopy = useCallback(
     (event: React.ClipboardEvent<HTMLSpanElement>) => {
       onCopy?.(event);
       const selection = window.getSelection()?.toString();
+
       if (
         event.defaultPrevented ||
         !truncated ||
-        !selection?.includes(ELLIPSIS)
+        selection?.includes(ELLIPSIS) !== true
       ) {
         return;
       }
@@ -164,14 +173,13 @@ export function MiddleTruncate({
       title={truncated ? value : undefined}
       {...props}
       className={cn(
-        "relative inline-grid min-w-0 max-w-full overflow-hidden whitespace-nowrap",
+        "relative inline-grid max-w-full min-w-0 overflow-hidden whitespace-nowrap",
         className
       )}
       onCopy={handleCopy}
       ref={setContainerRef}
     >
       {truncated ? <span className="sr-only select-none">{value}</span> : null}
-      {/* Reserves the full width so the grid only shrinks when constrained. */}
       <span
         aria-hidden="true"
         className="invisible col-start-1 row-start-1 select-none"

@@ -12,10 +12,10 @@ export function Particle() {
       {steps.map((step, index) => (
         <StackedCard className="h-56 p-8" index={index + 1} key={step.title}>
           <div className="flex flex-col gap-2">
-            <span className="font-mono text-foreground-muted text-sm">
+            <span className="font-mono text-sm text-foreground-muted">
               0{index + 1}
             </span>
-            <span className="font-semibold text-2xl">{step.title}</span>
+            <span className="text-2xl font-semibold">{step.title}</span>
             <span className="text-foreground-muted">{step.description}</span>
           </div>
         </StackedCard>

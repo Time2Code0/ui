@@ -16,7 +16,6 @@ const barStackedData = [
   { desktop: 5500, mobile: 3800, month: "Jun" },
 ];
 
-/** Biaxial charts with labels on both sides. */
 const chartMarginBiaxialYAxis = {
   bottom: 40,
   left: 56,

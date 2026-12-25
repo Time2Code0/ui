@@ -18,8 +18,9 @@ const pieData: PieData[] = [
 
 function PieDonutInteractive() {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
   return (
-    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-[260px]">
+    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-65">
       <PieChart
         data={pieData}
         hoveredIndex={hoveredIndex}
@@ -37,7 +38,7 @@ function PieDonutInteractive() {
 
 export function Particle() {
   return (
-    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-[260px]">
+    <div className="mx-auto aspect-square w-full max-w-[min(100%,300px)] sm:max-w-65">
       <PieDonutInteractive />
     </div>
   );

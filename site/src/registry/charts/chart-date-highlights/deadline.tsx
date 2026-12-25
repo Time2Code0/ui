@@ -1,17 +1,15 @@
 "use client";
 
-import { type ReactNode, useId, useMemo } from "react";
+import type { PatternPresetId } from "../chart-patterns/pattern-preset";
+import type { CategorySlots } from "./use-category-slots";
 
-import { motion } from "motion/react";
+import { useId, useMemo } from "react";
 
+import { AnnotationLayer } from "../chart-core/annotation-layer";
 import { useChartStable } from "../chart-core/chart-context";
-import { isReferenceAreaVisiblePhase } from "../chart-core/y-domain-utils";
-import {
-  type PatternPresetId,
-  renderPatternPreset,
-} from "../chart-patterns/pattern-preset";
+import { renderPatternPreset } from "../chart-patterns/pattern-preset";
 import { firstIndexOnOrAfter, toValidDate } from "./date-ranges";
-import { type CategorySlots, useCategorySlots } from "./use-category-slots";
+import { useCategorySlots } from "./use-category-slots";
 
 export type DeadlineFillType = "pattern" | "solid" | "gradient" | "none";
 
@@ -66,22 +64,22 @@ export interface DeadlineProps {
 }
 
 const DEFAULT_COLOR = "var(--color-destructive-foreground)";
-const ENTER_FADE_MS = 420;
 const LABEL_INSET = 6;
 const LABEL_FLIP_WIDTH = 96;
 
-function defaultFillOpacity(fillType: DeadlineFillType): number {
+function defaultFillOpacity(fillType: DeadlineFillType) {
   if (fillType === "pattern") {
     return 0.6;
   }
+
   if (fillType === "gradient") {
     return 0.25;
   }
+
   return 0.12;
 }
 
 interface DeadlineRegion {
-  /** Unclipped pixel bounds — fade gradients stay pinned to data while panning. */
   x0: number;
   x1: number;
 }
@@ -100,77 +98,104 @@ function resolveDeadlineRegion(
     isBandScale: boolean;
     xScale: (value: Date) => number;
   }
-): DeadlineRegion | null {
-  if (startTime == null) {
+) {
+  if (startTime === undefined) {
     return null;
   }
+
   if (slots) {
     if (slots.axis !== "x") {
       return null;
     }
+
     const startIndex = firstIndexOnOrAfter(slots.dates, new Date(startTime));
+
     if (startIndex < 0) {
       return null;
     }
+
     const endIndex =
-      endTime == null
+      endTime === undefined
         ? -1
         : firstIndexOnOrAfter(slots.dates, new Date(endTime));
+
     return {
       x0: slots.slotStart(startIndex),
       x1: endIndex < 0 ? innerWidth : slots.slotStart(endIndex),
     };
   }
+
   if (isBandScale) {
     return null;
   }
+
   return {
     x0: xScale(new Date(startTime)),
-    x1: endTime == null ? innerWidth : xScale(new Date(endTime)),
+    x1: endTime === undefined ? innerWidth : xScale(new Date(endTime)),
   };
 }
 
-interface DeadlineRegionFillProps {
+interface DeadlineRegionFillProps extends Pick<
+  DeadlineProps,
+  | "fade"
+  | "fadeLength"
+  | "fillOpacity"
+  | "gradientToOpacity"
+  | "pattern"
+  | "patternScale"
+  | "patternStrokeWidth"
+> {
   clipX0: number;
   clipX1: number;
   color: string;
-  fade: boolean;
-  fadeLength: number;
   fillType: DeadlineFillType;
-  gradientToOpacity: number;
-  innerHeight: number;
-  opacity: number;
-  patternId: string;
-  patternNode: ReactNode;
   region: DeadlineRegion;
-  uid: string;
 }
 
 function DeadlineRegionFill({
-  region,
   clipX0,
   clipX1,
-  innerHeight,
-  uid,
   color,
+  fade = true,
+  fadeLength = 0.5,
   fillType,
-  opacity,
-  gradientToOpacity,
-  patternNode,
-  patternId,
-  fade,
-  fadeLength,
+  fillOpacity: opacity = defaultFillOpacity(fillType),
+  gradientToOpacity = 0,
+  pattern = "diagonal",
+  patternScale = 1.5,
+  patternStrokeWidth = 1,
+  region,
 }: DeadlineRegionFillProps) {
+  const { innerHeight } = useChartStable();
+  const uid = useId().replaceAll(":", "");
+  const patternId = `chart-deadline-pattern-${uid}`;
+  const usesPattern = fillType === "pattern" && pattern !== "none";
+
+  const patternNode = useMemo(
+    () =>
+      usesPattern
+        ? renderPatternPreset(pattern, patternId, {
+            color,
+            scale: patternScale,
+            strokeWidth: patternStrokeWidth,
+          })
+        : null,
+    [usesPattern, pattern, patternId, color, patternScale, patternStrokeWidth]
+  );
+
   const fadeMaskId = `chart-deadline-fade-${uid}`;
   const fillGradientId = `chart-deadline-fill-${uid}`;
   const fadeStart = 1 - Math.min(1, Math.max(0, fadeLength));
   const useFade = fade && fadeLength > 0;
+  const hasPattern = Boolean(patternNode);
   let regionFill = color;
+
   if (fillType === "gradient") {
     regionFill = `url(#${fillGradientId})`;
-  } else if (patternNode) {
+  } else if (hasPattern) {
     regionFill = `url(#${patternId})`;
   }
+
   const gradientAttrs = {
     gradientUnits: "userSpaceOnUse" as const,
     x1: region.x0,
@@ -185,9 +210,13 @@ function DeadlineRegionFill({
         {useFade ? (
           <>
             <linearGradient id={`${fadeMaskId}-gradient`} {...gradientAttrs}>
-              <stop offset={0} stopColor="white" stopOpacity={1} />
-              <stop offset={fadeStart} stopColor="white" stopOpacity={1} />
-              <stop offset={1} stopColor="white" stopOpacity={0} />
+              <stop offset={0} stopColor="var(--color-white)" stopOpacity={1} />
+              <stop
+                offset={fadeStart}
+                stopColor="var(--color-white)"
+                stopOpacity={1}
+              />
+              <stop offset={1} stopColor="var(--color-white)" stopOpacity={0} />
             </linearGradient>
             <mask id={fadeMaskId}>
               <rect
@@ -226,35 +255,33 @@ function DeadlineRegionFill({
 }
 
 function DeadlineMarkerLine({
-  x,
-  innerHeight,
   color,
-  stroke,
-  strokeWidth,
-  strokeDasharray,
-  strokeOpacity,
   label,
-  labelColor,
-  labelPosition,
-  labelFlipped,
-}: {
-  x: number;
-  innerHeight: number;
-  color: string;
-  stroke?: string;
-  strokeWidth: number;
-  strokeDasharray?: string;
-  strokeOpacity: number;
-  label?: string;
-  labelColor?: string;
-  labelPosition: "top" | "bottom";
-  labelFlipped: boolean;
-}) {
+  labelColor = color,
+  labelPosition = "top",
+  stroke = color,
+  strokeDasharray,
+  strokeOpacity = 1,
+  strokeWidth = 1,
+  x,
+}: Pick<
+  DeadlineProps,
+  | "label"
+  | "labelColor"
+  | "labelPosition"
+  | "stroke"
+  | "strokeDasharray"
+  | "strokeOpacity"
+  | "strokeWidth"
+> & { color: string; x: number }) {
+  const { innerHeight, innerWidth } = useChartStable();
+  const labelFlipped = x > innerWidth - LABEL_FLIP_WIDTH;
   const bottom = labelPosition === "bottom";
+
   return (
     <>
       <line
-        stroke={stroke ?? color}
+        stroke={stroke}
         strokeDasharray={strokeDasharray}
         strokeOpacity={strokeOpacity}
         strokeWidth={strokeWidth}
@@ -263,10 +290,10 @@ function DeadlineMarkerLine({
         y1={0}
         y2={innerHeight}
       />
-      {label ? (
+      {label !== undefined && label !== "" ? (
         <text
           dominantBaseline={bottom ? "auto" : "hanging"}
-          fill={labelColor ?? color}
+          fill={labelColor}
           fontSize={11}
           fontWeight={500}
           textAnchor={labelFlipped ? "end" : "start"}
@@ -280,51 +307,20 @@ function DeadlineMarkerLine({
   );
 }
 
-/**
- * Due-date / point-of-no-return marker: a vertical line at `date` with a
- * region extending right (to `endDate` or the plot edge) that fades out.
- * Works on time scales (line / area / composed) and vertical bar charts.
- */
-export function Deadline({
+function useDeadlineRegion({
   date,
-  endDate,
-  color = DEFAULT_COLOR,
-  fillType = "pattern",
-  fillOpacity,
-  gradientToOpacity = 0,
-  pattern = "diagonal",
-  patternScale = 1.5,
-  patternStrokeWidth = 1,
-  fade = true,
-  fadeLength = 0.5,
-  showLine = true,
-  stroke,
-  strokeWidth = 1,
-  strokeDasharray,
-  strokeOpacity = 1,
-  label,
-  labelPosition = "top",
-  labelColor,
   dateKey,
-  className,
-}: DeadlineProps) {
-  const {
-    innerWidth,
-    innerHeight,
-    xScale,
-    barScale,
-    chartPhase,
-    enterTransition,
-  } = useChartStable();
+  endDate,
+}: Pick<DeadlineProps, "date" | "dateKey" | "endDate">) {
+  const { barScale, innerHeight, innerWidth, xScale } = useChartStable();
   const slots = useCategorySlots(dateKey);
-  const uid = useId().replace(/:/g, "");
-  const patternId = `chart-deadline-pattern-${uid}`;
-
+  const isBandScale = barScale !== undefined;
   const startTime = toValidDate(date)?.getTime();
-  const endTime = endDate == null ? undefined : toValidDate(endDate)?.getTime();
-  const isBandScale = barScale != null;
 
-  const region = useMemo(
+  const endTime =
+    endDate === undefined ? undefined : toValidDate(endDate)?.getTime();
+
+  return useMemo(
     () =>
       innerWidth > 0 && innerHeight > 0
         ? resolveDeadlineRegion(startTime, endTime, {
@@ -336,19 +332,38 @@ export function Deadline({
         : null,
     [startTime, endTime, innerWidth, innerHeight, slots, isBandScale, xScale]
   );
+}
 
-  const usesPattern = fillType === "pattern" && pattern !== "none";
-  const patternNode = useMemo(
-    () =>
-      usesPattern
-        ? renderPatternPreset(pattern, patternId, {
-            color,
-            scale: patternScale,
-            strokeWidth: patternStrokeWidth,
-          })
-        : null,
-    [usesPattern, pattern, patternId, color, patternScale, patternStrokeWidth]
-  );
+/**
+ * Due-date / point-of-no-return marker: a vertical line at `date` with a
+ * region extending right (to `endDate` or the plot edge) that fades out.
+ * Works on time scales (line / area / composed) and vertical bar charts.
+ */
+export function Deadline({
+  className,
+  color = DEFAULT_COLOR,
+  date,
+  dateKey,
+  endDate,
+  fade,
+  fadeLength,
+  fillOpacity,
+  fillType = "pattern",
+  gradientToOpacity,
+  label,
+  labelColor,
+  labelPosition,
+  pattern,
+  patternScale,
+  patternStrokeWidth,
+  showLine = true,
+  stroke,
+  strokeDasharray,
+  strokeOpacity,
+  strokeWidth,
+}: DeadlineProps) {
+  const { innerWidth } = useChartStable();
+  const region = useDeadlineRegion({ date, dateKey, endDate });
 
   if (!region || region.x1 <= region.x0) {
     return null;
@@ -359,24 +374,13 @@ export function Deadline({
   const clipX1 = Math.min(innerWidth, region.x1);
   const lineVisible = showLine && x0 >= 0 && x0 <= innerWidth;
   const hasFill = fillType !== "none" && clipX1 > clipX0;
+
   if (!(lineVisible || hasFill)) {
     return null;
   }
 
-  const visible = isReferenceAreaVisiblePhase(chartPhase);
-  const fadeTransition =
-    enterTransition && typeof enterTransition === "object"
-      ? enterTransition
-      : { duration: ENTER_FADE_MS / 1000, ease: "easeOut" as const };
-
   return (
-    <motion.g
-      animate={{ opacity: visible ? 1 : 0 }}
-      aria-hidden="true"
-      className={className ?? "chart-deadline"}
-      initial={{ opacity: 0 }}
-      transition={fadeTransition}
-    >
+    <AnnotationLayer className={className} slot="chart-deadline">
       {hasFill ? (
         <DeadlineRegionFill
           clipX0={clipX0}
@@ -384,23 +388,20 @@ export function Deadline({
           color={color}
           fade={fade}
           fadeLength={fadeLength}
+          fillOpacity={fillOpacity}
           fillType={fillType}
           gradientToOpacity={gradientToOpacity}
-          innerHeight={innerHeight}
-          opacity={fillOpacity ?? defaultFillOpacity(fillType)}
-          patternId={patternId}
-          patternNode={patternNode}
+          pattern={pattern}
+          patternScale={patternScale}
+          patternStrokeWidth={patternStrokeWidth}
           region={region}
-          uid={uid}
         />
       ) : null}
       {lineVisible ? (
         <DeadlineMarkerLine
           color={color}
-          innerHeight={innerHeight}
           label={label}
           labelColor={labelColor}
-          labelFlipped={x0 > innerWidth - LABEL_FLIP_WIDTH}
           labelPosition={labelPosition}
           stroke={stroke}
           strokeDasharray={strokeDasharray}
@@ -409,7 +410,7 @@ export function Deadline({
           x={x0}
         />
       ) : null}
-    </motion.g>
+    </AnnotationLayer>
   );
 }
 

@@ -56,12 +56,12 @@ const inView = useInView(ref, { once: true })
 
 All three components share these props.
 
-| Prop       | Type      | Default | Description                                         |
-| ---------- | --------- | ------- | --------------------------------------------------- |
-| `animate`  | `boolean` | `true`  | Plays the animation. `false` keeps the hidden state |
-| `duration` | `number`  | `0.3`   | Duration in seconds                                 |
-| `delay`    | `number`  | `0.3`   | Delay in seconds, multiplied by `custom`            |
-| `custom`   | `number`  | `0`     | Multiplier for `delay`, usually the item index      |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `animate` | `boolean` | `true` | Plays the animation. `false` keeps the hidden state |
+| `duration` | `number` | `0.3` | Duration in seconds |
+| `delay` | `number` | `0.3` | Delay in seconds, multiplied by `custom` |
+| `custom` | `number` | `0` | Multiplier for `delay`, usually the item index |
 
 ### FadeIn
 
@@ -75,6 +75,6 @@ Scales from 0 to 1.
 
 Slides in from 200px away.
 
-| Prop        | Type                                     | Default    | Description                |
-| ----------- | ---------------------------------------- | ---------- | -------------------------- |
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
 | `direction` | `"top" \| "bottom" \| "left" \| "right"` | `"bottom"` | Side the content enters from |

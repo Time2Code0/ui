@@ -1,9 +1,8 @@
 "use client";
 
-import {
-  FunnelChart,
-  type FunnelStage,
-} from "@/registry/charts/funnel-chart/funnel-chart";
+import type { FunnelStage } from "@/registry/charts/funnel-chart/funnel-chart";
+
+import { FunnelChart } from "@/registry/charts/funnel-chart/funnel-chart";
 
 const funnelData: FunnelStage[] = [
   { displayValue: "12.4k", label: "Visitors", value: 12_400 },
@@ -16,7 +15,7 @@ const funnelData: FunnelStage[] = [
 export function Particle() {
   return (
     <FunnelChart
-      className="max-h-[400px]"
+      className="max-h-100"
       color="var(--color-chart-1)"
       data={funnelData}
       layers={3}

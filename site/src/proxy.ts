@@ -1,24 +1,25 @@
-import { type NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+
+import { NextResponse } from "next/server";
 
 import { isMarkdownPreferred, rewritePath } from "fumadocs-core/negotiation";
 
-const { rewrite: rewriteLLM } = rewritePath("/docs/*path", "/llms.mdx/*path");
-const { rewrite: rewriteMd } = rewritePath(
-  "/docs{/*path}.md{x}",
-  "/llms.mdx{/*path}"
-);
+const llmsPath = rewritePath("/docs/*path", "/llms.mdx/*path");
+
+const markdownPath = rewritePath("/docs{/*path}.md{x}", "/llms.mdx{/*path}");
 
 export default function proxy(request: NextRequest) {
-  const resultMd = rewriteMd(request.nextUrl.pathname);
-  if (resultMd) {
-    return NextResponse.rewrite(new URL(resultMd, request.nextUrl));
+  const resultMd = markdownPath.rewrite(request.nextUrl.pathname);
+
+  if (resultMd !== false) {
+    return NextResponse.rewrite(new URL(resultMd, request.url));
   }
 
   if (isMarkdownPreferred(request)) {
-    const resultLlm = rewriteLLM(request.nextUrl.pathname);
-    if (resultLlm) {
-      return NextResponse.rewrite(new URL(resultLlm, request.nextUrl), {
-        // this URL has two representations, selected by `Accept`
+    const resultLlm = llmsPath.rewrite(request.nextUrl.pathname);
+
+    if (resultLlm !== false) {
+      return NextResponse.rewrite(new URL(resultLlm, request.url), {
         headers: { Vary: "Accept" },
       });
     }

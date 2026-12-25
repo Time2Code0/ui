@@ -33,11 +33,11 @@ export interface AddOptions {
   silent: boolean;
 }
 
-/** select value of the free-form path option, never a valid path */
 const OTHER_PATH = "\0other";
 
 async function selectWorkspace(root: string, options: AddOptions) {
   const targets = await getWorkspaceTargets(root);
+
   const hint = targets
     .map((target) => `  time2code add <component> --cwd ${target.name}`)
     .join("\n");
@@ -70,7 +70,8 @@ async function selectWorkspace(root: string, options: AddOptions) {
     await text({
       message: "Path to the workspace, relative to the monorepo root",
       placeholder: "apps/web",
-      validate: (value) => (value ? undefined : "Enter a path."),
+      validate: (value) =>
+        value !== undefined && value !== "" ? undefined : "Enter a path.",
     })
   );
 
@@ -158,9 +159,11 @@ export function createAddCommand() {
 
         if (!options.silent) {
           const count = result.items.length;
+
           if (result.cwd !== path.resolve(options.cwd)) {
             log.info(`Workspace: ${path.relative(options.cwd, result.cwd)}`);
           }
+
           outro(`Added ${count} component${count === 1 ? "" : "s"}.`);
         }
       }

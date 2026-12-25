@@ -9,8 +9,6 @@ interface ArcDatum {
   startAngle: number;
 }
 
-// One shared generator whose accessors read the datum, so per-frame calls
-// (enter animations, hover grow) don't build a new generator each time.
 const generator = arc<ArcDatum>()
   .innerRadius((d) => d.innerRadius)
   .outerRadius((d) => d.outerRadius)
@@ -30,7 +28,7 @@ export function arcPath(
   endAngle: number,
   cornerRadius = 0,
   padAngle = 0
-): string {
+) {
   return (
     generator({
       cornerRadius,

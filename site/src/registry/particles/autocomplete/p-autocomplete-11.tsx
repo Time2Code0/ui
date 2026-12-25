@@ -13,9 +13,13 @@ import {
   useAutocompleteFilter,
 } from "@/registry/ui/autocomplete";
 
-// Limit results demo
 const limit = 7;
-type SimpleTag = { id: string; value: string };
+
+interface SimpleTag {
+  id: string;
+  value: string;
+}
+
 const manyTags: SimpleTag[] = [
   { id: "lang-js", value: "JavaScript" },
   { id: "lang-ts", value: "TypeScript" },
@@ -49,9 +53,11 @@ export function Particle() {
 
   const totalMatches = useMemo(() => {
     const trimmed = value.trim();
+
     if (!trimmed) {
       return manyTags.length;
     }
+
     return manyTags.filter((t) => contains(t.value, trimmed)).length;
   }, [value, contains]);
 

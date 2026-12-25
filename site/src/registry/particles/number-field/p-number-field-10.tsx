@@ -1,7 +1,5 @@
 "use client";
 
-import type { FormEvent } from "react";
-
 import { useState } from "react";
 
 import { z } from "zod";
@@ -20,45 +18,31 @@ import {
 
 const schema = z.object({
   quantity: z.coerce
-    .number({ message: "Please enter a quantity." })
-    .min(1, { message: "Quantity must be at least 1." })
-    .max(100, { message: "Maximum quantity is 100." }),
+    .number({ error: "Please enter a quantity." })
+    .min(1, { error: "Quantity must be at least 1." })
+    .max(100, { error: "Maximum quantity is 100." }),
 });
-
-type Errors = Record<string, string | string[]>;
-
-async function submitForm(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
-
-  const formData = new FormData(event.currentTarget);
-  const result = schema.safeParse(Object.fromEntries(formData));
-
-  if (!result.success) {
-    const { fieldErrors } = z.flattenError(result.error);
-    return { errors: fieldErrors as Errors };
-  }
-
-  return {
-    data: result.data,
-    errors: {} as Errors,
-  };
-}
 
 export function Particle() {
   const [loading, setLoading] = useState(false);
 
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleFormSubmit = (values: { quantity: number | null }) => {
+    const result = schema.safeParse(values);
     setLoading(true);
-    const response = await submitForm(event);
-    await new Promise((r) => setTimeout(r, 800));
-    setLoading(false);
-    if (Object.keys(response.errors).length === 0) {
-      alert(`Quantity: ${response.data?.quantity}`);
-    }
+    setTimeout(() => {
+      setLoading(false);
+
+      if (result.success) {
+        alert(`Quantity: ${result.data.quantity}`);
+      }
+    }, 800);
   };
 
   return (
-    <Form className="flex w-full max-w-64 flex-col gap-4" onSubmit={onSubmit}>
+    <Form
+      className="flex w-full max-w-64 flex-col gap-4"
+      onFormSubmit={handleFormSubmit}
+    >
       <Field name="quantity">
         <NumberField defaultValue={1} max={100} min={1}>
           <NumberFieldScrubArea label="Quantity" />

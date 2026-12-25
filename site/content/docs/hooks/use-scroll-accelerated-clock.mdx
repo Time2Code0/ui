@@ -45,8 +45,8 @@ The [Ticker](/docs/marketing/ticker) component is a typical consumer: pass `cloc
 function useScrollAcceleratedClock(acceleration?: number): Clock
 ```
 
-| Parameter      | Type     | Default | Description                                      |
-| -------------- | -------- | ------- | ------------------------------------------------ |
-| `acceleration` | `number` | `5`     | How strongly the scroll velocity affects the rate |
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `acceleration` | `number` | `5` | How strongly the scroll velocity affects the rate |
 
 Returns the same `{ value, setRate }` object as [useClock](/docs/hooks/use-clock). The rate is overwritten on every scroll velocity change, so calling `setRate` yourself only lasts until the next scroll.

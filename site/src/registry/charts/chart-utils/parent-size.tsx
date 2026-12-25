@@ -1,13 +1,10 @@
 "use client";
 
-import {
-  type CSSProperties,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
+
+import { useEffect, useRef, useState } from "react";
+
+import { cn } from "cn";
 
 export interface ElementSize {
   height: number;
@@ -36,33 +33,33 @@ export interface ElementSizeOptions {
 export function useElementSize(
   ref: RefObject<HTMLElement | null>,
   { debounceTime = 300, leading = true }: ElementSizeOptions = {}
-): ElementSize {
+) {
   const [size, setSize] = useState(ZERO_SIZE);
 
   useEffect(() => {
     const element = ref.current;
-    if (!element || typeof ResizeObserver === "undefined") {
-      return;
-    }
 
     let frame = 0;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     let pending: ElementSize | null = null;
-    const apply = (next: ElementSize) =>
+
+    const apply = (next: ElementSize) => {
       setSize((prev) =>
         prev.width === next.width && prev.height === next.height ? prev : next
       );
-    // Debounce: fire now (when `leading`), then once more with the latest
-    // size after `debounceTime` of quiet.
+    };
+
     const resize = (next: ElementSize) => {
       if (leading && timeout === undefined) {
         apply(next);
       } else {
         pending = next;
       }
+
       clearTimeout(timeout);
       timeout = setTimeout(() => {
         timeout = undefined;
+
         if (pending) {
           apply(pending);
           pending = null;
@@ -74,11 +71,18 @@ export function useElementSize(
       if (!entry) {
         return;
       }
+
       const { width, height } = entry.contentRect;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => resize({ height, width }));
+      frame = requestAnimationFrame(() => {
+        resize({ height, width });
+      });
     });
-    observer.observe(element);
+
+    if (element) {
+      observer.observe(element);
+    }
+
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(timeout);
@@ -108,12 +112,10 @@ export function ParentSize({
 }: ChartParentSizeProps) {
   const parentRef = useRef<HTMLDivElement>(null);
   const size = useElementSize(parentRef, { debounceTime });
+
   return (
-    <div
-      className={className}
-      style={{ height: "100%", position: "relative", width: "100%", ...style }}
-    >
-      <div ref={parentRef} style={{ inset: 0, position: "absolute" }}>
+    <div className={cn("relative size-full", className)} style={{ ...style }}>
+      <div ref={parentRef} className="absolute inset-0">
         {children(size)}
       </div>
     </div>

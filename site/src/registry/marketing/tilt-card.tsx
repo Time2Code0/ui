@@ -2,9 +2,9 @@
 
 import {
   createContext,
+  createElement,
   use,
-  useCallback,
-  useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -44,6 +44,7 @@ const Container = ({
 
     const { left, top, width, height } =
       containerRef.current.getBoundingClientRect();
+
     const x = (e.clientX - left - width / 2) / 25;
     const y = (e.clientY - top - height / 2) / 25;
     containerRef.current.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
@@ -57,24 +58,26 @@ const Container = ({
     if (!containerRef.current) {
       return;
     }
+
     setIsMouseEntered(false);
     containerRef.current.style.transform = "rotateY(0deg) rotateX(0deg)";
   };
 
+  const context = useMemo<
+    [boolean, React.Dispatch<React.SetStateAction<boolean>>]
+  >(() => [isMouseEntered, setIsMouseEntered], [isMouseEntered]);
+
   return (
-    <MouseEnterContext.Provider value={[isMouseEntered, setIsMouseEntered]}>
+    <MouseEnterContext.Provider value={context}>
       <div
         className={cn(
-          "flex items-center justify-center py-20",
+          "flex items-center justify-center py-20 perspective-distant",
           containerClassName
         )}
-        style={{
-          perspective: "1000px",
-        }}
       >
         <div
           className={cn(
-            "relative flex items-center justify-center transition-all duration-200 ease-linear",
+            "relative flex items-center justify-center transition-all duration-200 ease-linear transform-3d",
             className
           )}
           onMouseEnter={handleMouseEnter}
@@ -82,9 +85,6 @@ const Container = ({
           onMouseMove={handleMouseMove}
           ref={containerRef}
           role="none"
-          style={{
-            transformStyle: "preserve-3d",
-          }}
         >
           {children}
         </div>
@@ -120,56 +120,32 @@ type ItemProps<T extends React.ElementType> = {
   rotateZ?: number | string;
 } & React.ComponentPropsWithoutRef<"div">;
 
-const Item = (props: ItemProps<React.ElementType>) => {
-  const {
-    as: Tag = "div",
-    children,
-    className,
-    translateX = 0,
-    translateY = 0,
-    translateZ = 0,
-    rotateX = 0,
-    rotateY = 0,
-    rotateZ = 0,
-    ...rest
-  } = props as ItemProps<"div">;
-
-  const ref = useRef<HTMLDivElement>(null);
+const Item = ({
+  as = "div",
+  children,
+  className,
+  translateX = 0,
+  translateY = 0,
+  translateZ = 0,
+  rotateX = 0,
+  rotateY = 0,
+  rotateZ = 0,
+  ...rest
+}: ItemProps<React.ElementType>) => {
   const [isMouseEntered] = useMouseEnter();
 
-  const handleAnimations = useCallback(() => {
-    if (!ref.current) {
-      return;
-    }
+  const transform = isMouseEntered
+    ? `translateX(${translateX}px) translateY(${translateY}px) translateZ(${translateZ}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg)`
+    : "translateX(0px) translateY(0px) translateZ(0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)";
 
-    if (isMouseEntered) {
-      ref.current.style.transform = `translateX(${translateX}px) translateY(${translateY}px) translateZ(${translateZ}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) rotateZ(${rotateZ}deg)`;
-    } else {
-      ref.current.style.transform =
-        "translateX(0px) translateY(0px) translateZ(0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)";
-    }
-  }, [
-    isMouseEntered,
-    rotateX,
-    rotateY,
-    rotateZ,
-    translateX,
-    translateY,
-    translateZ,
-  ]);
-
-  useEffect(() => {
-    handleAnimations();
-  }, [handleAnimations]);
-
-  return (
-    <Tag
-      className={cn("w-fit transition duration-200 ease-linear", className)}
-      ref={ref}
-      {...rest}
-    >
-      {children}
-    </Tag>
+  return createElement(
+    as,
+    {
+      className: cn("w-fit transition duration-200 ease-linear", className),
+      ...rest,
+      style: { ...rest.style, transform },
+    },
+    children
   );
 };
 

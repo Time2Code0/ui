@@ -2,14 +2,15 @@
 
 import type { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import type { VariantProps } from "class-variance-authority";
+import type { toggleVariants } from "./toggle";
 
-import { createContext, use } from "react";
+import { createContext, use, useMemo } from "react";
 
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
 import { cn } from "cn";
 
 import { Separator } from "./separator";
-import { Toggle as ToggleComponent, type toggleVariants } from "./toggle";
+import { Toggle as ToggleComponent } from "./toggle";
 
 export const ToggleGroupContext: React.Context<
   VariantProps<typeof toggleVariants>
@@ -25,8 +26,9 @@ export function ToggleGroup({
   orientation = "horizontal",
   children,
   ...props
-}: ToggleGroupPrimitive.Props &
-  VariantProps<typeof toggleVariants>): React.ReactElement {
+}: ToggleGroupPrimitive.Props & VariantProps<typeof toggleVariants>) {
+  const context = useMemo(() => ({ size, variant }), [size, variant]);
+
   return (
     <ToggleGroupPrimitive
       className={cn(
@@ -34,12 +36,11 @@ export function ToggleGroup({
         orientation === "horizontal"
           ? "*:pointer-coarse:after:min-w-auto"
           : "*:pointer-coarse:after:min-h-auto",
-        variant === "default"
-          ? "gap-0.5"
-          : // biome-ignore lint/style/noNestedTernary: TODO: find better solution for this
-            orientation === "horizontal"
-            ? "*:not-first:rounded-s-none *:not-last:rounded-e-none *:not-first:border-s-0 *:not-last:border-e-0"
-            : "flex-col *:not-first:rounded-t-none *:not-last:rounded-b-none *:not-first:border-t-0 *:not-last:border-b-0",
+        variant === "default" && "gap-0.5",
+        variant !== "default" &&
+          (orientation === "horizontal"
+            ? "*:not-first:rounded-s-none *:not-first:border-s-0 *:not-last:rounded-e-none *:not-last:border-e-0"
+            : "flex-col *:not-first:rounded-t-none *:not-first:border-t-0 *:not-last:rounded-b-none *:not-last:border-b-0"),
         className
       )}
       data-size={size}
@@ -48,7 +49,7 @@ export function ToggleGroup({
       orientation={orientation}
       {...props}
     >
-      <ToggleGroupContext.Provider value={{ size, variant }}>
+      <ToggleGroupContext.Provider value={context}>
         {children}
       </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive>
@@ -59,12 +60,11 @@ export function ToggleGroupItem({
   variant,
   size,
   ...props
-}: TogglePrimitive.Props &
-  VariantProps<typeof toggleVariants>): React.ReactElement {
+}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
   const context = use(ToggleGroupContext);
 
-  const resolvedVariant = context.variant || variant;
-  const resolvedSize = context.size || size;
+  const resolvedVariant = context.variant ?? variant;
+  const resolvedSize = context.size ?? size;
 
   return (
     <ToggleComponent
@@ -83,7 +83,7 @@ export function ToggleGroupSeparator({
   ...props
 }: {
   className?: string;
-} & React.ComponentProps<typeof Separator>): React.ReactElement {
+} & React.ComponentProps<typeof Separator>) {
   return (
     <Separator
       className={cn("pointer-events-none", className)}

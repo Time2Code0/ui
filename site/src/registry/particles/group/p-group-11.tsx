@@ -30,9 +30,9 @@ export function Particle() {
           }
         />
         <PopoverPopup align="end" className="w-64">
-          <PopoverTitle className="text-base">Existing forks</PopoverTitle>
+          <PopoverTitle size="sm">Existing forks</PopoverTitle>
           <PopoverDescription>
-            You don't have any forks of this repository.
+            You don’t have any forks of this repository.
           </PopoverDescription>
         </PopoverPopup>
       </Popover>

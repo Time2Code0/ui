@@ -64,7 +64,7 @@ Text prefix or suffix with `GroupText`:
 </Group>
 ```
 
-`Group` has no `size` prop. Size the controls inside it (`<Button size="sm">`, `<Input size="sm">`) and keep them consistent. Orientation: vertical via `orientation="vertical"`. In a vertical group, set each `GroupSeparator` to `orientation="horizontal"`. Label button groups with `aria-label`.
+`Group` has no `size` prop. Size the controls inside it (`<Button size="sm">`, `<Input size="sm">`) and keep them consistent. Orientation: vertical via `orientation="vertical"`. In a vertical group, set each `GroupSeparator` to `orientation="horizontal"`. Label button groups with `aria-label`. Between filled buttons use `<GroupSeparator variant="solid" />`, the default line is too faint there.
 
 ### More examples
 
