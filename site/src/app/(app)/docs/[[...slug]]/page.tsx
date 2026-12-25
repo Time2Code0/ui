@@ -19,7 +19,7 @@ import { CopyMarkdownButton } from "@/components/copy-markdown-button";
 import { ThumbnailCard } from "@/components/thumbnail-card";
 import { createMetadata } from "@/lib/metadata";
 import { source } from "@/lib/source";
-import { baseUrl, getPageImageUrl } from "@/lib/utils";
+import { baseUrl } from "@/lib/utils";
 import { mdxComponents } from "@/mdx-components";
 import { Button } from "@/registry/ui/button";
 import { Group, GroupSeparator } from "@/registry/ui/group";
@@ -46,22 +46,10 @@ export async function generateMetadata(props: {
     notFound();
   }
 
-  const image = {
-    height: 630,
-    url: getPageImageUrl(page).url,
-    width: 1200,
-  };
-
   return createMetadata({
     description: page.data.description,
-    openGraph: {
-      images: [image],
-      url: `/docs/${page.slugs.join("/")}`,
-    },
+    openGraph: { url: `/docs/${page.slugs.join("/")}` },
     title: page.data.title,
-    twitter: {
-      images: [image],
-    },
   });
 }
 
