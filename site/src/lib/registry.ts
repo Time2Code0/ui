@@ -2,7 +2,7 @@ import "server-only";
 
 import { cacheLife } from "next/cache";
 
-import { loadRegistry, loadRegistryItem } from "shadcn/registry";
+import { loadRegistry, loadRegistryItem } from "@shadcn/registry";
 
 export async function getParticles(selectedCategories: string[]) {
   "use cache";

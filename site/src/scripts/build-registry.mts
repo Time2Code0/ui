@@ -2,7 +2,7 @@ import { exec } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { loadRegistry } from "shadcn/registry";
+import { loadRegistry } from "@shadcn/registry";
 
 const indexFile = fileURLToPath(
   new URL("../registry/__index__.tsx", import.meta.url)
@@ -91,7 +91,7 @@ ${indexEntries}
 
 try {
   console.log("💅 Building registry...");
-  await run("pnpm dlx shadcn build");
+  await run("pnpm dlx shadcn@4.23.0 build");
 
   console.log("🏗️ Building registry/__index__.tsx...");
   await buildRegistryIndex();
