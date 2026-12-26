@@ -315,11 +315,11 @@ function ScatterChartInner({
     [children]
   );
 
+  const layers = useMemo(() => partitionChartChildren(children), [children]);
+
   if (width < 10 || height < 10) {
     return null;
   }
-
-  const layers = partitionChartChildren(children);
 
   const contextValue: ChartContextValue = {
     ...DEFAULT_CHART_LIFECYCLE,
