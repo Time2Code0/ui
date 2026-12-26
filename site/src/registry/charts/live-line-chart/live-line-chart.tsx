@@ -554,7 +554,7 @@ const LiveLineChartCore = memo(
       return innerWidth / (contextData.length - 1);
     }, [innerWidth, contextData.length]);
 
-    const layers = partitionChartChildren(children);
+    const layers = useMemo(() => partitionChartChildren(children), [children]);
 
     const referenceAreas = useMemo(
       () => extractReferenceAreaConfigs(children),

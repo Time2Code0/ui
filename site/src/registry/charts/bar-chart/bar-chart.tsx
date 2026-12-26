@@ -416,7 +416,7 @@ const ChartCore = memo(
 
     const canInteract = isLoaded;
 
-    const layers = partitionChartChildren(children);
+    const layers = useMemo(() => partitionChartChildren(children), [children]);
 
     const bars = layers.series.filter((child) => !isTrendLine(child));
     const trendLines = layers.series.filter(isTrendLine);

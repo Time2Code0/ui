@@ -218,7 +218,7 @@ const ChartCore = memo(
 
     const hoveredCandleIndex = tooltipData?.index ?? null;
 
-    const layers = partitionChartChildren(children);
+    const layers = useMemo(() => partitionChartChildren(children), [children]);
 
     const referenceAreas = useMemo(
       () => extractReferenceAreaConfigs(children),

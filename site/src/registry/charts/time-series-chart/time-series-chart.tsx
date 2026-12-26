@@ -436,7 +436,7 @@ const TimeSeriesChartCore = memo(
       yScales,
     });
 
-    const layers = partitionChartChildren(children);
+    const layers = useMemo(() => partitionChartChildren(children), [children]);
 
     const [registeredReferenceAreas, setRegisteredReferenceAreas] = useState(
       () => new Map<string, ReferenceAreaConfig>()

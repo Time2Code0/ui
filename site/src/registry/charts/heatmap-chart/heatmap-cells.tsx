@@ -180,10 +180,11 @@ interface HeatmapCellRectProps {
     height: number;
   };
   cornerRadius: number;
-  hoverState: { isHighlighted: boolean; isDimmed: boolean };
   inactiveOpacity: number;
   inactiveScale: number;
   interactive: boolean;
+  isDimmed: boolean;
+  isHighlighted: boolean;
   onEnter: (
     column: number,
     row: number,
@@ -206,7 +207,8 @@ const HeatmapMotionCell = memo(
     inactiveScale,
     activeScale,
     rowOpacity,
-    hoverState,
+    isDimmed,
+    isHighlighted,
     onEnter,
     onLeave,
   }: HeatmapCellRectProps & {
@@ -288,11 +290,11 @@ const HeatmapMotionCell = memo(
       delayMs / 1000
     );
 
-    const readyHoverStyle = resolveHeatmapHoverStyle(
-      hoverState.isHighlighted,
-      hoverState.isDimmed,
-      { activeScale, inactiveOpacity, inactiveScale }
-    );
+    const readyHoverStyle = resolveHeatmapHoverStyle(isHighlighted, isDimmed, {
+      activeScale,
+      inactiveOpacity,
+      inactiveScale,
+    });
 
     const rowOpacityMultiplier = resolveHeatmapRowOpacity(cell.row, rowOpacity);
     const readyDataOpacity = readyHoverStyle.opacity;
@@ -506,53 +508,57 @@ export const HeatmapCells = memo(
       [data, hideGhostCells]
     );
 
+    // WARNING: keep the `cell` objects stable, or `memo` on HeatmapMotionCell never skips and every hover re-renders every cell.
+    const cells = useMemo(
+      () =>
+        data.flatMap((datum, column) =>
+          datum.bins.flatMap((bin, row) =>
+            displayRange && isHeatmapGhostBin(bin, displayRange)
+              ? []
+              : [
+                  {
+                    bin,
+                    cell: {
+                      column,
+                      height: binHeight - gap,
+                      row,
+                      width: binWidth - gap,
+                      x: xScale(column),
+                      y: yScale(row) + gap,
+                    },
+                  },
+                ]
+          )
+        ),
+      [binHeight, binWidth, data, displayRange, gap, xScale, yScale]
+    );
+
     return (
       <g>
-        {data.flatMap((datum, column) => {
-          const x = xScale(column);
-
-          return datum.bins.map((bin, row) => {
-            if (displayRange && isHeatmapGhostBin(bin, displayRange)) {
-              return null;
-            }
-
-            const cell = {
-              column,
-              height: binHeight - gap,
-              row,
-              width: binWidth - gap,
-              x,
-              y: yScale(row) + gap,
-            };
-
-            const hoverState = computeHeatmapCellFaded(
+        {cells.map(({ bin, cell }) => (
+          <HeatmapMotionCell
+            {...computeHeatmapCellFaded(
               isCellHovering,
               isLevelHovering,
               hoveredCell,
               hoveredLegendLevel,
               cell,
               bin.count
-            );
-
-            return (
-              <HeatmapMotionCell
-                activeScale={activeScale}
-                bin={bin}
-                cell={cell}
-                cornerRadius={cornerRadius}
-                fillScale={fillScale}
-                hoverState={hoverState}
-                inactiveOpacity={inactiveOpacity}
-                inactiveScale={inactiveScale}
-                interactive={cellsInteractive}
-                key={`heatmap-cell-${cell.column}-${cell.row}`}
-                onEnter={handleCellEnter}
-                onLeave={handleCellLeave}
-                rowOpacity={rowOpacity}
-              />
-            );
-          });
-        })}
+            )}
+            activeScale={activeScale}
+            bin={bin}
+            cell={cell}
+            cornerRadius={cornerRadius}
+            fillScale={fillScale}
+            inactiveOpacity={inactiveOpacity}
+            inactiveScale={inactiveScale}
+            interactive={cellsInteractive}
+            key={`heatmap-cell-${cell.column}-${cell.row}`}
+            onEnter={handleCellEnter}
+            onLeave={handleCellLeave}
+            rowOpacity={rowOpacity}
+          />
+        ))}
       </g>
     );
   }

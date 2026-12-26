@@ -295,15 +295,15 @@ export function SeriesBar({
         }
 
         return (
-          <motion.rect
-            animate={{ opacity: isFaded ? fadedOpacity : 1 }}
+          <rect
+            // oxlint-disable-next-line shadcn/no-arbitrary-values -- the CSS keyword, Tailwind's own curve is a different one
+            className="transition-opacity duration-150 ease-[ease-in-out]"
             fill={fill}
             height={barHeight}
-            initial={false}
             key={`${dataKey}-${categoryLabel}`}
+            opacity={isFaded ? fadedOpacity : 1}
             rx={effectiveRadius}
             ry={effectiveRadius}
-            transition={{ opacity: { duration: 0.12 } }}
             width={barWidth}
             x={barLeft}
             y={valueY}
