@@ -12,8 +12,8 @@ export function Closing() {
       links: [
         { href: "/docs/get-started", label: "Get started" },
         { href: "/docs/ui", label: "Primitives" },
-        { href: "/docs/marketing", label: "Marketing" },
-        { href: "/docs/hooks", label: "Hooks" },
+        { href: "/docs/marketing/animate", label: "Marketing" },
+        { href: "/docs/hooks/use-active-anchor", label: "Hooks" },
         { href: "/particles", label: "Particles" },
       ],
       title: "Library",
@@ -21,7 +21,7 @@ export function Closing() {
     {
       links: [
         { href: "/docs/styling", label: "Styling" },
-        { href: "/docs/changelog", label: "Changelog" },
+        { href: "/docs/skills", label: "Skills" },
         { href: "/llms.txt", label: "llms.txt" },
       ],
       title: "Docs",
@@ -29,10 +29,6 @@ export function Closing() {
     {
       links: [
         { href: siteConfig.socials.github, label: "GitHub" },
-        {
-          href: `${siteConfig.socials.github}/discussions`,
-          label: "Discussions",
-        },
         {
           href: `${siteConfig.socials.github}/blob/main/LICENSE.md`,
           label: "License",

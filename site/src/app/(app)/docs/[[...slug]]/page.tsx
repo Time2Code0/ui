@@ -190,7 +190,7 @@ function PageActions({
           <Button
             aria-label="API Reference"
             nativeButton={false}
-            render={<Link href="" />}
+            render={<Link href={page.data.links.api} />}
             variant="secondary"
           >
             <Icon icon={ExternalLinkIcon} />
