@@ -33,9 +33,6 @@ const readaction = localFont({
 });
 
 export const metadata = createMetadata({
-  alternates: {
-    canonical: "/",
-  },
   applicationName: siteConfig.name,
   authors: [{ name: siteConfig.author.name, url: siteConfig.author.url }],
   category: "technology",

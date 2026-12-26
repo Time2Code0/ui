@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
 import { getChartParticles } from "@/lib/chart-particles";
+import { createMetadata } from "@/lib/metadata";
 
 import {
   chartTypes,
@@ -96,6 +97,23 @@ async function ChartPageImp({
       </div>
     </section>
   );
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/charts/[chart]">) {
+  const { chart: chartSlug } = await params;
+  const chart = chartTypes.find((type) => type.slug === chartSlug);
+
+  if (!chart) {
+    notFound();
+  }
+
+  return createMetadata({
+    description: `${chart.label} examples built with time2code/ui, ready to add to your project.`,
+    openGraph: { url: `/charts/${chart.slug}` },
+    title: `${chart.label} Examples`,
+  });
 }
 
 export default function ChartPage({ params }: PageProps<"/charts/[chart]">) {

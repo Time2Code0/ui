@@ -48,7 +48,7 @@ export async function generateMetadata(props: {
 
   return createMetadata({
     description: page.data.description,
-    openGraph: { url: `/docs/${page.slugs.join("/")}` },
+    openGraph: { url: page.url },
     title: page.data.title,
   });
 }
@@ -153,7 +153,7 @@ function PageActions({
   return (
     <Group className="mt-4 w-full">
       <Group>
-        <CopyMarkdownButton markdownUrl={`${baseUrl}/${page.url}.mdx`} />
+        <CopyMarkdownButton markdownUrl={`${baseUrl}${page.url}.mdx`} />
 
         <GroupSeparator />
 
@@ -169,7 +169,7 @@ function PageActions({
             <MenuItem
               render={
                 <Link
-                  href={`https://github.com/time2code0/ui/blob/main/content/docs/${page.path}`}
+                  href={`https://github.com/time2code0/ui/blob/main/site/content/docs/${page.path}`}
                 />
               }
             >

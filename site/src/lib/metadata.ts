@@ -10,9 +10,17 @@ const image = {
   width: 2400,
 };
 
+/**
+ * `openGraph.url` is also the canonical URL. Pages that don't set it have no
+ * canonical, so they never point search engines at another page.
+ */
 export function createMetadata(override: Metadata) {
   return {
     ...override,
+    alternates: {
+      canonical: override.openGraph?.url,
+      ...override.alternates,
+    },
     openGraph: {
       description: override.description ?? siteConfig.description,
       images: image,
