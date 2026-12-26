@@ -112,7 +112,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
                 ·{" "}
                 <Link
                   className="underline underline-offset-2 transition-colors hover:text-foreground"
-                  href={`${siteConfig.socials.github}/LICENSE.md`}
+                  href={`${siteConfig.socials.github}/blob/main/LICENSE.md`}
                 >
                   MIT License
                 </Link>

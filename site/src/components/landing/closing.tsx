@@ -33,7 +33,10 @@ export function Closing() {
           href: `${siteConfig.socials.github}/discussions`,
           label: "Discussions",
         },
-        { href: `${siteConfig.socials.github}/LICENSE.md`, label: "License" },
+        {
+          href: `${siteConfig.socials.github}/blob/main/LICENSE.md`,
+          label: "License",
+        },
       ],
       title: "Project",
     },

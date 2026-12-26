@@ -6,7 +6,7 @@ React components for production apps and the marketing sites that sell them. UI 
 
 ## Documentation
 
-Visit https://ui-time2code.vercel.app/docs to view the documentation.
+Visit https://ui.time2code.dev/docs to view the documentation.
 
 ## Contributing
 
