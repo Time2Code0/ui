@@ -112,25 +112,16 @@ function computeGeometries(
   });
 }
 
-function geometryDimOpacity(
+function legendDimOpacity(
   geometry: CandleGeometry,
   fadedOpacity: number,
-  legendHoveredIndex: number | null,
-  hoveredTime: number | null
+  legendHoveredIndex: number | null
 ) {
-  if (legendHoveredIndex !== null) {
-    const dimFromLegend =
-      (legendHoveredIndex === 0 && !geometry.isPositive) ||
-      (legendHoveredIndex === 1 && geometry.isPositive);
+  const isDimmed =
+    (legendHoveredIndex === 0 && !geometry.isPositive) ||
+    (legendHoveredIndex === 1 && geometry.isPositive);
 
-    return dimFromLegend ? fadedOpacity : 1;
-  }
-
-  if (hoveredTime !== null && geometry.time !== hoveredTime) {
-    return fadedOpacity;
-  }
-
-  return 1;
+  return isDimmed ? fadedOpacity : 1;
 }
 
 const CandlestickBody = memo(({ geometry }: { geometry: CandleGeometry }) => {
@@ -203,23 +194,16 @@ const CandlestickBodies = memo(
     geometries,
     fadedOpacity,
     legendHoveredIndex,
-    hoveredTime,
   }: {
     geometries: CandleGeometry[];
     fadedOpacity: number;
     legendHoveredIndex: number | null;
-    hoveredTime: number | null;
   }) => (
     <>
       {geometries.map((geometry) => (
         <g
           key={geometry.time}
-          opacity={geometryDimOpacity(
-            geometry,
-            fadedOpacity,
-            legendHoveredIndex,
-            hoveredTime
-          )}
+          opacity={legendDimOpacity(geometry, fadedOpacity, legendHoveredIndex)}
           // oxlint-disable-next-line shadcn/no-arbitrary-values -- the CSS keyword, Tailwind's own curve is a different one
           className="transition-opacity duration-150 ease-[ease-in-out]"
         >
@@ -314,6 +298,7 @@ export function Candlestick({
 }: CandlestickProps) {
   const {
     data,
+    renderData,
     xScale,
     yScale,
     xAccessor,
@@ -328,12 +313,15 @@ export function Candlestick({
 
   const { hoveredIndex: legendHoveredIndex } = useChartLegendHover();
 
-  const candleWidth = Math.min(bandWidth ?? columnWidth * 0.8, columnWidth);
+  const slotsPerCandle = data.length / Math.max(renderData.length, 1);
+
+  const candleWidth =
+    Math.min(bandWidth ?? columnWidth * 0.8, columnWidth) * slotsPerCandle;
 
   const geometries = useMemo(
     () =>
       computeGeometries(
-        data,
+        renderData,
         xScale,
         yScale,
         xAccessor,
@@ -345,7 +333,7 @@ export function Candlestick({
         insideStrokeWidth
       ),
     [
-      data,
+      renderData,
       xScale,
       yScale,
       xAccessor,
@@ -357,16 +345,6 @@ export function Candlestick({
       insideStrokeWidth,
     ]
   );
-
-  const hoveredTime = useMemo(() => {
-    if (hoveredCandleIndex === undefined || hoveredCandleIndex === null) {
-      return null;
-    }
-
-    const point = data[hoveredCandleIndex];
-
-    return point ? xAccessor(point).getTime() : null;
-  }, [hoveredCandleIndex, data, xAccessor]);
 
   const highlightGeometry = useMemo(() => {
     if (hoveredCandleIndex === undefined || hoveredCandleIndex === null) {
@@ -416,7 +394,10 @@ export function Candlestick({
   const enter = enterTransition ?? defaultEnter;
 
   const staggerDelayMs =
-    data.length > 0 ? (animationDuration * 0.6) / data.length : 0;
+    geometries.length > 0 ? (animationDuration * 0.6) / geometries.length : 0;
+
+  const isHoverDimmed =
+    showHoverFade && highlightGeometry !== null && legendHoveredIndex === null;
 
   if (animate && !isLoaded) {
     return (
@@ -436,12 +417,17 @@ export function Candlestick({
 
   return (
     <g data-slot="chart-candlesticks">
-      <CandlestickBodies
-        fadedOpacity={fadedOpacity}
-        geometries={geometries}
-        hoveredTime={showHoverFade ? hoveredTime : null}
-        legendHoveredIndex={legendHoveredIndex}
-      />
+      <g
+        // oxlint-disable-next-line shadcn/no-arbitrary-values -- the CSS keyword, Tailwind's own curve is a different one
+        className="transition-opacity duration-150 ease-[ease-in-out]"
+        opacity={isHoverDimmed ? fadedOpacity : 1}
+      >
+        <CandlestickBodies
+          fadedOpacity={fadedOpacity}
+          geometries={geometries}
+          legendHoveredIndex={legendHoveredIndex}
+        />
+      </g>
       {highlightGeometry ? (
         <g>
           <CandlestickBody geometry={highlightGeometry} />
